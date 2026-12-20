@@ -29,12 +29,23 @@ for (const f of ["engine.js", "links.js", "subjects/geography.js", "subjects/eng
 // geography.js は Function(...) で変数を探すので、同じ文脈で動くようにする
 ctx.Function = (...a) => vm.runInContext(`(function(){ ${a[a.length - 1]} })`, ctx);
 
-const LC = vm.runInContext("LinkChain", ctx), TAGS = vm.runInContext("LINK_TAGS", ctx);
+const LC = vm.runInContext("LinkChain", ctx), TAGS = vm.runInContext("LINK_TAGS", ctx), GEO_TAGS = vm.runInContext("GEO_TAGS", ctx);
 const loaded = [];
 for (const s of LC.subjects) { if (await s.load()) loaded.push(s); else err(`教科「${s.name}」のデータを読み込めません`); }
 
 const WORDS = vm.runInContext("typeof WORDS !== 'undefined' ? WORDS : []", ctx);
 const wordSet = new Set(WORDS.map(w => w.word));
+// 地理の問題 id ごとのテーマ表が、実際の GeoDrill の問題と合っているか。
+const geoIds = new Set();
+for (const file of ["basics.js", "asia.js", "europe.js", "africa.js", "northAmerica.js", "southAmerica.js", "oceania.js", "timeProjection.js"]) {
+  const source = fs.readFileSync(path.join(geoDir, "data", file), "utf8");
+  for (const m of source.matchAll(/id:\\s*"([A-Z]+\\d+)"/g)) geoIds.add(m[1]);
+}
+for (const [id, tags] of Object.entries(GEO_TAGS)) {
+  if (!geoIds.has(id)) err(`GEO_TAGS の問題 id「${id}」が GeoDrill にありません`);
+  for (const tag of tags) if (!TAGS[tag]) err(`GEO_TAGS の「${id}」に知らないテーマ「${tag}」があります`);
+}
+
 // つながり（links.js）の英単語が、StudyDesk の単語リストにあるか
 for (const [id, t] of Object.entries(TAGS)) {
   if (!t.label) err(`つながり「${id}」に label がありません`);
@@ -54,11 +65,13 @@ for (const grade of ["5", "4", "3"]) {
   }
   const by = id => pool.filter(q => q.subject === id);
   console.log(`${grade}級の設定：${loaded.map(s => `${s.name} ${by(s.id).length}問`).join("・")}`);
-  // どのつながりも、2つ以上の教科に問題がある（片方だけだと、つながりにならない）
+  // どのテーマにも、つながりを作れる地理の問題が2問以上必要。
   if (grade === "3") for (const id of Object.keys(TAGS)) {
+    const geoCount = by("geography").filter(q => (q.tags || []).includes(id)).length;
+    if (geoCount < 2) err(`つながり「${TAGS[id].label}」の地理の問題が2問未満です（${geoCount}問）`);
     const subj = loaded.filter(s => by(s.id).some(q => (q.tags || []).includes(id))).map(s => s.name);
-    if (subj.length < 2) note(`つながり「${TAGS[id].label}」は ${subj.join("・") || "どの教科"}にしか問題がありません`);
-    else console.log(`  つながり「${TAGS[id].label}」：${subj.map(n => `${n} ${pool.filter(q => q.subject === loaded.find(s => s.name === n).id && q.tags.includes(id)).length}問`).join("・")}`);
+    if (subj.length < 2) err(`つながり「${TAGS[id].label}」は2つ以上の教科に問題がありません`);
+    else console.log(`  つながり「${TAGS[id].label}」：地理 ${geoCount}問・${subj.join("・")}`);
   }
 }
 
@@ -79,6 +92,22 @@ for (const grade of ["5", "4", "3"]) {
   for (const q of fillers) LC.record(state, q, true);
   const next = LC.pickNext({ pool: [missed, ...fillers], last: fillers[2], state, weak: new Set(), rnd: () => 0 });
   if (next.q.id !== missed.id || next.mode !== "review") err("まちがえた問題が、3問解いたあとに復習として出てきません");
+}
+
+// 全問正解の連続プレイ：61〜120問目に「まちがいの復習」が出ず、教科横断のつながりが起きる。
+{
+  const pool = loaded.flatMap(s => s.questions({ grade: "3" }));
+  const state = LC.fresh(); let last = null, links = 0;
+  let seed = 17; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (let i = 1; i <= 120; i++) {
+    const { q, mode } = LC.pickNext({ pool, last, state, weak: new Set(), rnd });
+    if (i >= 61 && i <= 120 && mode === "review") err(`全問正解の${i}問目に「まちがいの復習」が出ました`);
+    if (mode === "link") links++;
+    LC.record(state, q, true, mode === "link");
+    last = q;
+  }
+  if (links === 0) err("全問正解で120問進めても、教科をまたいだつながりが出ません");
+  console.log(`全問正解120問：教科をまたいだつながり ${links}問`);
 }
 
 // 次の問題の選び方：つながりのある問題が、別の教科から選ばれるか
