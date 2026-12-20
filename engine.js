@@ -36,7 +36,7 @@ const LinkChain = (() => {
   function readOther(key) { try { return JSON.parse(localStorage.getItem(key)); } catch (e) { return null; } }
 
   // ---- 次の問題の選び方 ----
-  // 4問に1回は復習（自分のまちがい → ほかのアプリでのまちがい）。
+  // 自分でまちがえた問題は3問解いたあとに復習。ほかのアプリの苦手は4問に1回を目安に出す。
   // それ以外は、前の問題と同じ「つながり」を持つ、別の教科の問題を優先する（なければ同じ教科、なければ新しい問題）。
   function pickNext({ pool, last, state, weak, rnd }) {
     const recentIds = new Set(state.recentIds || []);
