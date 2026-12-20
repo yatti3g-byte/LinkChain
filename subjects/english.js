@@ -33,14 +33,12 @@
           prompt: `「${w.ja}」を表す英単語は？`,
           choices: [show(w), ...wrong.map(show)], answer: 0, lang: "en",
           explain: `${show(w)}：${short(w.ja)}（英検${w.grade}級）`,
-          hint: `${w.word[0].toUpperCase()} で始まる ${w.word.length}文字の単語です。`,
         });
         out.push({
           id: `en:en2ja:${w.word}`, subject: "english", label: show(w), tags, word: w.word,
           prompt: `英単語「${show(w)}」の意味は？`, promptLang: "en",
           choices: [short(w.ja), ...wrong.map(x => short(x.ja))], answer: 0,
           explain: `${show(w)}：${short(w.ja)}（英検${w.grade}級）`,
-          hint: `品詞は「${w.pos}」です。`,
         });
       }
       return out;

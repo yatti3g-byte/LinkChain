@@ -58,7 +58,7 @@ for (const grade of ["5", "4", "3"]) {
   for (const q of pool) {
     const where = `${q.id}（${grade}級の設定）`;
     if (ids.has(q.id)) err(`${where}：問題の id が重なっています`); ids.add(q.id);
-    if (!q.prompt || !q.explain || !q.hint || !q.label) err(`${where}：問題文・解説・ヒント・名前のどれかがありません`);
+    if (!q.prompt || !q.explain || !q.label) err(`${where}：問題文・解説・名前のどれかがありません`);
     if (!Array.isArray(q.choices) || q.choices.length !== 4 || new Set(q.choices).size !== 4) err(`${where}：答えの候補が4つ（ちがうもの）になっていません`);
     if (!(q.answer >= 0 && q.answer < q.choices.length)) err(`${where}：正解の番号が正しくありません`);
     for (const t of q.tags || []) if (!TAGS[t]) err(`${where}：知らないつながり「${t}」`);
@@ -81,8 +81,20 @@ for (const grade of ["5", "4", "3"]) {
   const q = { id: "test:linked", label: "テスト" };
   LC.record(state, q, false);
   if (state.links !== 0) err("横断出題でない問題まで「つないだ数」に加算されています");
+  LC.record(state, q, false, true);
+  if (state.links !== 0) err("教科をまたいだ問題をまちがえたのに「つないだ数」に加算されています");
   LC.record(state, q, true, true);
   if (state.links !== 1) err("教科をまたいだ問題が「つないだ数」に加算されていません");
+}
+// ヒントを使って正解したときは、連続正解を増やさず、0 にも戻さない。
+{
+  const state = LC.fresh();
+  const q = { id: "test:hint", label: "テスト" };
+  LC.record(state, q, true); LC.record(state, q, true);
+  LC.record(state, q, true, false, true);
+  if (state.combo !== 2 || state.best !== 2) err("ヒントを使った正解で、連続正解が変わっています");
+  LC.record(state, q, true);
+  if (state.combo !== 3) err("ヒントのあとの正解で、連続正解が続いていません");
 }
 {
   const state = LC.fresh();

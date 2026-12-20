@@ -6,7 +6,7 @@
 // 教科の形：
 //   { id, name, color,
 //     load(): Promise<boolean>   データを読み込む。読めなければ false（その教科は休む）
-//     questions(opts): 問題の配列  [{ id, prompt, choices: [4つ], answer: 正解の番号, explain, hint, label, tags: [つながりの id] }]
+//     questions(opts): 問題の配列  [{ id, prompt, choices: [4つ], answer: 正解の番号, explain, label, tags: [つながりの id] }]
 //     weak(): Set<問題 id>        ほかのアプリでまちがえた問題（復習で先に出す）
 //     bridge(q, from): 文字      ほかの教科から来たときに、問題文の前に付けるひとこと（なくてもよい） }
 const LinkChain = (() => {
@@ -71,12 +71,13 @@ const LinkChain = (() => {
   }
 
   // 答えたあとの記録の更新。まちがえた問題は3問解いたあとに復習する。
-  // linked は、直前の問題から別の教科へつなぐ問題として出題したときだけ true。
-  function record(state, q, ok, linked = false) {
+  // linked は、直前の問題から別の教科へつなぐ問題として出題したときだけ true。つないだ数は正解したときだけ増やす。
+  // hinted は、ヒント（まちがいの答えを2つ消す）を使ったとき true。正解でも連続正解には足さない（0 にも戻さない）。
+  function record(state, q, ok, linked = false, hinted = false) {
     state.attempts += 1;
-    if (linked) state.links += 1;
+    if (linked && ok) state.links += 1;
     if (ok) {
-      state.combo += 1; state.best = Math.max(state.best, state.combo);
+      if (!hinted) { state.combo += 1; state.best = Math.max(state.best, state.combo); }
       delete state.miss[q.id];
       delete state.due[q.id];
     } else {

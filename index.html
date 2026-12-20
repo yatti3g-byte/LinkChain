@@ -53,6 +53,7 @@ header{display:flex;align-items:center;justify-content:space-between;gap:10px;fl
 .choice[lang="en"]{font-family:Georgia,serif;font-size:16px}
 .choice:disabled{opacity:1}.choice:disabled:not(.correct):not(.wrong){color:#9aa3b5}
 .choice.correct{background:var(--greenbg);border-color:var(--green);color:var(--green)}
+.choice.gone{visibility:hidden}
 .choice.wrong{background:var(--redbg);border-color:var(--red);color:var(--red)}
 .message{margin-top:12px;border-radius:12px;padding:11px 13px;font-size:13px;background:var(--blue2)}
 .message.good{background:var(--greenbg)}.message.bad{background:var(--redbg)}
@@ -152,7 +153,8 @@ dialog::backdrop{background:#101a2c88}
     <ul>
       <li>4つの答えから1つを選びます。正解すると、すぐに次の問題へ進みます。</li>
       <li>まちがえたときは、解説を読んでから「次へ」を押します。</li>
-      <li>前の問題と同じテーマ（風・海・山など）の問題が別の教科から出ると、「つながり」と表示されます。</li>
+      <li>前の問題と同じテーマ（風・海・山など）の問題が別の教科から出ると、「つながり」と表示されます。正解すると「つないだ数」が1つ増えます。</li>
+      <li>「💡 ヒント」を押すと、まちがいの答えが2つ消えます。ヒントを使った問題は、正解しても連続正解に数えません（0 にもなりません）。</li>
     </ul>
     <h3>復習</h3>
     <ul>
@@ -184,6 +186,7 @@ dialog::backdrop{background:#101a2c88}
   const MODE_LABEL = { new: "新しい知識", link: "つながり", related: "関連する知識", review: "まちがいの復習", weak: "ほかのアプリの復習" };
   const GRADES = new Map([["5", "5級"], ["4", "4級まで"], ["3", "3級まで"]]);
   let state = LinkChain.load(), ready = [], pool = [], current = null, last = null, locked = false, timer = 0, weak = new Set();
+  const hintText = "💡 まちがいの答えを2つ消しました。この問題は正解しても連続正解に数えません（0 にもなりません）。";
 
   function toast(msg) {
     let t = document.querySelector(".toast");
@@ -221,7 +224,7 @@ dialog::backdrop{background:#101a2c88}
     clearTimeout(timer); locked = false;
     if (!pool.length) { $("question").textContent = "問題を読み込めませんでした。時間をおいて開き直してください。"; $("choices").replaceChildren(); return; }
     const { q, mode, via } = LinkChain.pickNext({ pool, last, state, weak, rnd: Math.random });
-    current = { ...q, order: LinkChain.shuffle(q.choices.map((c, i) => i), Math.random), mode, via };
+    current = { ...q, order: LinkChain.shuffle(q.choices.map((c, i) => i), Math.random), mode, via, hinted: false };
     const s = subjectOf(q.subject);
     $("subject").textContent = s.name; $("subject").style.background = s.color;
     $("number").textContent = `${state.attempts + 1}問目`;
@@ -236,7 +239,7 @@ dialog::backdrop{background:#101a2c88}
       b.addEventListener("click", () => answer(i));
       return b;
     }));
-    $("message").hidden = true; $("next").hidden = true; $("hintBtn").disabled = false;
+    $("message").hidden = true; $("next").hidden = true; $("hintBtn").disabled = q.choices.length < 4;
     renderStats();
   }
 
@@ -245,12 +248,12 @@ dialog::backdrop{background:#101a2c88}
     locked = true;
     const ok = i === current.answer;
     [...$("choices").children].forEach(b => { b.disabled = true; const k = +b.dataset.i; if (k === current.answer) b.classList.add("correct"); else if (k === i) b.classList.add("wrong"); });
-    LinkChain.record(state, current, ok, current.mode === "link");
+    LinkChain.record(state, current, ok, current.mode === "link", current.hinted);
     if (!LinkChain.save(state)) toast("このブラウザでは記録を保存できません");
     last = current;
     const m = $("message");
     m.className = "message " + (ok ? "good" : "bad"); m.hidden = false;
-    m.replaceChildren(Object.assign(document.createElement("strong"), { textContent: ok ? (current.mode === "link" ? "⭕ 正解！ 知識がつながった" : "⭕ 正解！") : `答え：${current.choices[current.answer]}` }), document.createTextNode(current.explain));
+    m.replaceChildren(Object.assign(document.createElement("strong"), { textContent: ok ? (current.mode === "link" ? "⭕ 正解！ 知識がつながった" : current.hinted ? "⭕ 正解！（ヒントあり）" : "⭕ 正解！") : `答え：${current.choices[current.answer]}` }), document.createTextNode(current.explain));
     $("hintBtn").disabled = true;
     renderStats();
     if (ok) timer = setTimeout(show, 1100); else $("next").hidden = false;
@@ -283,8 +286,13 @@ dialog::backdrop{background:#101a2c88}
   });
   $("next").addEventListener("click", show);
   $("hintBtn").addEventListener("click", () => {
-    if (locked || !current) return;
-    const m = $("message"); m.className = "message"; m.hidden = false; m.textContent = "💡 " + current.hint;
+    if (locked || !current || current.hinted) return;
+    // まちがいの答えを2つ消す（どれを消すかは毎回ランダム）
+    const wrong = LinkChain.shuffle([...$("choices").children].filter(b => +b.dataset.i !== current.answer), Math.random).slice(0, 2);
+    if (wrong.length < 2) return;
+    wrong.forEach(b => { b.disabled = true; b.classList.add("gone"); b.setAttribute("aria-hidden", "true"); });
+    current.hinted = true; $("hintBtn").disabled = true;
+    const m = $("message"); m.className = "message"; m.hidden = false; m.textContent = hintText;
   });
   $("helpBtn").addEventListener("click", () => $("helpDlg").showModal());
   $("recordBtn").addEventListener("click", openRecord);
