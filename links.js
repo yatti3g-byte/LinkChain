@@ -38,4 +38,3 @@ const LINK_TAGS = {
   japan:    { label: "日本",     geography: [],                        english: ["japan"] },
 };
 if (typeof module !== "undefined") module.exports = LINK_TAGS;
-if (typeof module !== "undefined") module.exports.GEO_TAGS = GEO_TAGS;
