@@ -26,6 +26,8 @@ const LinkChain = (() => {
       if (!Array.isArray(s.recent)) s.recent = [];
       if (!Array.isArray(s.recentIds)) s.recentIds = [];
       for (const k of ["due", "miss"]) if (!s[k] || typeof s[k] !== "object" || Array.isArray(s[k])) s[k] = {};
+      // 古い記録に残った「正解した問題の再出題予定」を整理する。
+      for (const id of Object.keys(s.due)) if (!Object.prototype.hasOwnProperty.call(s.miss, id) || !(s.miss[id] > 0)) delete s.due[id];
       if (s.subjects !== null && !Array.isArray(s.subjects)) s.subjects = null;
       if (!["5", "4", "3"].includes(s.grade)) s.grade = null;
       return s;
@@ -44,7 +46,7 @@ const LinkChain = (() => {
     const pick = arr => arr[Math.floor(rnd() * arr.length)];
     // 自分でまちがえた問題は、3問解いたあとに優先して出す。
     // recentIds に入っていても復習対象なら出せるようにし、直前の問題だけは避ける。
-    const due = pool.filter(q => (!last || q.id !== last.id) && state.due[q.id] !== undefined && state.due[q.id] <= state.attempts)
+    const due = pool.filter(q => (state.miss[q.id] || 0) > 0 && (!last || q.id !== last.id) && state.due[q.id] !== undefined && state.due[q.id] <= state.attempts)
       .sort((a, b) => state.due[a.id] - state.due[b.id]);
     if (due.length) return { q: due[0], mode: "review" };
 
@@ -76,7 +78,7 @@ const LinkChain = (() => {
     if (ok) {
       state.combo += 1; state.best = Math.max(state.best, state.combo);
       delete state.miss[q.id];
-      state.due[q.id] = state.attempts + Math.min(30, 6 + state.combo * 2);
+      delete state.due[q.id];
     } else {
       state.combo = 0;
       state.miss[q.id] = (state.miss[q.id] || 0) + 1;
