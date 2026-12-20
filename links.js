@@ -10,7 +10,7 @@ const GEO_TAGS = {
   E1: ["season"],
   E2: ["snow"],
   E5: ["farm", "rain"],
-  B4: ["japan"],
+  OC3: ["japan"],
   OC5: ["heat", "sea", "island"],
   SA6: ["people"],
   NA6: ["heat"],
