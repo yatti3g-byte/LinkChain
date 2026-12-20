@@ -39,7 +39,7 @@ const wordSet = new Set(WORDS.map(w => w.word));
 const geoIds = new Set();
 for (const file of ["basics.js", "asia.js", "europe.js", "africa.js", "northAmerica.js", "southAmerica.js", "oceania.js", "timeProjection.js"]) {
   const source = fs.readFileSync(path.join(geoDir, "data", file), "utf8");
-  for (const m of source.matchAll(/id:\\s*"([A-Z]+\\d+)"/g)) geoIds.add(m[1]);
+  for (const m of source.matchAll(/id:\s*"([A-Z]+\d+)"/g)) geoIds.add(m[1]);
 }
 for (const [id, tags] of Object.entries(GEO_TAGS)) {
   if (!geoIds.has(id)) err(`GEO_TAGS の問題 id「${id}」が GeoDrill にありません`);
