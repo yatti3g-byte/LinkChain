@@ -62,6 +62,25 @@ for (const grade of ["5", "4", "3"]) {
   }
 }
 
+// 記録の単体チェック：つながり数は横断出題だけ、まちがいは3問後に復習できる。
+{
+  const state = LC.fresh();
+  const q = { id: "test:linked", label: "テスト" };
+  LC.record(state, q, false);
+  if (state.links !== 0) err("横断出題でない問題まで「つないだ数」に加算されています");
+  LC.record(state, q, true, true);
+  if (state.links !== 1) err("教科をまたいだ問題が「つないだ数」に加算されていません");
+}
+{
+  const state = LC.fresh();
+  const missed = { id: "test:missed", label: "まちがえた問題", subject: "geography", tags: [] };
+  LC.record(state, missed, false);
+  const fillers = [1, 2, 3].map(i => ({ id: `test:next:${i}`, label: `次の問題${i}`, subject: "english", tags: [] }));
+  for (const q of fillers) LC.record(state, q, true);
+  const next = LC.pickNext({ pool: [missed, ...fillers], last: fillers[2], state, weak: new Set(), rnd: () => 0 });
+  if (next.q.id !== missed.id || next.mode !== "review") err("まちがえた問題が、3問解いたあとに復習として出てきません");
+}
+
 // 次の問題の選び方：つながりのある問題が、別の教科から選ばれるか
 {
   const pool = loaded.flatMap(s => s.questions({ grade: "3" }));
