@@ -1,0 +1,32 @@
+# LinkChain
+
+中学の世界地理（GeoDrill）と英単語（StudyDesk）を「つながり」でつなげて出題する学習アプリ。くわしくは README.md。
+
+## 作り方のルール
+
+- **ビルドも外部ライブラリも使わない。** HTML・CSS・JavaScript だけ。CDN は読み込まない。
+- **利用者は中学生。** 画面の文言は中学生が読みやすい日本語にする。むずかしい言葉・大人向けの言い回しは使わない。
+- **ほかのアプリのデータと記録は読むだけ。** `geoDrillState_v1`・`wordCardsV1`・`thinkTraceSharedGrade` などは `LinkChain.readOther()` で読むだけにし、書きかえない。全アプリが同じアドレスなので、書くと GeoDrill・StudyDesk の記録をこわす。
+- **LinkChain の保存は `linkChainV1` だけ。** キー名は変えない。形を変えるときは、`engine.js` の `load()` で古い形を直す。
+- **問題の id** は `geo:<GeoDrill の id>`・`en:ja2en:<単語>`・`en:en2ja:<単語>`。復習の記録のキーなので変えない。
+- **ダイアログは `<dialog>`**。`alert`・`confirm` は使わない。
+- 「英検」はアプリ名に入れない。ページに「英検®は公益財団法人 日本英語検定協会の登録商標です。」と書く。
+
+## ほかのアプリとの約束（データの形）
+
+| 使うもの | 場所 | 形 |
+|---|---|---|
+| 地理の問題 | GeoDrill `data/{basics,asia,europe,africa,northAmerica,southAmerica,oceania,timeProjection}.js` | トップレベルの `const` 配列。`{id, type:"choice", question, choices[4], answer, point}` |
+| 地理のまちがい | `geoDrillState_v1` | `{wrongIds:[id…]}` |
+| 英単語 | StudyDesk `shared/words.js` | `WORDS = [{word, grade:"5"/"4"/"3", pos, ja}]` |
+| 英単語の要復習 | `wordCardsV1` | `{words:{単語:{review:true}}}` |
+| 選んだ級 | `thinkTraceSharedGrade` | `{grade}` |
+
+この形が変わると `tools/check.mjs` が止まる（CI は毎週も動く）。GeoDrill・StudyDesk 側でこの形を変えるときは、LinkChain も合わせて直す。
+
+## 作業の流れ
+
+- `main` には直接 push しない。ブランチを作って PR を出し、マージは持ち主（yatti3g-byte）がする。
+- PR の前に `node tools/check.mjs ../ThinkTrace ../GeoDrill` を通し、スマホ幅（390px）で画面を開いて、はみ出し・エラーがないか確かめる。
+- PR の説明は日本語で、目的・変更内容・確かめたことを書く。
+- ルールを変えたら `AGENTS.md` も合わせて直す。

@@ -1,0 +1,60 @@
+// 地理：GeoDrill（https://yatti3g-byte.github.io/GeoDrill/）の問題データを使う
+// 読むもの（約束。GeoDrill 側で変えるときは、ここも直す）：
+//   /GeoDrill/data/<単元>.js の問題の配列（[{ id, type: "choice", question, choices: [4つ], answer: 正解の文字, point }]）
+//   localStorage の geoDrillState_v1（GeoDrill の記録。{ wrongIds: [問題 id] }）… 読むだけ
+// 地図を見ないと答えられない問題（「地図で示した」「地図上に」など）と、選択式でない問題は使わない。
+(() => {
+  "use strict";
+  const BASE = "/GeoDrill/data/";
+  // [ファイル名, 問題の配列の変数名]
+  const FILES = [["basics", "basics"], ["asia", "asia"], ["europe", "europe"], ["africa", "africa"],
+    ["northAmerica", "northAmerica"], ["southAmerica", "southAmerica"], ["oceania", "oceania"], ["timeProjection", "timeProjection"]];
+  const NEEDS_MAP = /地図で示|地図上|この雨温図|図の|下の図/;
+  let items = [];
+  // 問題文全体ではなく正解の言葉だけで判定し、話題に出ただけの地名などを誤接続しない。
+  // 「日本」は「日本海」などを拾わないよう、答えが国名そのもののときだけつなぐ。
+  const tagsOf = answer => Object.keys(LINK_TAGS).filter(t => {
+    if (t === "japan") return ["日本", "日本国"].includes(answer.trim());
+    return (LINK_TAGS[t].geography || []).some(k => answer.includes(k));
+  });
+  // 変数名からその配列を取り出す（GeoDrill のデータは const で書かれているので、window からは見えない）
+  const arrayOf = name => { try { return Function(`return typeof ${name} !== "undefined" ? ${name} : null`)(); } catch (e) { return null; } };
+
+  LinkChain.addSubject({
+    id: "geography", name: "地理", color: "#0e9f6e",
+    async load() {
+      const got = [];
+      for (const [file, name] of FILES) {
+        if (!arrayOf(name)) await LinkChain.loadScript(`${BASE}${file}.js`);
+        const arr = arrayOf(name);
+        if (Array.isArray(arr)) got.push(...arr);
+      }
+      items = got.filter(q => q && q.type === "choice" && q.id && q.question && Array.isArray(q.choices) && q.choices.length >= 2
+        && q.choices.includes(q.answer) && !NEEDS_MAP.test(q.question));
+      return items.length >= 10;
+    },
+    questions() {
+      return items.map(q => {
+        const prompt = q.question.replace(/（[青赤]線）/g, "");
+        const choices = [q.answer, ...q.choices.filter(c => c !== q.answer)].slice(0, 4);
+        return {
+          id: `geo:${q.id}`, subject: "geography", label: q.answer.replace(/（.*?）/g, ""),
+          tags: [...new Set([...tagsOf(q.answer), ...(GEO_TAGS[q.id] || [])])], // 正解語と問題 id ごとのテーマを合わせる
+          prompt, choices, answer: 0,
+          explain: q.point || `答えは「${q.answer}」です。`,
+          hint: `答えは「${q.answer[0]}」で始まります。`,
+          unit: q.unitName || "",
+        };
+      });
+    },
+    // GeoDrill でまちがえた問題
+    weak() {
+      const v = LinkChain.readOther("geoDrillState_v1");
+      return new Set(v && Array.isArray(v.wrongIds) ? v.wrongIds.map(id => `geo:${id}`) : []);
+    },
+    bridge(q, from, via) {
+      const t = via && LINK_TAGS[via];
+      return t ? `🔗 テーマ「${t.label}」：「${from.label}」から地理へ` : "";
+    },
+  });
+})();

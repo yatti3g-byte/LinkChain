@@ -1,0 +1,313 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101a2c">
+<title>地理と英語をつなげて覚える知識チェーン｜LinkChain（DugoutTools）</title>
+<meta name="description" content="中学の世界地理と英単語を、1問ずつ「つながり」でつなげて覚える無料の学習アプリ。偏西風→wind のように、教科をまたいで知識がつながります。GeoDrill と StudyDesk でまちがえた所も復習できます。登録不要・スマホ対応。">
+<link rel="canonical" href="https://yatti3g-byte.github.io/LinkChain/">
+<meta property="og:title" content="地理と英語をつなげて覚える知識チェーン｜LinkChain（DugoutTools）">
+<meta property="og:description" content="中学の世界地理と英単語を「つながり」でつなげて覚える無料の学習アプリ。登録不要・スマホ対応。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://yatti3g-byte.github.io/LinkChain/">
+<meta property="og:locale" content="ja_JP">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23101a2c'/%3E%3Ccircle cx='22' cy='32' r='11' fill='none' stroke='%2367e5ce' stroke-width='6'/%3E%3Ccircle cx='42' cy='32' r='11' fill='none' stroke='%23aa9bff' stroke-width='6'/%3E%3C/svg%3E">
+<style>
+:root{--navy:#101a2c;--ink:#1c2740;--muted:#647089;--line:#e2e7f0;--bg:#f4f6fa;--blue:#315fce;--blue2:#e8eefb;--green:#0e9f6e;--greenbg:#e5f6ef;--red:#c2413a;--redbg:#fcecea;--amber:#9a6200;--amberbg:#fff4dc}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;line-height:1.6}
+button{font:inherit;cursor:pointer;color:inherit}
+button:focus-visible,summary:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+button:disabled{opacity:.5;cursor:default}
+.app{max-width:680px;margin:auto;padding:16px 14px 48px}
+header{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px}.brand svg{flex:none}
+.brand b{display:block;font-size:20px;letter-spacing:-.02em;line-height:1.1}.brand small{font-size:11px;color:var(--muted);font-weight:700}
+.pills{display:flex;gap:6px;flex-wrap:wrap}
+.pill{border:1px solid var(--line);background:#fff;border-radius:99px;padding:6px 12px;font-size:12px;font-weight:750;color:#45536b;min-height:36px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0 10px}
+.stat{background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px 6px;text-align:center}
+.stat strong{display:block;font-size:24px;line-height:1.2;font-variant-numeric:tabular-nums;color:var(--navy)}.stat:first-child strong{color:var(--green)}
+.stat small{font-size:11px;color:var(--muted);font-weight:700}
+.trail{background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin-bottom:10px}
+.trail-top{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:11px;font-weight:800;color:var(--muted)}
+.mode{border-radius:99px;padding:2px 9px;background:var(--blue2);color:var(--blue)}
+.mode.link{background:var(--greenbg);color:var(--green)}.mode.review,.mode.weak{background:var(--amberbg);color:var(--amber)}
+.nodes{display:flex;align-items:center;gap:6px;margin-top:8px;min-height:34px;overflow:hidden}
+.node{flex:1 1 0;min-width:0;border:1px solid var(--line);border-radius:10px;padding:6px 4px;text-align:center;font-size:12px;font-weight:750;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:#fafbfd}
+.node:last-child{border-color:var(--green);background:var(--greenbg);color:var(--green)}
+.arrow{color:var(--muted);flex:none;font-size:12px}
+.settings{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;font-size:12px;color:var(--muted);font-weight:700;margin-bottom:10px}
+.settings .grp{display:flex;gap:4px;align-items:center;flex-wrap:wrap}
+.opt{border:1px solid var(--line);background:#fff;border-radius:99px;padding:4px 11px;font-size:12px;font-weight:750;color:#4a566c;min-height:32px}
+.opt[aria-pressed="true"]{background:var(--navy);border-color:var(--navy);color:#fff}
+.card{background:#fff;border:1px solid var(--line);border-radius:20px;padding:18px;box-shadow:0 8px 24px #101a2c0d}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.subject{border-radius:8px;padding:3px 10px;font-size:12px;font-weight:800;color:#fff}
+.num{font-size:11px;color:var(--muted);font-weight:700}
+.bridge{margin:10px 0 0;font-size:12.5px;font-weight:750;color:var(--green)}
+.question{font-size:clamp(18px,4.6vw,22px);font-weight:800;line-height:1.55;margin:10px 0 14px;min-height:3.1em}
+.choices{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.choice{min-height:64px;border:1.5px solid var(--line);background:#fff;border-radius:14px;padding:10px 8px;font-weight:750;font-size:14px;line-height:1.4;overflow-wrap:anywhere}
+.choice[lang="en"]{font-family:Georgia,serif;font-size:16px}
+.choice:disabled{opacity:1}.choice:disabled:not(.correct):not(.wrong){color:#9aa3b5}
+.choice.correct{background:var(--greenbg);border-color:var(--green);color:var(--green)}
+.choice.wrong{background:var(--redbg);border-color:var(--red);color:var(--red)}
+.message{margin-top:12px;border-radius:12px;padding:11px 13px;font-size:13px;background:var(--blue2)}
+.message.good{background:var(--greenbg)}.message.bad{background:var(--redbg)}
+.message strong{display:block;margin-bottom:2px}
+.next{width:100%;margin-top:10px;padding:13px;background:var(--blue);border:0;color:#fff;border-radius:12px;font-weight:800;min-height:48px}
+.controls{display:flex;justify-content:space-between;gap:8px;margin-top:10px}
+.controls .pill{flex:1}
+.notice{font-size:12px;color:var(--muted);margin:10px 0 0}
+.about{margin-top:28px;font-size:13px;color:#45536b}.about h2{font-size:15px;color:var(--ink);margin:0 0 8px}.about h3{font-size:13px;color:var(--ink);margin:16px 0 4px}.about p{margin:0 0 8px}
+.faq{border-top:1px solid var(--line)}.faq details{border-bottom:1px solid var(--line)}
+.faq summary{list-style:none;display:flex;align-items:center;min-height:48px;padding:10px 30px 10px 2px;font-weight:700;color:var(--ink);cursor:pointer;position:relative}
+.faq summary::-webkit-details-marker{display:none}.faq summary::after{content:"＋";position:absolute;right:4px;color:var(--blue)}.faq details[open] summary::after{content:"−"}
+.faq details p{margin:0;padding:0 28px 12px 2px}
+footer{margin-top:24px;padding-top:14px;border-top:1px solid var(--line);font-size:12px;color:var(--muted)}
+footer ul{list-style:none;padding:0;margin:6px 0;display:grid;gap:4px}footer a{color:var(--blue);font-weight:700}
+dialog{border:0;border-radius:18px;padding:0;width:min(460px,calc(100% - 28px));box-shadow:0 20px 50px #0004}
+dialog::backdrop{background:#101a2c88}
+.dlg-head{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid var(--line)}.dlg-head h2{margin:0;font-size:16px}
+.x{border:0;background:#eef2fa;border-radius:50%;width:34px;height:34px;font-weight:800;flex:none}
+.dlg-body{padding:12px 16px 16px;font-size:13px;color:#45536b}.dlg-body h3{font-size:13px;color:var(--ink);margin:12px 0 4px}.dlg-body h3:first-child{margin-top:0}
+.dlg-body ul{margin:0;padding-left:18px}
+.danger{border:1px solid var(--red);color:var(--red);background:#fff;border-radius:10px;padding:9px 12px;font-weight:750;width:100%;margin-top:12px;min-height:44px}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--navy);color:#fff;border-radius:12px;padding:10px 16px;font-size:13px;font-weight:750;max-width:calc(100% - 32px);z-index:10}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div class="app">
+<header>
+  <div class="brand">
+    <svg width="40" height="40" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#101a2c"/><circle cx="22" cy="32" r="11" fill="none" stroke="#67e5ce" stroke-width="6"/><circle cx="42" cy="32" r="11" fill="none" stroke="#aa9bff" stroke-width="6"/></svg>
+    <div><b>LinkChain</b><small>地理 × 英語の知識チェーン</small></div>
+  </div>
+  <div class="pills">
+    <button class="pill" id="recordBtn">記録</button>
+    <button class="pill" id="helpBtn">使い方</button>
+  </div>
+</header>
+
+<div class="stats">
+  <div class="stat"><strong id="combo">0</strong><small>連続正解</small></div>
+  <div class="stat"><strong id="best">0</strong><small>最高記録</small></div>
+  <div class="stat"><strong id="links">0</strong><small>つないだ数</small></div>
+</div>
+
+<section class="trail" aria-label="知識のつながり">
+  <div class="trail-top"><span>知識のつながり</span><span class="mode" id="mode">新しい知識</span></div>
+  <div class="nodes" id="nodes"></div>
+</section>
+
+<div class="settings">
+  <div class="grp" role="group" aria-label="教科"><span>教科</span><span id="subjectOpts"></span></div>
+  <div class="grp" role="group" aria-label="英単語の級" id="gradeGrp"><span>英単語</span><span id="gradeOpts"></span></div>
+</div>
+
+<section class="card" aria-live="polite">
+  <div class="row"><span class="subject" id="subject">…</span><span class="num" id="number"></span></div>
+  <p class="bridge" id="bridge" hidden></p>
+  <h1 class="question" id="question">読み込み中…</h1>
+  <div class="choices" id="choices"></div>
+  <div class="message" id="message" hidden></div>
+  <button type="button" class="next" id="next" hidden>解説を読んだ → 次へ</button>
+</section>
+<div class="controls"><button class="pill" id="hintBtn">💡 ヒント</button></div>
+<p class="notice" id="notice"></p>
+
+<section class="about">
+  <h2>LinkChainについて</h2>
+  <p>LinkChain（リンクチェーン）は、中学の世界地理と英単語を、1問ずつ「つながり」でつなげて覚える無料の学習アプリです。地理の問題で「偏西風」が出たら、次は「風」を表す英単語 wind、そのあとは風や気候に関係する地理の問題、というように、教科をまたいで知識がつながっていきます。</p>
+  <p>地理の問題は、同じ作者の中学世界地理アプリ「GeoDrill」の問題を、英単語は英検®5級・4級・3級向けのアプリ集「StudyDesk」の単語リストを使っています。GeoDrill でまちがえた問題や、StudyDesk の単語カードで「要復習」になっている単語も、ときどき復習として出てきます。</p>
+  <h3>こんな人におすすめ</h3>
+  <p>地理の用語と英単語を、ばらばらではなく関係づけて覚えたい人や、テスト前に短い時間で何問も解きたい人、GeoDrill や StudyDesk で苦手になった所をまとめて復習したい人に向いています。</p>
+  <h3>よくある質問</h3>
+  <div class="faq">
+    <details><summary>無料ですか？ 登録は必要ですか？</summary><p>無料で、会員登録もいりません。ページを開けばすぐに始められます。</p></details>
+    <details><summary>学習の記録はどこに保存されますか？</summary><p>使っているブラウザの中だけに保存され、外には送られません。GeoDrill と StudyDesk の記録は、復習の問題を選ぶために読むだけで、書きかえません。</p></details>
+    <details><summary>「つながり」とは何ですか？</summary><p>「風」「海」「山」「季節」のように、地理と英語の両方に出てくるテーマです。前の問題と同じテーマの問題が、別の教科から出るとつながりになります。</p></details>
+    <details><summary>英検の公式アプリですか？</summary><p>いいえ。個人が作った学習アプリで、公益財団法人 日本英語検定協会とは関係ありません。</p></details>
+  </div>
+</section>
+<footer>
+  <div>同じ作者のアプリ</div>
+  <ul>
+    <li><a href="/GeoDrill/">GeoDrill</a>：中学の世界地理を地図で練習</li>
+    <li><a href="/ThinkTrace/">StudyDesk</a>：英検5級・4級・3級の英語学習アプリ集</li>
+    <li><a href="/">DugoutTools</a></li>
+  </ul>
+  <p>英検®は公益財団法人 日本英語検定協会の登録商標です。このアプリは日本英語検定協会とは関係ありません。</p>
+</footer>
+</div>
+
+<dialog id="helpDlg" aria-labelledby="helpTitle">
+  <div class="dlg-head"><h2 id="helpTitle">📖 LinkChainの使い方</h2><button class="x" data-close aria-label="閉じる">✕</button></div>
+  <div class="dlg-body">
+    <h3>やること</h3>
+    <ul>
+      <li>4つの答えから1つを選びます。正解すると、すぐに次の問題へ進みます。</li>
+      <li>まちがえたときは、解説を読んでから「次へ」を押します。</li>
+      <li>前の問題と同じテーマ（風・海・山など）の問題が別の教科から出ると、「つながり」と表示されます。</li>
+    </ul>
+    <h3>復習</h3>
+    <ul>
+      <li>4問に1回は復習です。まちがえた問題が少しあとにもう一度出ます。</li>
+      <li>GeoDrill でまちがえた問題や、StudyDesk の単語カードで「要復習」の単語も出てきます。</li>
+    </ul>
+    <h3>設定</h3>
+    <ul><li>「教科」で地理・英語を選べます。英単語は、英検5級だけ・4級まで・3級までから選べます。</li></ul>
+  </div>
+</dialog>
+<dialog id="recordDlg" aria-labelledby="recordTitle">
+  <div class="dlg-head"><h2 id="recordTitle">記録</h2><button class="x" data-close aria-label="閉じる">✕</button></div>
+  <div class="dlg-body">
+    <p id="summary"></p>
+    <h3>最近つないだ知識</h3>
+    <ul id="history"></ul>
+    <button class="danger" id="resetBtn">記録をリセットする</button>
+  </div>
+</dialog>
+
+<script src="engine.js"></script>
+<script src="links.js"></script>
+<script src="subjects/geography.js"></script>
+<script src="subjects/english.js"></script>
+<script>
+(() => {
+  "use strict";
+  const $ = id => document.getElementById(id);
+  const MODE_LABEL = { new: "新しい知識", link: "つながり", related: "関連する知識", review: "まちがいの復習", weak: "ほかのアプリの復習" };
+  const GRADES = new Map([["5", "5級"], ["4", "4級まで"], ["3", "3級まで"]]);
+  let state = LinkChain.load(), ready = [], pool = [], current = null, last = null, locked = false, timer = 0, weak = new Set();
+
+  function toast(msg) {
+    let t = document.querySelector(".toast");
+    if (!t) { t = document.createElement("div"); t.className = "toast"; t.setAttribute("role", "status"); document.body.appendChild(t); }
+    t.textContent = msg; t.hidden = false; clearTimeout(t._h); t._h = setTimeout(() => { t.hidden = true; }, 2200);
+  }
+  const subjectOf = id => LinkChain.subjects.find(s => s.id === id);
+  const activeSubjects = () => ready.filter(s => !state.subjects || state.subjects.includes(s.id));
+  // 英単語の級：LinkChain で選んだ級 → なければ StudyDesk で選んだ級（読むだけ）→ 5級
+  const grade = () => state.grade || ((LinkChain.readOther("thinkTraceSharedGrade") || {}).grade) || "5";
+  const validGrade = g => (GRADES.has(g) ? g : "5");
+
+  function buildPool() {
+    pool = activeSubjects().flatMap(s => s.questions({ grade: validGrade(grade()) }));
+    weak = new Set(activeSubjects().flatMap(s => [...s.weak()]));
+  }
+
+  function renderStats() {
+    $("combo").textContent = state.combo; $("best").textContent = state.best; $("links").textContent = state.links;
+    const terms = state.recent.slice(-3);
+    $("nodes").replaceChildren(...(terms.length ? terms : ["START"]).flatMap((t, i) => {
+      const n = document.createElement("div"); n.className = "node"; n.textContent = t;
+      if (!i) return [n];
+      const a = document.createElement("span"); a.className = "arrow"; a.textContent = "→"; a.setAttribute("aria-hidden", "true");
+      return [a, n];
+    }));
+  }
+  function renderSettings() {
+    $("subjectOpts").innerHTML = ready.map(s => `<button class="opt" data-subject="${s.id}" aria-pressed="${!state.subjects || state.subjects.includes(s.id)}">${s.name}</button>`).join(" ");
+    $("gradeOpts").innerHTML = [...GRADES].map(([g, n]) => `<button class="opt" data-grade="${g}" aria-pressed="${g === validGrade(grade())}">${n}</button>`).join(" ");
+    $("gradeGrp").hidden = !activeSubjects().some(s => s.id === "english");
+  }
+
+  function show() {
+    clearTimeout(timer); locked = false;
+    if (!pool.length) { $("question").textContent = "問題を読み込めませんでした。時間をおいて開き直してください。"; $("choices").replaceChildren(); return; }
+    const { q, mode, via } = LinkChain.pickNext({ pool, last, state, weak, rnd: Math.random });
+    current = { ...q, order: LinkChain.shuffle(q.choices.map((c, i) => i), Math.random), mode, via };
+    const s = subjectOf(q.subject);
+    $("subject").textContent = s.name; $("subject").style.background = s.color;
+    $("number").textContent = `${state.attempts + 1}問目`;
+    $("mode").textContent = MODE_LABEL[mode] || ""; $("mode").className = "mode " + mode;
+    const bridge = mode === "link" && last && s.bridge ? s.bridge(q, last, via) : "";
+    $("bridge").textContent = bridge; $("bridge").hidden = !bridge;
+    $("question").textContent = q.prompt;
+    $("choices").replaceChildren(...current.order.map(i => {
+      const b = document.createElement("button");
+      b.type = "button"; b.className = "choice"; b.textContent = q.choices[i]; b.dataset.i = i;
+      if (q.lang === "en") b.lang = "en";
+      b.addEventListener("click", () => answer(i));
+      return b;
+    }));
+    $("message").hidden = true; $("next").hidden = true; $("hintBtn").disabled = false;
+    renderStats();
+  }
+
+  function answer(i) {
+    if (locked || !current) return;
+    locked = true;
+    const ok = i === current.answer;
+    [...$("choices").children].forEach(b => { b.disabled = true; const k = +b.dataset.i; if (k === current.answer) b.classList.add("correct"); else if (k === i) b.classList.add("wrong"); });
+    LinkChain.record(state, current, ok, current.mode === "link");
+    if (!LinkChain.save(state)) toast("このブラウザでは記録を保存できません");
+    last = current;
+    const m = $("message");
+    m.className = "message " + (ok ? "good" : "bad"); m.hidden = false;
+    m.replaceChildren(Object.assign(document.createElement("strong"), { textContent: ok ? (current.mode === "link" ? "⭕ 正解！ 知識がつながった" : "⭕ 正解！") : `答え：${current.choices[current.answer]}` }), document.createTextNode(current.explain));
+    $("hintBtn").disabled = true;
+    renderStats();
+    if (ok) timer = setTimeout(show, 1100); else $("next").hidden = false;
+  }
+
+  function openRecord() {
+    const ext = [...weak].filter(id => pool.some(q => q.id === id)).length;
+    $("summary").textContent = `つないだ数 ${state.links}・最高連続正解 ${state.best}・解いた数 ${state.attempts}。GeoDrill・StudyDesk の復習候補 ${ext}問。`;
+    $("history").replaceChildren(...state.recent.slice().reverse().map(t => Object.assign(document.createElement("li"), { textContent: t })));
+    $("resetBtn").textContent = "記録をリセットする"; $("resetBtn").dataset.armed = "";
+    $("recordDlg").showModal();
+  }
+
+  // ---- イベント ----
+  document.addEventListener("click", e => {
+    const t = e.target.closest("button");
+    if (!t) { if (e.target.tagName === "DIALOG") e.target.close(); return; }
+    if (t.dataset.close !== undefined) t.closest("dialog").close();
+    else if (t.dataset.subject) {
+      const all = ready.map(s => s.id);
+      let on = state.subjects ? state.subjects.slice() : all.slice();
+      on = on.includes(t.dataset.subject) ? on.filter(x => x !== t.dataset.subject) : [...on, t.dataset.subject];
+      if (!on.length) { toast("教科は1つ以上えらんでください"); return; }
+      state.subjects = on.length === all.length ? null : on; LinkChain.save(state);
+      buildPool(); renderSettings(); last = null; show();
+    } else if (t.dataset.grade) {
+      state.grade = t.dataset.grade; LinkChain.save(state);
+      buildPool(); renderSettings(); show();
+    }
+  });
+  $("next").addEventListener("click", show);
+  $("hintBtn").addEventListener("click", () => {
+    if (locked || !current) return;
+    const m = $("message"); m.className = "message"; m.hidden = false; m.textContent = "💡 " + current.hint;
+  });
+  $("helpBtn").addEventListener("click", () => $("helpDlg").showModal());
+  $("recordBtn").addEventListener("click", openRecord);
+  $("resetBtn").addEventListener("click", () => {
+    const b = $("resetBtn");
+    if (!b.dataset.armed) { b.dataset.armed = "1"; b.textContent = "もう一度押すと、連続正解・最高記録・つないだ数を消します"; return; }
+    const keep = { subjects: state.subjects, grade: state.grade };
+    state = { ...LinkChain.fresh(), ...keep }; LinkChain.save(state);
+    $("recordDlg").close(); last = null; toast("記録をリセットしました"); show();
+  });
+  // ほかのタブで記録が変わったら読み直す
+  addEventListener("storage", e => { if (e.key === LinkChain.KEY) { state = LinkChain.load(); renderStats(); } });
+
+  // ---- 起動：教科のデータを読み込む（読めない教科は休む） ----
+  (async () => {
+    for (const s of LinkChain.subjects) { try { if (await s.load()) ready.push(s); } catch (e) { /* その教科は休む */ } }
+    const missing = LinkChain.subjects.filter(s => !ready.includes(s)).map(s => s.name);
+    $("notice").textContent = missing.length ? `${missing.join("・")}のデータを読み込めなかったので、いまは出していません。` : "";
+    if (state.subjects) state.subjects = state.subjects.filter(id => ready.some(s => s.id === id));
+    if (state.subjects && !state.subjects.length) state.subjects = null;
+    buildPool(); renderSettings(); show();
+  })();
+})();
+</script>
+</body>
+</html>

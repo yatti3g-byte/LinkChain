@@ -1,0 +1,105 @@
+// LinkChain のしくみ（教科のことは知らない）
+// - 教科は subjects/*.js が LinkChain.addSubject({...}) で登録する。教科を足すときは、ファイルを1つ足すだけ。
+// - 教科と教科をつなぐ「つながり」は links.js の TAGS に書く（どの教科のどの言葉が、どのつながりに入るか）。
+// - 記録は linkChainV1 だけに保存する。StudyDesk・GeoDrill の記録は読むだけで、書かない。
+//
+// 教科の形：
+//   { id, name, color,
+//     load(): Promise<boolean>   データを読み込む。読めなければ false（その教科は休む）
+//     questions(opts): 問題の配列  [{ id, prompt, choices: [4つ], answer: 正解の番号, explain, hint, label, tags: [つながりの id] }]
+//     weak(): Set<問題 id>        ほかのアプリでまちがえた問題（復習で先に出す）
+//     bridge(q, from): 文字      ほかの教科から来たときに、問題文の前に付けるひとこと（なくてもよい） }
+const LinkChain = (() => {
+  "use strict";
+  const KEY = "linkChainV1";
+  const subjects = [];
+  const addSubject = s => { subjects.push(s); };
+
+  // ---- 記録（読めない・こわれているときは、はじめからにする） ----
+  const fresh = () => ({ v: 1, combo: 0, best: 0, links: 0, attempts: 0, recent: [], recentIds: [], due: {}, miss: {}, subjects: null, grade: null });
+  function load() {
+    try {
+      const v = JSON.parse(localStorage.getItem(KEY));
+      if (!v || typeof v !== "object" || Array.isArray(v)) return fresh();
+      const s = { ...fresh(), ...v };
+      for (const k of ["combo", "best", "links", "attempts"]) s[k] = Number.isFinite(+s[k]) && +s[k] >= 0 ? Math.floor(+s[k]) : 0;
+      if (!Array.isArray(s.recent)) s.recent = [];
+      if (!Array.isArray(s.recentIds)) s.recentIds = [];
+      for (const k of ["due", "miss"]) if (!s[k] || typeof s[k] !== "object" || Array.isArray(s[k])) s[k] = {};
+      // 古い記録に残った「正解した問題の再出題予定」を整理する。
+      for (const id of Object.keys(s.due)) if (!Object.prototype.hasOwnProperty.call(s.miss, id) || !(s.miss[id] > 0)) delete s.due[id];
+      if (s.subjects !== null && !Array.isArray(s.subjects)) s.subjects = null;
+      if (!["5", "4", "3"].includes(s.grade)) s.grade = null;
+      return s;
+    } catch (e) { return fresh(); }
+  }
+  function save(s) { try { localStorage.setItem(KEY, JSON.stringify(s)); return true; } catch (e) { return false; } }
+  // ほかのアプリの記録を読むだけの関数（JSON でなければ null）
+  function readOther(key) { try { return JSON.parse(localStorage.getItem(key)); } catch (e) { return null; } }
+
+  // ---- 次の問題の選び方 ----
+  // 自分でまちがえた問題は3問解いたあとに復習。ほかのアプリの苦手は4問に1回を目安に出す。
+  // それ以外は、前の問題と同じ「つながり」を持つ、別の教科の問題を優先する（なければ同じ教科、なければ新しい問題）。
+  function pickNext({ pool, last, state, weak, rnd }) {
+    const recentIds = new Set(state.recentIds || []);
+    const fresh = q => !recentIds.has(q.id) && (!last || q.id !== last.id);
+    const pick = arr => arr[Math.floor(rnd() * arr.length)];
+    // 自分でまちがえた問題は、3問解いたあとに優先して出す。
+    // recentIds に入っていても復習対象なら出せるようにし、直前の問題だけは避ける。
+    const due = pool.filter(q => (state.miss[q.id] || 0) > 0 && (!last || q.id !== last.id) && state.due[q.id] !== undefined && state.due[q.id] <= state.attempts)
+      .sort((a, b) => state.due[a.id] - state.due[b.id]);
+    if (due.length) return { q: due[0], mode: "review" };
+
+    // 4問に1回は、ほかのアプリでの苦手を復習する。
+    const slot = state.attempts % 4;
+    if (slot === 3) {
+      const others = pool.filter(q => fresh(q) && weak.has(q.id));
+      if (others.length) return { q: pick(others), mode: "weak" };
+    }
+    if (last && last.tags && last.tags.length) {
+      const share = q => q.tags && q.tags.some(t => last.tags.includes(t));
+      const cross = pool.filter(q => fresh(q) && q.subject !== last.subject && share(q));
+      if (cross.length) { const q = pick(cross); return { q, mode: "link", via: last.tags.find(t => q.tags.includes(t)) }; }
+      const same = pool.filter(q => fresh(q) && q.subject === last.subject && share(q));
+      if (same.length) return { q: pick(same), mode: "related" };
+    }
+    // つながりがないときは、つながりを持つ問題を少し優先して新しい問題へ
+    const cand = pool.filter(fresh);
+    const tagged = cand.filter(q => q.tags && q.tags.length);
+    const from = tagged.length && rnd() < 0.7 ? tagged : cand.length ? cand : pool;
+    return { q: pick(from), mode: "new" };
+  }
+
+  // 答えたあとの記録の更新。まちがえた問題は3問解いたあとに復習する。
+  // linked は、直前の問題から別の教科へつなぐ問題として出題したときだけ true。
+  function record(state, q, ok, linked = false) {
+    state.attempts += 1;
+    if (linked) state.links += 1;
+    if (ok) {
+      state.combo += 1; state.best = Math.max(state.best, state.combo);
+      delete state.miss[q.id];
+      delete state.due[q.id];
+    } else {
+      state.combo = 0;
+      state.miss[q.id] = (state.miss[q.id] || 0) + 1;
+      state.due[q.id] = state.attempts + 3;
+    }
+    state.recent = [...state.recent, q.label].slice(-12);
+    state.recentIds = [...(state.recentIds || []), q.id].slice(-8);
+    // due は古いものから消して、記録が大きくなりすぎないようにする（最大400問ぶん）
+    const ids = Object.keys(state.due);
+    if (ids.length > 400) ids.sort((a, b) => state.due[a] - state.due[b]).slice(0, ids.length - 400).forEach(id => delete state.due[id]);
+    return state;
+  }
+
+  const shuffle = (a, rnd) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  // スクリプトを1つ読み込む（読めなければ false）
+  const loadScript = src => new Promise(res => {
+    const s = document.createElement("script");
+    s.src = src; s.onload = () => res(true); s.onerror = () => res(false);
+    document.head.appendChild(s);
+  });
+
+  return { KEY, subjects, addSubject, load, save, fresh, readOther, pickNext, record, shuffle, loadScript };
+})();
+if (typeof module !== "undefined") module.exports = LinkChain;
