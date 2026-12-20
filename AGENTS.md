@@ -1,0 +1,17 @@
+# AGENTS.md
+
+Claude 以外の AI（Codex・ChatGPT など）のためのルールの入口です。ルールの本体は `CLAUDE.md` にあり、AI の種類にかかわらず当てはまります。作業の前に `CLAUDE.md` と `README.md` を読んでください。
+
+## とくに大事なこと
+
+- CDN・外部ライブラリ・ビルドは使わない。
+- GeoDrill・StudyDesk の記録（`geoDrillState_v1`・`wordCardsV1`・`thinkTraceSharedGrade` など）は読むだけ。書きかえない。
+- LinkChain の保存キー `linkChainV1` と問題の id の形は変えない。
+- 画面の文言は中学生が読める日本語にする。
+- `main` に直接 push しない。
+
+## チェック
+
+```sh
+node tools/check.mjs ../ThinkTrace ../GeoDrill
+```

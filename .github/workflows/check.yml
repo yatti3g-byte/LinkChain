@@ -1,0 +1,22 @@
+name: check
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "17 21 * * 1"   # 毎週：StudyDesk・GeoDrill 側のデータの形が変わっていないか
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with: { repository: yatti3g-byte/ThinkTrace, path: _deps/ThinkTrace }
+      - uses: actions/checkout@v4
+        with: { repository: yatti3g-byte/GeoDrill, path: _deps/GeoDrill }
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - run: node tools/check.mjs _deps/ThinkTrace _deps/GeoDrill
+      - name: CDN を読み込んでいないか
+        run: |
+          if grep -nE '<script[^>]+src="https?://|<link[^>]+href="https?://[^"]+\.css' index.html; then echo "外部のファイルを読み込まないでください"; exit 1; fi
