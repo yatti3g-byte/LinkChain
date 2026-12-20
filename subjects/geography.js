@@ -39,7 +39,7 @@
         const choices = [q.answer, ...q.choices.filter(c => c !== q.answer)].slice(0, 4);
         return {
           id: `geo:${q.id}`, subject: "geography", label: q.answer.replace(/（.*?）/g, ""),
-          tags: tagsOf(q.answer), // 正解の言葉をもとに、関係のはっきりしたテーマだけを付ける
+          tags: [...new Set([...tagsOf(q.answer), ...(GEO_TAGS[q.id] || [])])], // 正解語と問題 id ごとのテーマを合わせる
           prompt, choices, answer: 0,
           explain: q.point || `答えは「${q.answer}」です。`,
           hint: `答えは「${q.answer[0]}」で始まります。`,
