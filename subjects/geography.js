@@ -11,7 +11,12 @@
     ["northAmerica", "northAmerica"], ["southAmerica", "southAmerica"], ["oceania", "oceania"], ["timeProjection", "timeProjection"]];
   const NEEDS_MAP = /地図で示|地図上|この雨温図|図の|下の図/;
   let items = [];
-  const tagsOf = text => Object.keys(LINK_TAGS).filter(t => (LINK_TAGS[t].geography || []).some(k => text.includes(k)));
+  // 問題文全体ではなく正解の言葉だけで判定し、話題に出ただけの地名などを誤接続しない。
+  // 「日本」は「日本海」などを拾わないよう、答えが国名そのもののときだけつなぐ。
+  const tagsOf = answer => Object.keys(LINK_TAGS).filter(t => {
+    if (t === "japan") return ["日本", "日本国"].includes(answer.trim());
+    return (LINK_TAGS[t].geography || []).some(k => answer.includes(k));
+  });
   // 変数名からその配列を取り出す（GeoDrill のデータは const で書かれているので、window からは見えない）
   const arrayOf = name => { try { return Function(`return typeof ${name} !== "undefined" ? ${name} : null`)(); } catch (e) { return null; } };
 
@@ -34,7 +39,7 @@
         const choices = [q.answer, ...q.choices.filter(c => c !== q.answer)].slice(0, 4);
         return {
           id: `geo:${q.id}`, subject: "geography", label: q.answer.replace(/（.*?）/g, ""),
-          tags: tagsOf(`${q.question} ${q.answer}`), // 解説まで見ると関係のうすいつながりが多くなるので、問題文と答えだけで決める
+          tags: tagsOf(q.answer), // 正解の言葉をもとに、関係のはっきりしたテーマだけを付ける
           prompt, choices, answer: 0,
           explain: q.point || `答えは「${q.answer}」です。`,
           hint: `答えは「${q.answer[0]}」で始まります。`,
