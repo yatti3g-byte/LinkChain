@@ -4,6 +4,23 @@
 //   geography 地理（GeoDrill）の問題文・答えにこの言葉があれば、そのつながりに入る
 //   english   英語（StudyDesk の単語リスト）のこの単語は、そのつながりに入る
 // 教科を足すときは、その教科の id で同じように書き足す（例：science: ["水蒸気", "雲"]）。
+// 答えの言葉だけではテーマが分からない問題は、GeoDrill の問題 id で補う。
+// 問題文と解説を読み、テーマとの関係がはっきりしているものだけを登録する。
+const GEO_TAGS = {
+  E5: ["farm", "rain"],
+  OC5: ["heat", "sea", "island"],
+  SA6: ["people"],
+  NA6: ["heat"],
+  NA7: ["people"],
+  SA10: ["people"],
+  NA8: ["farm"],
+  A4: ["river", "farm"],
+  SA2: ["river", "rain", "heat", "forest"],
+  E7: ["sea", "snow"],
+  OC10: ["sea", "island"],
+  T2: ["japan"],
+};
+
 const LINK_TAGS = {
   wind:     { label: "風",       geography: ["風"],                         english: ["wind", "weather"] },
   rain:     { label: "雨",       geography: ["雨", "降水"],          english: ["rain", "weather", "water"] },
@@ -21,3 +38,4 @@ const LINK_TAGS = {
   japan:    { label: "日本",     geography: [],                        english: ["japan"] },
 };
 if (typeof module !== "undefined") module.exports = LINK_TAGS;
+if (typeof module !== "undefined") module.exports.GEO_TAGS = GEO_TAGS;
