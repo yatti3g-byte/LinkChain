@@ -7,7 +7,10 @@
 // 答えの言葉だけではテーマが分からない問題は、GeoDrill の問題 id で補う。
 // 問題文と解説を読み、テーマとの関係がはっきりしているものだけを登録する。
 const GEO_TAGS = {
+  E1: ["season"],
+  E2: ["snow"],
   E5: ["farm", "rain"],
+  B4: ["japan"],
   OC5: ["heat", "sea", "island"],
   SA6: ["people"],
   NA6: ["heat"],
@@ -33,7 +36,6 @@ const LINK_TAGS = {
   island:   { label: "島",       geography: ["島"],                          english: ["island", "sea"] },
   forest:   { label: "森",       geography: ["森林", "熱帯雨林", "森林帯"],                    english: ["forest", "tree"] },
   farm:     { label: "農業・食べ物", geography: ["稲作", "農業", "栽培", "放牧", "小麦", "農作物"], english: ["rice", "bread", "meat", "vegetable", "milk"] },
-  city:     { label: "都市",     geography: ["都市", "首都", "工業", "産業"],                english: ["city", "town"] },
   people:   { label: "人々・言葉", geography: ["人口", "人々", "言語"], english: ["people", "language", "english"] },
   japan:    { label: "日本",     geography: [],                        english: ["japan"] },
 };
