@@ -253,7 +253,7 @@ dialog::backdrop{background:#101a2c88}
     last = current;
     const m = $("message");
     m.className = "message " + (ok ? "good" : "bad"); m.hidden = false;
-    m.replaceChildren(Object.assign(document.createElement("strong"), { textContent: ok ? (current.mode === "link" ? "⭕ 正解！ 知識がつながった" : current.hinted ? "⭕ 正解！（ヒントあり）" : "⭕ 正解！") : `答え：${current.choices[current.answer]}` }), document.createTextNode(current.explain));
+    m.replaceChildren(Object.assign(document.createElement("strong"), { textContent: ok ? (current.hinted ? (current.mode === "link" ? "⭕ 正解！（ヒントあり・知識がつながった）" : "⭕ 正解！（ヒントあり）") : current.mode === "link" ? "⭕ 正解！ 知識がつながった" : "⭕ 正解！") : `答え：${current.choices[current.answer]}` }), document.createTextNode(current.explain));
     $("hintBtn").disabled = true;
     renderStats();
     if (ok) timer = setTimeout(show, 1100); else $("next").hidden = false;
