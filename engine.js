@@ -42,11 +42,15 @@ const LinkChain = (() => {
     const recentIds = new Set(state.recentIds || []);
     const fresh = q => !recentIds.has(q.id) && (!last || q.id !== last.id);
     const pick = arr => arr[Math.floor(rnd() * arr.length)];
+    // 自分でまちがえた問題は、3問解いたあとに優先して出す。
+    // recentIds に入っていても復習対象なら出せるようにし、直前の問題だけは避ける。
+    const due = pool.filter(q => (!last || q.id !== last.id) && state.due[q.id] !== undefined && state.due[q.id] <= state.attempts)
+      .sort((a, b) => state.due[a.id] - state.due[b.id]);
+    if (due.length) return { q: due[0], mode: "review" };
+
+    // 4問に1回は、ほかのアプリでの苦手を復習する。
     const slot = state.attempts % 4;
     if (slot === 3) {
-      const due = pool.filter(q => fresh(q) && state.due[q.id] !== undefined && state.due[q.id] <= state.attempts)
-        .sort((a, b) => state.due[a.id] - state.due[b.id]);
-      if (due.length) return { q: due[0], mode: "review" };
       const others = pool.filter(q => fresh(q) && weak.has(q.id));
       if (others.length) return { q: pick(others), mode: "weak" };
     }
@@ -64,9 +68,11 @@ const LinkChain = (() => {
     return { q: pick(from), mode: "new" };
   }
 
-  // 答えたあとの記録の更新（正解なら次に出すのを先に、まちがいなら3問後にもう一度）
-  function record(state, q, ok) {
-    state.attempts += 1; state.links += 1;
+  // 答えたあとの記録の更新。まちがえた問題は3問解いたあとに復習する。
+  // linked は、直前の問題から別の教科へつなぐ問題として出題したときだけ true。
+  function record(state, q, ok, linked = false) {
+    state.attempts += 1;
+    if (linked) state.links += 1;
     if (ok) {
       state.combo += 1; state.best = Math.max(state.best, state.combo);
       delete state.miss[q.id];
