@@ -110,6 +110,24 @@ for (const grade of ["5", "4", "3"]) {
   console.log(`全問正解120問：教科をまたいだつながり ${links}問`);
 }
 
+// 正解した問題の復習予定を消し、古い保存データの正解分も読み込み時に消す。
+{
+  const state = LC.fresh();
+  const q = { id: "test:legacy", label: "正解した問題" };
+  state.due[q.id] = 99;
+  state.miss[q.id] = 1;
+  LC.record(state, q, true);
+  if (Object.prototype.hasOwnProperty.call(state.due, q.id)) err("正解した問題の復習予定が消えていません");
+  const legacy = LC.fresh();
+  legacy.due = { "geo:old-correct": 20, "geo:old-miss": 5 };
+  legacy.miss = { "geo:old-miss": 1 };
+  storage[LC.KEY] = JSON.stringify(legacy);
+  const loadedState = LC.load();
+  if (Object.prototype.hasOwnProperty.call(loadedState.due, "geo:old-correct")) err("古い正解問題の復習予定が load() で消えていません");
+  if (!Object.prototype.hasOwnProperty.call(loadedState.due, "geo:old-miss")) err("まちがい問題の復習予定まで load() で消えています");
+  delete storage[LC.KEY];
+}
+
 // 次の問題の選び方：つながりのある問題が、別の教科から選ばれるか
 {
   const pool = loaded.flatMap(s => s.questions({ grade: "3" }));
