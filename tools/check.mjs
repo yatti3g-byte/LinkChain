@@ -280,9 +280,15 @@ const wordSet = new Set(WORDS.map(w => w.word));
     if (!correct) continue;
     const tags = Object.keys(TAGS).filter(tag => (TAGS[tag].terms.english || []).includes(correct.word));
     const uniqueMeaningWords = candidates => {
-      const selected = [];
-      for (const candidate of candidates) if (!selected.some(item => sameMeaning(item, candidate))) selected.push(candidate);
-      return selected;
+      const selected = [correct];
+      const result = [];
+      for (const candidate of candidates) {
+        if (selected.some(item => sameMeaning(item, candidate))) continue;
+        selected.push(candidate);
+        result.push(candidate);
+        if (result.length === 3) break;
+      }
+      return result;
     };
     const themed = uniqueMeaningWords(WORDS.filter(w => w.word !== correct.word && tags.some(tag => (TAGS[tag].terms.english || []).includes(w.word))
       && samePos(w, correct) && !sameMeaning(w, correct)));
