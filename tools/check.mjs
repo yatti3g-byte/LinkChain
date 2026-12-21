@@ -116,6 +116,20 @@ else {
     if (expected.join("|") !== actual.join("|")) err(`理科「${q.label}」のテーマが答えの完全一致と合っていません`);
   }
 }
+// 理科データが読み込めない環境では、load() が false を返して教科を休む。
+{
+  const missingCtx = {
+    console, Math, JSON, Set, Map, Promise, Function, setTimeout,
+    document: { head: { appendChild(script) { setTimeout(script.onerror); } }, createElement: () => ({}) },
+  };
+  vm.createContext(missingCtx);
+  for (const file of ["engine.js", "links.js", "subjects/science.js"]) {
+    vm.runInContext(fs.readFileSync(path.join(root, file), "utf8"), missingCtx, { filename: file });
+  }
+  const missingSubject = missingCtx.LinkChain.subjects[0];
+  if (await missingSubject.load()) err("理科データが読み込めないときに、理科が休みになりません");
+  else console.log("理科データが読めない場合：教科は休止");
+}
 // 理科も同じ id の2問目以降を除外し、先にある問題を残す。
 if (scienceSubject && Array.isArray(scienceData) && scienceData.length) {
   const first = scienceData[0];
@@ -384,7 +398,7 @@ for (const grade of ["5", "4", "3"]) {
     return {
       maxTagStreak: Math.max(...results.map(r => r.maxTagStreak)),
       maxThemeCount: Math.max(...results.map(r => r.maxThemeCount)),
-      maxThemeId: results.sort((a, b) => b.maxThemeCount - a.maxThemeCount)[0].maxThemeId,
+      maxThemeId: [...results].sort((a, b) => b.maxThemeCount - a.maxThemeCount)[0].maxThemeId,
       maxScienceRepeat: Math.max(...results.map(r => r.maxScienceRepeat)),
       subjects,
     };
