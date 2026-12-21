@@ -42,7 +42,6 @@
           tags: [...new Set([...tagsOf(q.answer), ...(GEO_TAGS[q.id] || [])])], // 正解語と問題 id ごとのテーマを合わせる
           prompt, choices, answer: 0,
           explain: q.point || `答えは「${q.answer}」です。`,
-          hint: `答えは「${q.answer[0]}」で始まります。`,
           unit: q.unitName || "",
         };
       });
