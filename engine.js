@@ -36,7 +36,7 @@ const LinkChain = (() => {
   }
 
   // ---- 記録（読めない・こわれているときは、はじめからにする） ----
-  const fresh = () => ({ v: 1, combo: 0, best: 0, links: 0, attempts: 0, recent: [], recentIds: [], recentBySubject: {}, themeRecent: [], themeCounts: {}, tagStreaks: {}, streakTag: null, tagStreak: 0, due: {}, miss: {}, subjects: null, grade: null });
+  const fresh = () => ({ v: 1, combo: 0, best: 0, links: 0, attempts: 0, recent: [], recentIds: [], recentBySubject: {}, themeRecent: [], themeCounts: {}, tagStreaks: {}, streakTag: null, tagStreak: 0, due: {}, miss: {}, subjects: null, grade: null, weakEnabled: true, forceTaggedNext: false });
   function load() {
     try {
       const v = JSON.parse(localStorage.getItem(KEY));
@@ -71,6 +71,8 @@ const LinkChain = (() => {
       for (const id of Object.keys(s.due)) if (!Object.prototype.hasOwnProperty.call(s.miss, id) || !(s.miss[id] > 0)) delete s.due[id];
       if (s.subjects !== null && !Array.isArray(s.subjects)) s.subjects = null;
       if (!["5", "4", "3"].includes(s.grade)) s.grade = null;
+      if (typeof s.weakEnabled !== "boolean") s.weakEnabled = true;
+      if (typeof s.forceTaggedNext !== "boolean") s.forceTaggedNext = false;
       return s;
     } catch (e) { return fresh(); }
   }
@@ -79,9 +81,9 @@ const LinkChain = (() => {
   function readOther(key) { try { return JSON.parse(localStorage.getItem(key)); } catch (e) { return null; } }
 
   // ---- 次の問題の選び方 ----
-  // 自分でまちがえた問題は3問解いたあとに復習。ほかのアプリの苦手は4問に1回を目安に出す。
-  // それ以外は、前の問題と同じ「つながり」を持つ、別の教科の問題を優先する（なければ同じ教科、なければ新しい問題）。
-  function pickNext({ pool, last, state, weak, rnd, maxTagStreak = 10, maxThemeShare = 0.5 }) {
+  // 自分でまちがえた問題は3問解いたあとに復習。ほかのアプリの苦手は8問に1回を目安に出す。
+  // テーマのある苦手を優先し、テーマのない苦手の次は必ずテーマのある問題へ戻す。
+  function pickNext({ pool, last, state, weak, rnd, weakEnabled = state.weakEnabled !== false, maxTagStreak = 10, maxThemeShare = 0.5 }) {
     const recentIds = new Set(state.recentIds || []);
     const recentBySubject = state.recentBySubject || {};
     const subjectSizes = new Map();
@@ -126,11 +128,34 @@ const LinkChain = (() => {
       .sort((a, b) => state.due[a.id] - state.due[b.id]);
     if (due.length) return { q: due[0], mode: "review" };
 
-    // 4問に1回は、ほかのアプリでの苦手を復習する。
-    const slot = state.attempts % 4;
-    if (slot === 3) {
+    // テーマのない苦手を出した直後は、テーマのある問題を選んでつながりに戻す。
+    const taggedFresh = pool.filter(q => fresh(q) && q.tags && q.tags.length);
+    const pickBalanced = candidates => {
+      if (!candidates.length) return null;
+      const bySubject = new Map();
+      for (const q of candidates) {
+        if (!bySubject.has(q.subject)) bySubject.set(q.subject, []);
+        bySubject.get(q.subject).push(q);
+      }
+      const groups = [...bySubject.values()];
+      return pickWithinSubject(pick(groups), { avoidPreviousTags: breakThemeChain, preserveTags: true });
+    };
+    if (state.forceTaggedNext && taggedFresh.length) {
+      return { q: pickBalanced(taggedFresh), mode: "new" };
+    }
+
+    // 8問に1回を目安に、ほかのアプリの苦手を復習する。
+    // 前の問題とテーマがつながる苦手を優先するが、mode は weak のままにして
+    // 「つないだ数」の意味（通常の link 出題だけ）を変えない。
+    if (weakEnabled && state.attempts % 8 === 7) {
       const others = pool.filter(q => fresh(q) && weak.has(q.id));
-      if (others.length) return { q: pick(others), mode: "weak" };
+      if (others.length) {
+        const shared = last && last.tags && last.tags.length
+          ? others.filter(q => (q.tags || []).some(tag => last.tags.includes(tag))) : [];
+        const crossShared = shared.filter(q => q.subject !== last.subject);
+        const q = pickBalanced(crossShared.length ? crossShared : shared.length ? shared : others);
+        if (q) return { q, mode: "weak" };
+      }
     }
     if (last && last.tags && last.tags.length) {
       const share = q => q.tags && q.tags.some(t => last.tags.includes(t));
@@ -149,11 +174,12 @@ const LinkChain = (() => {
         return { q, mode: "new" };
       }
     }
-    // 新しい問題を選ぶときも、候補を選んだ教科は変えずに同教科内で差し替える。
+    // つながる相手がないときは、テーマのある問題から選ぶ。
+    // まず教科を等しい確率で選び、その教科の中から問題を選ぶ（問題数の差に引っぱられない）。
     const cand = pool.filter(fresh);
     const tagged = cand.filter(q => q.tags && q.tags.length);
-    const from = tagged.length && rnd() < 0.7 ? tagged : cand.length ? cand : pool;
-    return { q: pickWithinSubject(from, { avoidPreviousTags: breakThemeChain, preserveTags: !breakThemeChain }), mode: "new" };
+    const fallback = tagged.length ? tagged : cand.length ? cand : pool;
+    return { q: pickBalanced(fallback), mode: "new" };
   }
 
   // 答えたあとの記録の更新。まちがえた問題は3問解いたあとに復習する。
@@ -179,6 +205,8 @@ const LinkChain = (() => {
     }
     state.themeCounts = state.themeCounts || {};
     const currentTags = [...new Set(q.tags || [])];
+    if (mode === "weak" && currentTags.length === 0) state.forceTaggedNext = true;
+    else if (currentTags.length > 0) state.forceTaggedNext = false;
     const themeRecent = state.themeRecent || [];
     // 直近300問から外れたテーマの数を減らし、出題割合を長期に固定しない。
     if (themeRecent.length >= 300) {
