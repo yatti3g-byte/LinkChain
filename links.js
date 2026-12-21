@@ -35,6 +35,6 @@ const LINK_TAGS = {
   forest:   { label: "森",       terms: { geography: ["森林", "熱帯雨林", "森林帯"],   english: ["forest", "tree"] } },
   farm:     { label: "農業・食べ物", terms: { geography: ["稲作", "農業", "栽培", "放牧", "小麦", "農作物"], english: ["rice", "bread", "meat", "vegetable", "milk"], history: ["稲作", "二毛作", "荘園", "太閤検地", "新田開発", "石高", "備中ぐわ"] } },
   people:   { label: "人々・言葉", terms: { geography: ["人口", "人々", "言語"],       english: ["people", "language", "english"], history: ["アイヌ民族", "琉球王国", "朝鮮通信使", "尚巴志"] } },
-  japan:    { label: "日本",     terms: { geography: [],                              english: ["japan"] } },
+  japan:    { label: "日本",     terms: { geography: [],                              english: ["japan"], history: ["大日本帝国憲法", "日本国憲法"] } },
 };
 if (typeof module !== "undefined") module.exports = LINK_TAGS;
