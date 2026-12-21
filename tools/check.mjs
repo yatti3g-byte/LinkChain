@@ -16,7 +16,7 @@ const err = m => errors.push(m), note = m => notes.push(m);
 // index.html の src なし script は、ブラウザで実行する前に構文だけを検査する。
 {
   const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
-  const scripts = [...html.matchAll(/<script\\b(?![^>]*\\bsrc\\s*=)[^>]*>([\\s\\S]*?)<\\/script>/gi)];
+  const scripts = [...html.matchAll(/<script\b(?![^>]*\bsrc\s*=)[^>]*>([\s\S]*?)<\/script>/gi)];
   if (!scripts.length) err("index.html にインライン script がありません");
   for (const [i, match] of scripts.entries()) {
     try { new Function(match[1]); }
