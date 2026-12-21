@@ -30,7 +30,7 @@ const LINK_TAGS = {
   season:   { label: "季節",     terms: { geography: ["季節", "夏", "冬"],            english: ["season", "summer", "winter", "spring"] } },
   sea:      { label: "海",       terms: { geography: ["太平洋", "大西洋", "インド洋", "北極海", "湾"], english: ["sea", "ocean", "beach", "fish"] } },
   river:    { label: "川",       terms: { geography: ["川", "河川"],                 english: ["river", "water"] } },
-  mountain: { label: "山",       terms: { geography: ["さんみゃく"],          english: ["mountain"] } },
+  mountain: { label: "山",       terms: { geography: ["山脈", "山", "高原"],          english: ["mountain"] } },
   island:   { label: "島",       terms: { geography: ["島"],                         english: ["island", "sea"] } },
   forest:   { label: "森",       terms: { geography: ["森林", "熱帯雨林", "森林帯"],   english: ["forest", "tree"] } },
   farm:     { label: "農業・食べ物", terms: { geography: ["稲作", "農業", "栽培", "放牧", "小麦", "農作物"], english: ["rice", "bread", "meat", "vegetable", "milk"] } },
