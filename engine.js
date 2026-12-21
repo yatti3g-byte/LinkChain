@@ -115,6 +115,8 @@ const LinkChain = (() => {
         const sameShared = sameTags.filter(item => (item.tags || []).some(tag => (last?.tags || []).includes(tag)));
         if (sameShared.length) return pick(sameShared);
         if (shared.length) return pick(shared);
+        const taggedAlternatives = alternatives.filter(item => item.tags && item.tags.length);
+        if (taggedAlternatives.length) return pick(taggedAlternatives);
         return q; // つながる候補群から、テーマのない問題へ入れ替えない。
       }
       if (preserveTags && sameTags.length) return pick(sameTags);
