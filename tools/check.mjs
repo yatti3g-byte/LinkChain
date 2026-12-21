@@ -160,6 +160,21 @@ for (const grade of ["5", "4", "3"]) {
   console.log(`全問正解120問：教科をまたいだつながり ${links}問`);
 }
 
+// 歴史だけを選んだ場合も、問題を続けて選べることを確認する。
+{
+  const historySubject = loaded.find(s => s.id === "history");
+  const pool = historySubject ? historySubject.questions({ grade: "3" }) : [];
+  const state = LC.fresh(); let last = null;
+  let seed = 23; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  if (!pool.length) err("歴史だけの出題テストに使う問題がありません");
+  for (let i = 0; i < 100 && pool.length; i++) {
+    const { q } = LC.pickNext({ pool, last, state, weak: new Set(), rnd });
+    if (!pool.some(item => item.id === q.id)) err(`歴史だけの${i + 1}問目に、選択した教科以外の問題が出ました`);
+    LC.record(state, q, true);
+    last = q;
+  }
+  if (pool.length) console.log(`歴史だけ100問：問題を続けて選べました（${pool.length}問から出題）`);
+}
 // 正解した問題の復習予定を消し、古い保存データの正解分も読み込み時に消す。
 {
   const state = LC.fresh();
