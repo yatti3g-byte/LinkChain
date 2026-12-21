@@ -140,12 +140,39 @@ const LinkChain = (() => {
         if (!bySubject.has(q.subject)) bySubject.set(q.subject, []);
         bySubject.get(q.subject).push(q);
       }
-      // 先に教科を等しい確率で選び、その候補群の中だけで直近・テーマ上限を避ける。
+      // 先に教科を等しい確率で選び、その教科の中だけで直近・テーマ上限を避ける。
       const group = pick([...bySubject.values()]);
       const avoided = q => subjectRecent(q.subject).includes(q.id) || overusedTheme(q)
         || (breakThemeChain && (q.tags || []).some(tag => (last?.tags || []).includes(tag)));
       const alternatives = group.filter(q => !avoided(q));
       return pick(alternatives.length ? alternatives : group);
+    };
+    // 新しい知識では、複数教科を選んでいるときだけテーマ付き85%・テーマなし15%を目安にする。
+    // 1教科だけならテーマの有無で候補をしぼらず、全問題を選べるようにする。
+    const pickNewKnowledge = candidates => {
+      if (!candidates.length) return null;
+      const bySubject = new Map();
+      for (const q of candidates) {
+        if (!bySubject.has(q.subject)) bySubject.set(q.subject, []);
+        bySubject.get(q.subject).push(q);
+      }
+      const group = pick([...bySubject.values()]);
+      const usable = items => {
+        const filtered = items.filter(q => !subjectRecent(q.subject).includes(q.id)
+          && !overusedTheme(q)
+          && !(breakThemeChain && (q.tags || []).some(tag => (last?.tags || []).includes(tag))));
+        return filtered.length ? filtered : items;
+      };
+      if (bySubject.size === 1) return pick(usable(group));
+      const tagged = group.filter(q => q.tags && q.tags.length);
+      const untagged = group.filter(q => !q.tags || !q.tags.length);
+      if (!tagged.length || !untagged.length) return pick(usable(group));
+      const preferred = rnd() < 0.85 ? tagged : untagged;
+      const filtered = usable(preferred);
+      if (filtered.length) return pick(filtered);
+      // 選んだ種類がすべて直近・上限対象なら、同じ教科の反対側の種類へ広げる。
+      const other = usable(preferred === tagged ? untagged : tagged);
+      return pick(other.length ? other : group);
     };
     if (state.forceTaggedNext && taggedFresh.length) {
       return { q: pickBalanced(taggedFresh), mode: "new" };
@@ -181,12 +208,11 @@ const LinkChain = (() => {
         return { q, mode: "new" };
       }
     }
-    // つながる相手がないときは、テーマのある問題から選ぶ。
-    // まず教科を等しい確率で選び、その教科の中から問題を選ぶ（問題数の差に引っぱられない）。
+    // つながる相手がないときも、テーマのない問題を「新しい知識」として出す。
+    // 複数教科なら教科を等確率で選び、その中でテーマ付き85%・テーマなし15%を目安にする。
+    // テーマのない苦手の直後だけは、上でテーマ付き問題に限定してつながりへ戻す。
     const cand = pool.filter(fresh);
-    const tagged = cand.filter(q => q.tags && q.tags.length);
-    const fallback = tagged.length ? tagged : cand.length ? cand : pool;
-    return { q: pickBalanced(fallback), mode: "new" };
+    return { q: pickNewKnowledge(cand.length ? cand : pool), mode: "new" };
   }
 
   // 答えたあとの記録の更新。まちがえた問題は3問解いたあとに復習する。
