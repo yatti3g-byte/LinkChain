@@ -23,6 +23,18 @@ const err = m => errors.push(m), note = m => notes.push(m);
     catch (e) { err(`index.html のインライン script ${i + 1} に構文エラーがあります（${e.message}）`); }
   }
   if (scripts.length) console.log(`index.html：インライン script ${scripts.length}個の構文を確認`);
+  const renderSettings = html.match(/function renderSettings\(\)\s*\{([\s\S]*?)\n  \}/);
+  if (!renderSettings || !renderSettings[1].includes('state.weakEnabled')
+      || !renderSettings[1].includes('"weakOn"') || !renderSettings[1].includes('"weakOff"')) {
+    err("renderSettings() が苦手復習の入／切表示を state.weakEnabled に合わせていません");
+  }
+  if (!/const keep = \{[^}]*weakEnabled: state\.weakEnabled[^}]*\}/.test(html)
+      || !/state = \{ \.\.\.LinkChain\.fresh\(\), \.\.\.keep \}/.test(html)) {
+    err("記録のリセット時に weakEnabled が保持されていません");
+  }
+  if (!/state = \{ \.\.\.LinkChain\.fresh\(\), \.\.\.keep \}; LinkChain\.save\(state\);\s*renderSettings\(\);/.test(html)) {
+    err("記録のリセット後に設定表示を再描画していません");
+  }
 }
 
 // ブラウザのかわり：読み込むファイルの場所を、手元のフォルダに置きかえる
