@@ -61,9 +61,15 @@ const LinkChain = (() => {
   // ---- 次の問題の選び方 ----
   // 自分でまちがえた問題は3問解いたあとに復習。ほかのアプリの苦手は4問に1回を目安に出す。
   // それ以外は、前の問題と同じ「つながり」を持つ、別の教科の問題を優先する（なければ同じ教科、なければ新しい問題）。
-  function pickNext({ pool, last, state, weak, rnd, maxTagStreak = 5, maxThemeShare = 0.5 }) {
+  function pickNext({ pool, last, state, weak, rnd, maxTagStreak = 10, maxThemeShare = 0.5 }) {
     const recentIds = new Set(state.recentIds || []);
     const recentBySubject = state.recentBySubject || {};
+    const subjectSizes = new Map();
+    for (const q of pool) if (q.subject) subjectSizes.set(q.subject, (subjectSizes.get(q.subject) || 0) + 1);
+    const smallestSubjectSize = Math.min(...subjectSizes.values());
+    // 問題数が最も少ない教科（同程度に少ない教科も含む）だけ、教科別の直近記録を選び方に使う。
+    const subjectRecent = subject => (subjectSizes.get(subject) || Infinity) <= smallestSubjectSize * 1.2
+      ? recentBySubject[subject] || [] : [];
     const fresh = q => !recentIds.has(q.id) && (!last || q.id !== last.id);
     const pick = arr => arr[Math.floor(rnd() * arr.length)];
     const themeWindow = (state.themeRecent || []).length;
@@ -73,7 +79,7 @@ const LinkChain = (() => {
     // そのため、問題の入れ替えで教科ごとの出題数が大きく変わらない。
     const pickWithinSubject = (arr, { avoidPreviousTags = false, preferShared = false, preserveTags = false } = {}) => {
       const q = pick(arr);
-      const isAvoided = item => (recentBySubject[item.subject] || []).includes(item.id)
+      const isAvoided = item => subjectRecent(item.subject).includes(item.id)
         || overusedTheme(item)
         || (avoidPreviousTags && (item.tags || []).some(tag => (last.tags || []).includes(tag)));
       if (!isAvoided(q)) return q;
@@ -112,7 +118,7 @@ const LinkChain = (() => {
       if (cross.length) {
         const q = pickWithinSubject(cross, { avoidPreviousTags: breakThemeChain, preferShared: !breakThemeChain });
         const via = last.tags.find(t => q.tags && q.tags.includes(t));
-        if (!breakThemeChain && via && !overusedTheme(q) && !(recentBySubject[q.subject] || []).includes(q.id)) return { q, mode: "link", via };
+        if (!breakThemeChain && via && !overusedTheme(q) && !subjectRecent(q.subject).includes(q.id)) return { q, mode: "link", via };
         return { q, mode: "new" };
       }
       const same = pool.filter(q => fresh(q) && q.subject === last.subject && share(q));
