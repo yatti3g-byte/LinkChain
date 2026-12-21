@@ -99,7 +99,7 @@ const LinkChain = (() => {
     }
     state.recent = [...state.recent, q.label].slice(-12);
     state.recentIds = [...(state.recentIds || []), q.id].slice(-8);
-    if (q.subject === "history") state.historyRecentIds = [...(state.historyRecentIds || []), q.id].slice(-10);
+    if (q.subject === "history") state.historyRecentIds = [...(state.historyRecentIds || []), q.id].slice(-4);
     // due は古いものから消して、記録が大きくなりすぎないようにする（最大400問ぶん）
     const ids = Object.keys(state.due);
     if (ids.length > 400) ids.sort((a, b) => state.due[a] - state.due[b]).slice(0, ids.length - 400).forEach(id => delete state.due[id]);
