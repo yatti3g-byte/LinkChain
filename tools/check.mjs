@@ -86,6 +86,9 @@ else {
     if (dataIds.has(item.id)) err(`${where}：id「${item.id}」が重複しています`);
     dataIds.add(item.id);
   }
+  for (const id of ["h038","h039","h040","h041","h042","h043","h044","h045","h046","h047","h048","h049","h050","h051","h052","h053","h054","h055"]) {
+    if (!historyData.some(item => item.id === id)) err(`歴史：追加問題 ${id} がありません`);
+  }
   console.log(`歴史データ：${historyData.length}問、形式・正解選択肢・id 重複なし`);
 }
 const scienceData = vm.runInContext("typeof scienceQuestions !== 'undefined' ? scienceQuestions : null", ctx);
@@ -117,6 +120,9 @@ else {
   const expectedIds = Array.from({ length: scienceData.length }, (_, i) => `s${String(i + 1).padStart(3, "0")}`);
   if (scienceData.some((item, i) => item.id !== expectedIds[i])) err("理科の id が s001 から順番になっていません");
   console.log(`理科データ：${scienceData.length}問、形式・正解選択肢・id 重複なし`);
+  for (const [id, answer] of [["s039","50％"],["s040","55°"],["s041","5,000Pa"],["s043","6m/s"],["s044","2.7g/cm³"],["s045","12Ω"],["s046","50W"],["s047","中和"],["s048","水素"],["s049","変わらない"],["s050","5Ω"]]) {
+    if (scienceData.find(item => item.id === id)?.answer !== answer) err(`${id}：計算・基本事項の正解が想定と異なります`);
+  }
   const winterQuestion = scienceData.find(item => item.id === "s010");
   if (!winterQuestion || winterQuestion.answer !== "雪雲" || winterQuestion.choices.includes("積乱雲")) {
     err("s010：正解が「雪雲」であり、選択肢に「積乱雲」が含まれないことを確認できません");
