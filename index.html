@@ -294,7 +294,9 @@ dialog::backdrop{background:#101a2c88}
       if (!on.length) { toast("教科は1つ以上えらんでください"); return; }
       state.subjects = on.length === all.length ? null : on; LinkChain.save(state);
       buildPool(); renderSettings(); last = null; show();
-    } else if (t.dataset.weak) {\n      state.weakEnabled = t.dataset.weak === "on"; LinkChain.save(state); renderSettings();\n    } else if (t.dataset.grade) {
+    } else if (t.dataset.weak) {
+      state.weakEnabled = t.dataset.weak === "on"; LinkChain.save(state); renderSettings();
+    } else if (t.dataset.grade) {
       state.grade = t.dataset.grade; LinkChain.save(state);
       buildPool(); renderSettings(); show();
     }
@@ -309,7 +311,8 @@ dialog::backdrop{background:#101a2c88}
     current.hinted = true; $("hintBtn").disabled = true;
     const m = $("message"); m.className = "message"; m.hidden = false; m.textContent = hintText;
   });
-  $("helpBtn").addEventListener("click", () => $("helpDlg").showModal());\n  $("settingsBtn").addEventListener("click", () => $("settingsDlg").showModal());
+  $("helpBtn").addEventListener("click", () => $("helpDlg").showModal());
+  $("settingsBtn").addEventListener("click", () => $("settingsDlg").showModal());
   $("recordBtn").addEventListener("click", openRecord);
   $("resetBtn").addEventListener("click", () => {
     const b = $("resetBtn");
