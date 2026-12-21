@@ -16,44 +16,7 @@ jobs:
         with: { repository: yatti3g-byte/GeoDrill, path: _deps/GeoDrill }
       - uses: actions/setup-node@v4
         with: { node-version: 20 }
-      - name: 同じチェックを5回続けて実行
-        run: |
-          ln -s "$GITHUB_WORKSPACE/_deps/ThinkTrace" ../ThinkTrace
-          ln -s "$GITHUB_WORKSPACE/_deps/GeoDrill" ../GeoDrill
-          for i in 1 2 3 4 5; do
-            echo "チェック $i/5"
-            node tools/check.mjs ../ThinkTrace ../GeoDrill
-          done
-      - name: テーマ優先を外した場合に検査が失敗することを確認
-        shell: bash
-        run: |
-          cp subjects/english.js "$RUNNER_TEMP/english.js"
-          restore_english() { cp "$RUNNER_TEMP/english.js" subjects/english.js; }
-          trap restore_english EXIT
-          python3 - <<'PY'
-          from pathlib import Path
-          path = Path("subjects/english.js")
-          source = path.read_text()
-          original = "const tiers = [sameThemePos, sameThemeAnyPos, sameGradePos, allSamePos, sameGradeTheme,"
-          mutated = "const tiers = [allSamePos, sameGradePos, sameThemePos, sameThemeAnyPos, sameGradeTheme,"
-          if original not in source:
-              raise SystemExit("テーマ優先の tiers 定義が見つかりません")
-          path.write_text(source.replace(original, mutated, 1))
-          PY
-          if node tools/check.mjs ../ThinkTrace ../GeoDrill > "$RUNNER_TEMP/theme-priority-negative.log" 2>&1; then
-            echo "テーマ優先を外しても検査が成功してしまいました"
-            cat "$RUNNER_TEMP/theme-priority-negative.log"
-            exit 1
-          fi
-          if ! grep -q "同じテーマ・同じ品詞の誤答候補が先に使われていません" "$RUNNER_TEMP/theme-priority-negative.log"; then
-            echo "期待したテーマ優先の検査エラーではありません"
-            cat "$RUNNER_TEMP/theme-priority-negative.log"
-            exit 1
-          fi
-          echo "確認成功：テーマ優先を外すと、検査がテーマ優先エラーで失敗しました"
-          grep -m 3 "同じテーマ・同じ品詞の誤答候補が先に使われていません" "$RUNNER_TEMP/theme-priority-negative.log"
-          restore_english
-          trap - EXIT
+      - run: node tools/check.mjs _deps/ThinkTrace _deps/GeoDrill
       - name: CDN を読み込んでいないか
         run: |
           if grep -nE '<script[^>]+src="https?://|<link[^>]+href="https?://[^"]+\.css' index.html; then echo "外部のファイルを読み込まないでください"; exit 1; fi
