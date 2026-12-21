@@ -279,10 +279,15 @@ const wordSet = new Set(WORDS.map(w => w.word));
     const correct = WORDS.find(w => w.word === q.word);
     if (!correct) continue;
     const tags = Object.keys(TAGS).filter(tag => (TAGS[tag].terms.english || []).includes(correct.word));
-    const themed = WORDS.filter(w => w.word !== correct.word && tags.some(tag => (TAGS[tag].terms.english || []).includes(w.word))
-      && samePos(w, correct) && !sameMeaning(w, correct));
-    const themedAnyPos = WORDS.filter(w => w.word !== correct.word && tags.some(tag => (TAGS[tag].terms.english || []).includes(w.word))
-      && !sameMeaning(w, correct));
+    const uniqueMeaningWords = candidates => {
+      const selected = [];
+      for (const candidate of candidates) if (!selected.some(item => sameMeaning(item, candidate))) selected.push(candidate);
+      return selected;
+    };
+    const themed = uniqueMeaningWords(WORDS.filter(w => w.word !== correct.word && tags.some(tag => (TAGS[tag].terms.english || []).includes(w.word))
+      && samePos(w, correct) && !sameMeaning(w, correct)));
+    const themedAnyPos = uniqueMeaningWords(WORDS.filter(w => w.word !== correct.word && tags.some(tag => (TAGS[tag].terms.english || []).includes(w.word))
+      && !sameMeaning(w, correct)));
     const wrongChoices = q.choices.filter((_, i) => i !== q.answer);
     const wrongMeanings = q.id.startsWith("en:ja2en:")
       ? wrongChoices.map(choice => {
@@ -299,13 +304,11 @@ const wordSet = new Set(WORDS.map(w => w.word));
       err(`英語「${correct.word}」：誤答に同じ意味または重複した選択肢があります`);
       continue;
     }
-    const themedMeanings = new Set(themed.map(w => shortJa(w.ja)));
-    const expectedThemeCount = Math.min(3, themedMeanings.size);
-    const actualThemeCount = wrongMeanings.filter(meaning => themedMeanings.has(meaning)).length;
+    const expectedThemeCount = Math.min(3, themed.length);
+    const actualThemeCount = wrongWords.filter(word => themed.some(candidate => sameMeaning(candidate, word))).length;
     if (actualThemeCount < expectedThemeCount) err(`英語「${correct.word}」：同じテーマ・同じ品詞の誤答候補が先に使われていません`);
-    const themedAnyMeanings = new Set(themedAnyPos.map(w => shortJa(w.ja)));
-    const expectedAnyThemeCount = Math.min(3, themedAnyMeanings.size);
-    const actualAnyThemeCount = wrongMeanings.filter(meaning => themedAnyMeanings.has(meaning)).length;
+    const expectedAnyThemeCount = Math.min(3, themedAnyPos.length);
+    const actualAnyThemeCount = wrongWords.filter(word => themedAnyPos.some(candidate => sameMeaning(candidate, word))).length;
     if (actualAnyThemeCount < expectedAnyThemeCount) err(`英語「${correct.word}」：同じテーマの不足分を同テーマ語で補えていません`);
   }
   for (const word of ["sea", "ocean", "quickly", "slow"]) {
