@@ -272,6 +272,48 @@ for (const grade of ["5", "4", "3"]) {
   if (next.q.id !== missed.id || next.mode !== "review") err("まちがえた問題が、3問解いたあとに復習として出てきません");
 }
 
+// ほかのアプリの苦手はテーマがつながる候補を優先し、mode:weak のまま「つないだ数」には加えない。
+{
+  const last = { id: "test:last", subject: "geography", tags: ["shared"] };
+  const weakTagged = { id: "test:weak-tagged", subject: "english", tags: ["shared"] };
+  const weakUntagged = { id: "test:weak-untagged", subject: "english", tags: [] };
+  const state = { ...LC.fresh(), attempts: 7 };
+  const next = LC.pickNext({ pool: [weakUntagged, weakTagged], last, state, weak: new Set([weakUntagged.id, weakTagged.id]), rnd: () => 0 });
+  if (next.mode !== "weak" || next.q.id !== weakTagged.id) err("テーマがつながる苦手より、テーマのない苦手を優先しています");
+  LC.record(state, next.q, true, next.mode === "link", false, next.mode);
+  if (state.links !== 0) err("mode:weak の問題が「つないだ数」に加算されています");
+}
+{
+  const last = { id: "test:last-untagged", subject: "english", tags: [] };
+  const weak = { id: "test:weak-untagged", subject: "english", tags: [] };
+  const tagged = { id: "test:tagged", subject: "history", tags: ["theme"] };
+  const state = { ...LC.fresh(), attempts: 7 };
+  const first = LC.pickNext({ pool: [weak, tagged], last, state, weak: new Set([weak.id]), rnd: () => 0 });
+  if (first.mode !== "weak" || first.q.id !== weak.id) err("テーマのない苦手を復習として出せません");
+  LC.record(state, first.q, true, false, false, first.mode);
+  const second = LC.pickNext({ pool: [weak, tagged], last: first.q, state, weak: new Set([weak.id]), rnd: () => 0 });
+  if (second.q.id !== tagged.id || second.mode !== "new") err("テーマのない苦手の次に、テーマのある問題へ戻っていません");
+}
+{
+  const last = { id: "test:last", subject: "geography", tags: ["shared"] };
+  const weak = { id: "test:weak", subject: "english", tags: ["shared"] };
+  const state = { ...LC.fresh(), attempts: 7, weakEnabled: false };
+  const next = LC.pickNext({ pool: [last, weak], last, state, weak: new Set([weak.id]), rnd: () => 0 });
+  if (next.mode === "weak") err("設定を切にしたのに、ほかのアプリの苦手が出ています");
+}
+{
+  const legacy = LC.fresh();
+  delete legacy.weakEnabled;
+  delete legacy.forceTaggedNext;
+  storage[LC.KEY] = JSON.stringify(legacy);
+  const migrated = LC.load();
+  if (migrated.weakEnabled !== true || migrated.forceTaggedNext !== false) err("古い linkChainV1 に苦手復習設定の初期値が補われていません");
+  storage[LC.KEY] = JSON.stringify({ ...legacy, weakEnabled: "yes", forceTaggedNext: "yes" });
+  const repaired = LC.load();
+  if (repaired.weakEnabled !== true || repaired.forceTaggedNext !== false) err("不正な苦手復習設定が load() で初期値に直っていません");
+  delete storage[LC.KEY];
+}
+
 // 全問正解の連続プレイ：61〜120問目に「まちがいの復習」が出ず、教科横断のつながりが起きる。
 {
   const pool = loaded.flatMap(s => s.questions({ grade: "3" }));
