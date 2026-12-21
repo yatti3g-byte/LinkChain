@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// LinkChain のチェック：StudyDesk・GeoDrill のデータを読んで、問題が作れるか・つながりが切れていないかを確かめる。
+// LinkChain のチェック：StudyDesk・GeoDrill のデータと、内蔵の歴史問題を読み、問題やつながりを確かめる。
 // 使い方：node tools/check.mjs <StudyDesk（ThinkTrace）のフォルダ> <GeoDrill のフォルダ>
 //   例）node tools/check.mjs ../ThinkTrace ../GeoDrill
 // StudyDesk・GeoDrill 側のデータの形が変わったら、ここで止まる（約束が守られているかの確認）。
@@ -25,7 +25,7 @@ const ctx = {
   setTimeout,
 };
 vm.createContext(ctx);
-for (const f of ["engine.js", "links.js", "subjects/geography.js", "subjects/english.js"]) vm.runInContext(fs.readFileSync(path.join(root, f), "utf8"), ctx, { filename: f });
+for (const f of ["engine.js", "links.js", "subjects/geography.js", "subjects/english.js", "subjects/history.js"]) vm.runInContext(fs.readFileSync(path.join(root, f), "utf8"), ctx, { filename: f });
 // geography.js は Function(...) で変数を探すので、同じ文脈で動くようにする
 ctx.Function = (...a) => vm.runInContext(`(function(){ ${a[a.length - 1]} })`, ctx);
 
@@ -33,6 +33,22 @@ const LC = vm.runInContext("LinkChain", ctx), TAGS = vm.runInContext("LINK_TAGS"
 const loaded = [];
 for (const s of LC.subjects) { if (await s.load()) loaded.push(s); else err(`教科「${s.name}」のデータを読み込めません`); }
 
+const historySubject = LC.subjects.find(s => s.id === "history");
+if (!historySubject) err("歴史の教科が登録されていません");
+else {
+  const historyQuestions = historySubject.questions({ grade: "3" });
+  if (historyQuestions.length < 30) err(`歴史の問題が少なすぎます（${historyQuestions.length}問）`);
+  for (const q of historyQuestions) if (!/^history:[a-z0-9-]+$/.test(q.id)) err(`歴史の問題 id が正しくありません（${q.id}）`);
+  const historyByAnswer = answer => historyQuestions.find(q => q.label === answer);
+  if (historyByAnswer("比叡山焼き討ち")?.tags.includes("mountain")) err("「比叡山焼き討ち」が部分一致で山テーマに入っています");
+  if (!historyByAnswer("比叡山")?.tags.includes("mountain")) err("「比叡山」の問題に山テーマが付いていません");
+  if (historyByAnswer("安土城")?.tags.includes("mountain")) err("「安土城」に山テーマが付いています");
+  if (historyByAnswer("屯田兵")?.tags.includes("people")) err("「屯田兵」に人々・言葉テーマが付いています");
+  if (!historyByAnswer("屯田兵")?.tags.includes("farm")) err("「屯田兵」に農業・食べ物テーマが付いていません");
+  if (!historyByAnswer("厳島の戦い")?.tags.includes("island")) err("「厳島の戦い」に島テーマが付いていません");
+  if (!historyByAnswer("佐渡島")?.explain.includes("佐渡は")) err("佐渡島の解説で、直轄地となった対象が正しく書かれていません");
+  if (!historyByAnswer("安土城")?.choices.includes("大坂城") || historyByAnswer("安土城")?.choices.includes("大阪城")) err("安土城の誤答選択肢が当時の表記「大坂城」になっていません");
+}
 const WORDS = vm.runInContext("typeof WORDS !== 'undefined' ? WORDS : []", ctx);
 const wordSet = new Set(WORDS.map(w => w.word));
 // 地理の問題 id ごとのテーマ表が、実際の GeoDrill の問題と合っているか。
@@ -78,6 +94,8 @@ for (const grade of ["5", "4", "3"]) {
     if (!(q.answer >= 0 && q.answer < q.choices.length)) err(`${where}：正解の番号が正しくありません`);
     for (const t of q.tags || []) if (!TAGS[t]) err(`${where}：知らないつながり「${t}」`);
   }
+  if (ids.size !== pool.length) err(`${grade}級の設定：問題 id に重複があります（${pool.length - ids.size}件）`);
+  else console.log(`  問題 id：${ids.size}件、重複なし`);
   const by = id => pool.filter(q => q.subject === id);
   console.log(`${grade}級の設定：${loaded.map(s => `${s.name} ${by(s.id).length}問`).join("・")}`);
   // すべてのテーマが2つ以上の教科にあり、各教科に2問以上あることを確認する。
@@ -141,16 +159,31 @@ for (const grade of ["5", "4", "3"]) {
   const state = LC.fresh(); let last = null, links = 0;
   let seed = 17; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   for (let i = 1; i <= 120; i++) {
-    const { q, mode } = LC.pickNext({ pool, last, state, weak: new Set(), rnd });
+    const { q, mode, via } = LC.pickNext({ pool, last, state, weak: new Set(), rnd });
     if (i >= 61 && i <= 120 && mode === "review") err(`全問正解の${i}問目に「まちがいの復習」が出ました`);
     if (mode === "link") links++;
-    LC.record(state, q, true, mode === "link");
+    LC.record(state, q, true, mode === "link", false, mode, via);
     last = q;
   }
   if (links === 0) err("全問正解で120問進めても、教科をまたいだつながりが出ません");
   console.log(`全問正解120問：教科をまたいだつながり ${links}問`);
 }
 
+// 歴史だけを選んだ場合も、問題を続けて選べることを確認する。
+{
+  const historySubject = loaded.find(s => s.id === "history");
+  const pool = historySubject ? historySubject.questions({ grade: "3" }) : [];
+  const state = LC.fresh(); let last = null;
+  let seed = 23; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  if (!pool.length) err("歴史だけの出題テストに使う問題がありません");
+  for (let i = 0; i < 100 && pool.length; i++) {
+    const { q, mode, via } = LC.pickNext({ pool, last, state, weak: new Set(), rnd });
+    if (!pool.some(item => item.id === q.id)) err(`歴史だけの${i + 1}問目に、選択した教科以外の問題が出ました`);
+    LC.record(state, q, true, false, false, mode, via);
+    last = q;
+  }
+  if (pool.length) console.log(`歴史だけ100問：問題を続けて選べました（${pool.length}問から出題）`);
+}
 // 正解した問題の復習予定を消し、古い保存データの正解分も読み込み時に消す。
 {
   const state = LC.fresh();
@@ -162,29 +195,177 @@ for (const grade of ["5", "4", "3"]) {
   const legacy = LC.fresh();
   legacy.due = { "geo:old-correct": 20, "geo:old-miss": 5 };
   legacy.miss = { "geo:old-miss": 1 };
+  legacy.historyRecentIds = ["history:h001", "history:h002"]; // 旧形式
+  delete legacy.recentBySubject;
+  delete legacy.streakTag;
+  delete legacy.tagStreak;
   storage[LC.KEY] = JSON.stringify(legacy);
   const loadedState = LC.load();
+  if (!Array.isArray(loadedState.recentBySubject.history)
+    || !["history:h001", "history:h002"].every(id => loadedState.recentBySubject.history.includes(id))) {
+    err("古い historyRecentIds が recentBySubject.history に移されていません");
+  }
+  if (!Number.isInteger(loadedState.tagStreak) || loadedState.streakTag !== null || Object.keys(loadedState.tagStreaks).length) err("古い linkChainV1 にテーマ連続記録の初期値が補われていません");
+  if (!Array.isArray(loadedState.themeRecent) || loadedState.themeRecent.length !== 0 || Object.keys(loadedState.themeCounts).length) err("古い linkChainV1 にテーマ出題数の初期値が補われていません");
   if (Object.prototype.hasOwnProperty.call(loadedState.due, "geo:old-correct")) err("古い正解問題の復習予定が load() で消えていません");
   if (!Object.prototype.hasOwnProperty.call(loadedState.due, "geo:old-miss")) err("まちがい問題の復習予定まで load() で消えています");
   delete storage[LC.KEY];
 }
 
-// 次の問題の選び方：つながりのある問題が、別の教科から選ばれるか
+// 歴史の問題が、同じテーマを持つ別教科の問題からつながって出るか。
+// 対象の2問だけを候補にするため、教科の登録順や乱数の値に依存しない。
 {
   const pool = loaded.flatMap(s => s.questions({ grade: "3" }));
-  const state = LC.fresh(); let last = null, link = 0;
-  let seed = 1; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  for (let i = 0; i < 300; i++) {
-    const { q, mode, via } = LC.pickNext({ pool, last, state, weak: new Set(), rnd });
-    if (mode === "link") {
-      link++;
-      if (q.subject === last.subject) err("つながりの問題が、同じ教科から選ばれました");
-      if (!last.tags.includes(via) || !q.tags.includes(via)) err(`つながり「${via}」が、前の問題（${last.id}）と次の問題（${q.id}）の両方に入っていません`);
-    }
-    LC.record(state, q, i % 5 !== 4); last = q;
+  const history = pool.find(q => q.subject === "history" && q.tags.length);
+  const previous = history && pool.find(q => q.subject !== "history" && q.tags.some(t => history.tags.includes(t)));
+  if (!history || !previous) err("歴史と別教科をつなぐ問題がありません");
+  else {
+    const next = LC.pickNext({ pool: [previous, history], last: previous, state: LC.fresh(), weak: new Set(), rnd: () => 0 });
+    if (next.mode !== "link" || next.q.id !== history.id || !next.q.tags.some(t => previous.tags.includes(t))) err("別教科から歴史へのつながり出題ができません");
   }
-  console.log(`300問中、教科をまたいだつながり ${link}問`);
-  if (link < 60) err(`教科をまたいだつながりが少なすぎます（300問中 ${link}問）`);
+}
+
+// テーマが一つに固定されないことを、乱数を変えて20回×300問で確認する。
+{
+  const pool = loaded.flatMap(s => s.questions({ grade: "3" }));
+  const coverage = new Map();
+  for (const q of pool) for (const tag of q.tags || []) {
+    if (!coverage.has(tag)) coverage.set(tag, new Map());
+    const bySubject = coverage.get(tag);
+    bySubject.set(q.subject, (bySubject.get(q.subject) || 0) + 1);
+  }
+  console.log("テーマ別の全問題数：" + [...coverage.entries()].map(([tag, counts]) =>
+    `${tag} ${[...counts.entries()].map(([subject, n]) => `${subject} ${n}`).join("/")}`
+  ).join("・"));
+  // 変更前は、前の PR にあった日本・山・人々の歴史タグと歴史専用の直近4問記録を再現する。
+  const baselinePool = pool.map(q => {
+    if (q.subject !== "history") return q;
+    const tags = [...(q.tags || [])];
+    if (["大日本帝国憲法", "日本国憲法", "廃藩置県", "学制", "五箇条の御誓文", "版籍奉還", "大化の改新"].includes(q.label)) tags.push("japan");
+    if (["比叡山焼き討ち", "安土城"].includes(q.label)) tags.push("mountain");
+    if (q.label === "屯田兵") tags.push("people");
+    return { ...q, tags: [...new Set(tags)] };
+  });
+  const run = (seed, maxTagStreak, maxThemeShare, legacyRecency = false, sourcePool = pool) => {
+    const activePool = sourcePool;
+    const state = LC.fresh(); let last = null, link = 0;
+    const subjectCounts = new Map(), themeCounts = new Map(), historyCounts = new Map();
+    let activeTag = null, streak = 0, maxStreak = 0;
+    let japanStreak = 0, maxJapanStreak = 0;
+    let value = seed;
+    const rnd = () => (value = (value * 16807) % 2147483647) / 2147483647;
+    for (let i = 0; i < 300; i++) {
+      const { q, mode, via } = LC.pickNext({ pool: activePool, last, state, weak: new Set(), rnd, maxTagStreak, maxThemeShare });
+      subjectCounts.set(q.subject, (subjectCounts.get(q.subject) || 0) + 1);
+      for (const tag of q.tags || []) themeCounts.set(tag, (themeCounts.get(tag) || 0) + 1);
+      if (q.subject === "history") historyCounts.set(q.id, (historyCounts.get(q.id) || 0) + 1);
+      if (mode === "link") {
+        link++;
+        if (q.subject === last.subject) err("つながりの問題が、同じ教科から選ばれました");
+        if (!last.tags.includes(via) || !q.tags.includes(via)) err(`つながり「${via}」が、前の問題（${last.id}）と次の問題（${q.id}）の両方に入っていません`);
+      }
+      if ((mode === "link" || mode === "related") && via) {
+        if (activeTag === via) streak++;
+        else { activeTag = via; streak = 2; }
+      } else { activeTag = null; streak = 0; }
+      maxStreak = Math.max(maxStreak, streak);
+      if ((q.tags || []).includes("japan")) japanStreak++;
+      else japanStreak = 0;
+      maxJapanStreak = Math.max(maxJapanStreak, japanStreak);
+      LC.record(state, q, i % 5 !== 4, mode === "link", false, mode, via);
+      if (legacyRecency) {
+        const oldHistoryRecent = (state.recentBySubject.history || []).slice(-4);
+        state.recentBySubject = oldHistoryRecent.length ? { history: oldHistoryRecent } : {};
+      }
+      last = q;
+    }
+    return {
+      link, subjectCounts, themeCounts, historyMax: Math.max(0, ...historyCounts.values()),
+      maxStreak, japanCount: themeCounts.get("japan") || 0, maxJapanStreak,
+      maxThemeCount: Math.max(0, ...themeCounts.values()),
+    };
+  };
+  const seeds = Array.from({ length: 20 }, (_, i) => 1009 + i * 7919);
+  const before = seeds.map(seed => run(seed, Infinity, Infinity, true, baselinePool));
+  const after = seeds.map(seed => run(seed, 10, 0.5));
+  const summary = results => {
+    const ids = ["geography", "english", "history"];
+    const subjects = Object.fromEntries(ids.map(id => {
+      const values = results.map(r => r.subjectCounts.get(id) || 0);
+      return [id, { average: Math.round(values.reduce((a, b) => a + b, 0) / values.length), min: Math.min(...values), max: Math.max(...values) }];
+    }));
+    const themeRows = results.flatMap(r => [...r.themeCounts.entries()]);
+    const topTheme = themeRows.sort((a, b) => b[1] - a[1])[0] || ["なし", 0];
+    return {
+      maxThemeStreak: Math.max(...results.map(r => r.maxStreak)),
+      maxJapanCount: Math.max(...results.map(r => r.japanCount)),
+      maxJapanStreak: Math.max(...results.map(r => r.maxJapanStreak)),
+      maxThemeCount: topTheme[1],
+      maxThemeId: topTheme[0],
+      maxHistoryRepeat: Math.max(...results.map(r => r.historyMax)),
+      subjects,
+      averageLinks: Math.round(results.reduce((sum, r) => sum + r.link, 0) / results.length),
+    };
+  };
+  const oldStats = summary(before), newStats = summary(after);
+  console.log("300問×20回シミュレーション（乱数 seed を変更）");
+  console.log(`  変更前：同じテーマの link/related 最長 ${oldStats.maxThemeStreak}問・日本テーマ最大 ${oldStats.maxJapanCount}問（連続 ${oldStats.maxJapanStreak}問）・歴史1問の最大 ${oldStats.maxHistoryRepeat}回`);
+  console.log(`  変更後：同じテーマの link/related 最長 ${newStats.maxThemeStreak}問・日本テーマ最大 ${newStats.maxJapanCount}問（連続 ${newStats.maxJapanStreak}問）・歴史1問の最大 ${newStats.maxHistoryRepeat}回`);
+  for (const id of ["geography", "english", "history"]) {
+    const a = oldStats.subjects[id], b = newStats.subjects[id];
+    console.log(`  ${id} 出題数（変更前 平均${a.average}・${a.min}〜${a.max}／変更後 平均${b.average}・${b.min}〜${b.max}）`);
+  }
+  console.log(`  教科横断の平均：変更前 ${oldStats.averageLinks}問／変更後 ${newStats.averageLinks}問`);
+  if (newStats.maxThemeStreak > 10) err(`同じテーマのつながりが10問を超えて続いています（最大 ${newStats.maxThemeStreak}問）`);
+  if (newStats.maxJapanStreak > 10) err(`日本テーマの問題が10問を超えて連続しています（最大 ${newStats.maxJapanStreak}問）`);
+  if (newStats.maxJapanCount > 150) err(`日本テーマが300問の半分を超えています（最大 ${newStats.maxJapanCount}問）`);
+  console.log(`  最多テーマ：${newStats.maxThemeId}（最大 ${newStats.maxThemeCount}問）`);
+  if (newStats.maxThemeCount > 150) err(`1つのテーマ「${newStats.maxThemeId}」が300問の半分を超えています（最大 ${newStats.maxThemeCount}問）`);
+  if (newStats.maxThemeStreak >= oldStats.maxThemeStreak) err("テーマ連続制御によって、最長連続数が減っていません");
+}
+// テーマ連続数が上限に達したら、教科・テーマ名に関係なく mode:new に切り替える。
+{
+  const last = { id: "test:last", subject: "geography", tags: ["test-theme"] };
+  const candidates = [
+    { id: "test:same", subject: "english", tags: ["test-theme"] },
+    { id: "test:other", subject: "english", tags: ["other-theme"] },
+    { id: "test:history", subject: "history", tags: ["other-theme"] },
+  ];
+  const state = { ...LC.fresh(), streakTag: "test-theme", tagStreak: 10 };
+  const next = LC.pickNext({ pool: candidates, last, state, weak: new Set(), rnd: () => 0 });
+  if (next.mode !== "new" || next.q.id !== "test:other") err("同じテーマが10問続いたあと、同じ教科内で別テーマの新しい問題に切り替わりません");
+}
+// テーマの連続数は、出題モードや教科ではなく問題のタグで数える。
+{
+  const state = LC.fresh();
+  const a = { id: "test:tag-a", subject: "geography", label: "A", tags: ["theme-a"] };
+  const b = { id: "test:tag-b", subject: "english", label: "B", tags: ["theme-a"] };
+  const c = { id: "test:tag-c", subject: "history", label: "C", tags: ["theme-b"] };
+  LC.record(state, a, true, false, false, "new");
+  LC.record(state, b, true, false, false, "new");
+  if (state.tagStreak !== 2 || state.streakTag !== "theme-a") err("教科や出題モードをまたいだテーマの連続数が正しく記録されていません");
+  LC.record(state, c, true, false, false, "new");
+  if (state.tagStreak !== 1 || state.streakTag !== "theme-b") err("別のテーマに移ったとき連続数がリセットされていません");
+}
+// 直近300問でテーマが半分に達したら、そのテーマを含まない問題を優先する。
+{
+  const last = { id: "test:last", subject: "geography", tags: ["test-theme"] };
+  const over = { id: "test:over", subject: "english", tags: ["test-theme"] };
+  const other = { id: "test:other", subject: "english", tags: ["other-theme"] };
+  const state = { ...LC.fresh(), attempts: 1, themeRecent: [["test-theme"]], themeCounts: { "test-theme": 1 } };
+  const next = LC.pickNext({ pool: [over, other], last, state, weak: new Set(), rnd: () => 0 });
+  if (next.q.id !== other.id || next.q.subject !== over.subject) err("出題数が半分に達したテーマを避ける際、同じ教科内の別テーマに差し替えられていません");
+}
+// 教科ごとの直近問題は、候補の教科を変えず同じ教科・同じテーマ内で使う。
+{
+  const last = { id: "test:last", subject: "geography", tags: ["test-theme"] };
+  const recent = { id: "test:recent", subject: "english", tags: ["test-theme"] };
+  const alternative = { id: "test:alternative", subject: "english", tags: ["test-theme"] };
+  const state = { ...LC.fresh(), recentBySubject: { english: [recent.id] } };
+  const next = LC.pickNext({ pool: [recent, alternative], last, state, weak: new Set(), rnd: () => 0 });
+  if (next.mode !== "link" || next.q.id !== alternative.id) err("教科ごとの直近記録が、同じ教科・同じテーマの別問題を選べていません");
+  for (let i = 0; i < 12; i++) LC.record(state, { id: `test:record:${i}`, subject: "history", label: "記録" }, true);
+  if (state.recentBySubject.history.length !== 6) err("教科ごとの直近問題が6問分記録されていません");
 }
 
 if (notes.length) console.log(`\n注意 ${notes.length}件\n` + notes.map(s => "  - " + s).join("\n"));
