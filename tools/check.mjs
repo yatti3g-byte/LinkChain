@@ -270,7 +270,7 @@ const wordSet = new Set(WORDS.map(w => w.word));
   const posParts = value => value.split("・");
   const shortJa = ja => ja.replace(/：.*/, "").trim();
   const samePos = (a, b) => posParts(a.pos).some(pos => posParts(b.pos).includes(pos));
-  const sameMeaning = (a, b) => shortJa(a.ja) === shortJa(b.ja);
+  const sameMeaning = (a, b) => englishMeaningsOverlap(a.ja, b.ja);
   for (const q of questions) {
     const correct = WORDS.find(w => w.word === q.word);
     if (!correct) continue;
