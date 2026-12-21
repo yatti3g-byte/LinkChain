@@ -230,12 +230,15 @@ const wordSet = new Set(WORDS.map(w => w.word));
   for (const q of questions) {
     const correct = WORDS.find(w => w.word === q.word);
     if (!correct) continue;
+    const shortJa = ja => ja.replace(/：.*/, "").trim();
     const sameGradePos = WORDS.filter(w => w.word !== correct.word && w.grade === correct.grade && w.pos === correct.pos
-      && w.ja.replace(/：.*/, "").trim() !== correct.ja.replace(/：.*/, "").trim());
+      && shortJa(w.ja) !== shortJa(correct.ja));
     if (sameGradePos.length >= 3) {
       for (const choice of q.choices.filter((_, i) => i !== q.answer)) {
-        const wrong = byDisplay.get(choice);
-        if (!wrong || wrong.grade !== correct.grade || wrong.pos !== correct.pos) {
+        const matches = q.id.startsWith("en:ja2en:")
+          ? WORDS.filter(w => display(w) === choice)
+          : WORDS.filter(w => shortJa(w.ja) === choice);
+        if (!matches.some(w => w.grade === correct.grade && w.pos === correct.pos)) {
           err(`英語「${correct.word}」：同じ級・同じ品詞の誤答が優先されていません`);
           break;
         }
