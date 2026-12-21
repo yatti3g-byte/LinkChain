@@ -157,22 +157,29 @@ const LinkChain = (() => {
         bySubject.get(q.subject).push(q);
       }
       const group = pick([...bySubject.values()]);
-      const usable = items => {
-        const filtered = items.filter(q => !subjectRecent(q.subject).includes(q.id)
-          && !overusedTheme(q)
-          && !(breakThemeChain && (q.tags || []).some(tag => (last?.tags || []).includes(tag))));
-        return filtered.length ? filtered : items;
-      };
-      if (bySubject.size === 1) return pick(usable(group));
+      const recentSafe = items => items.filter(q => !subjectRecent(q.subject).includes(q.id));
+      const eligible = items => items.filter(q => !subjectRecent(q.subject).includes(q.id)
+        && !overusedTheme(q)
+        && !(breakThemeChain && (q.tags || []).some(tag => (last?.tags || []).includes(tag))));
+      // 1教科だけなら、テーマの有無やテーマの出題上限で候補をしぼらない。
+      if (bySubject.size === 1) {
+        const available = recentSafe(group);
+        return pick(available.length ? available : group);
+      }
       const tagged = group.filter(q => q.tags && q.tags.length);
       const untagged = group.filter(q => !q.tags || !q.tags.length);
-      if (!tagged.length || !untagged.length) return pick(usable(group));
+      if (!tagged.length || !untagged.length) {
+        const available = eligible(group);
+        return pick(available.length ? available : group);
+      }
       const preferred = rnd() < 0.85 ? tagged : untagged;
-      const filtered = usable(preferred);
-      if (filtered.length) return pick(filtered);
+      const primary = eligible(preferred);
+      if (primary.length) return pick(primary);
       // 選んだ種類がすべて直近・上限対象なら、同じ教科の反対側の種類へ広げる。
-      const other = usable(preferred === tagged ? untagged : tagged);
-      return pick(other.length ? other : group);
+      const other = eligible(preferred === tagged ? untagged : tagged);
+      if (other.length) return pick(other);
+      const recent = recentSafe(group);
+      return pick(recent.length ? recent : group);
     };
     if (state.forceTaggedNext && taggedFresh.length) {
       return { q: pickBalanced(taggedFresh), mode: "new" };
