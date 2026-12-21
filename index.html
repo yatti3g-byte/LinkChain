@@ -249,7 +249,7 @@ dialog::backdrop{background:#101a2c88}
     locked = true;
     const ok = i === current.answer;
     [...$("choices").children].forEach(b => { b.disabled = true; const k = +b.dataset.i; if (k === current.answer) b.classList.add("correct"); else if (k === i) b.classList.add("wrong"); });
-    LinkChain.record(state, current, ok, current.mode === "link", current.hinted);
+    LinkChain.record(state, current, ok, current.mode === "link", current.hinted, current.mode, current.via);
     if (!LinkChain.save(state)) toast("このブラウザでは記録を保存できません");
     last = current;
     const m = $("message");
