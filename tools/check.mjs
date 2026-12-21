@@ -197,6 +197,7 @@ for (const grade of ["5", "4", "3"]) {
     err("古い historyRecentIds が recentBySubject.history に移されていません");
   }
   if (!Number.isInteger(loadedState.tagStreak) || loadedState.streakTag !== null) err("古い linkChainV1 にテーマ連続記録の初期値が補われていません");
+  if (!Array.isArray(loadedState.themeRecent) || loadedState.themeRecent.length !== 0 || Object.keys(loadedState.themeCounts).length) err("古い linkChainV1 にテーマ出題数の初期値が補われていません");
   if (Object.prototype.hasOwnProperty.call(loadedState.due, "geo:old-correct")) err("古い正解問題の復習予定が load() で消えていません");
   if (!Object.prototype.hasOwnProperty.call(loadedState.due, "geo:old-miss")) err("まちがい問題の復習予定まで load() で消えています");
   delete storage[LC.KEY];
@@ -227,14 +228,14 @@ for (const grade of ["5", "4", "3"]) {
   console.log("テーマ別の全問題数：" + [...coverage.entries()].map(([tag, counts]) =>
     `${tag} ${[...counts.entries()].map(([subject, n]) => `${subject} ${n}`).join("/")}`
   ).join("・"));
-  const run = (seed, maxTagStreak) => {
+  const run = (seed, maxTagStreak, maxThemeShare) => {
     const state = LC.fresh(); let last = null, link = 0;
     const subjectCounts = new Map(), themeCounts = new Map(), historyCounts = new Map();
     let activeTag = null, streak = 0, maxStreak = 0;
     let value = seed;
     const rnd = () => (value = (value * 16807) % 2147483647) / 2147483647;
     for (let i = 0; i < 300; i++) {
-      const { q, mode, via } = LC.pickNext({ pool, last, state, weak: new Set(), rnd, maxTagStreak });
+      const { q, mode, via } = LC.pickNext({ pool, last, state, weak: new Set(), rnd, maxTagStreak, maxThemeShare });
       subjectCounts.set(q.subject, (subjectCounts.get(q.subject) || 0) + 1);
       for (const tag of q.tags || []) themeCounts.set(tag, (themeCounts.get(tag) || 0) + 1);
       if (q.subject === "history") historyCounts.set(q.id, (historyCounts.get(q.id) || 0) + 1);
@@ -258,8 +259,8 @@ for (const grade of ["5", "4", "3"]) {
     };
   };
   const seeds = Array.from({ length: 20 }, (_, i) => 1009 + i * 7919);
-  const before = seeds.map(seed => run(seed, Infinity));
-  const after = seeds.map(seed => run(seed, 5));
+  const before = seeds.map(seed => run(seed, Infinity, Infinity));
+  const after = seeds.map(seed => run(seed, 5, 0.5));
   const summary = results => {
     const ids = ["geography", "english", "history"];
     const subjects = Object.fromEntries(ids.map(id => {
@@ -303,6 +304,15 @@ for (const grade of ["5", "4", "3"]) {
   const state = { ...LC.fresh(), streakTag: "test-theme", tagStreak: 5 };
   const next = LC.pickNext({ pool: candidates, last, state, weak: new Set(), rnd: () => 0 });
   if (next.mode !== "new" || next.q.id !== "test:other") err("同じテーマが5問続いたあと、新しいテーマの問題に切り替わりません");
+}
+// 直近300問でテーマが半分に達したら、そのテーマを含まない問題を優先する。
+{
+  const last = { id: "test:last", subject: "geography", tags: ["test-theme"] };
+  const over = { id: "test:over", subject: "english", tags: ["test-theme"] };
+  const other = { id: "test:other", subject: "history", tags: ["other-theme"] };
+  const state = { ...LC.fresh(), attempts: 1, themeRecent: [["test-theme"]], themeCounts: { "test-theme": 1 } };
+  const next = LC.pickNext({ pool: [over, other], last, state, weak: new Set(), rnd: () => 0 });
+  if (next.q.id !== other.id) err("出題数が半分に達したテーマを含まない問題が優先されていません");
 }
 // 教科ごとの直近問題は、候補の教科を変えず同じ教科・同じテーマ内で使う。
 {
