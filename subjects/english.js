@@ -23,11 +23,19 @@
       const pool = words.filter(w => (LEVELS[grade] || LEVELS["5"]).includes(w.grade));
       const out = [];
       for (const w of pool) {
-        const same = pool.filter(x => x !== w && x.pos === w.pos && short(x.ja) !== short(w.ja));
-        const others = (same.length >= 3 ? same : pool.filter(x => x !== w && short(x.ja) !== short(w.ja)));
+        const targetTags = tagsOf(w.word);
+        const usable = x => x !== w && short(x.ja) !== short(w.ja);
+        const samePos = pool.filter(x => usable(x) && x.pos === w.pos);
+        const sameGradePos = samePos.filter(x => x.grade === w.grade);
+        const sameThemePos = samePos.filter(x => targetTags.some(tag => (LINK_TAGS[tag].terms.english || []).includes(x.word)));
+        const sameGradeTheme = pool.filter(x => usable(x) && x.grade === w.grade
+          && targetTags.some(tag => (LINK_TAGS[tag].terms.english || []).includes(x.word)));
+        const tiers = [sameGradePos, samePos, sameThemePos, sameGradeTheme,
+          pool.filter(x => usable(x) && x.grade === w.grade), pool.filter(usable)];
+        const others = tiers.find(items => items.length >= 3) || [];
         const wrong = LinkChain.shuffle(others, rnd).slice(0, 3);
         if (wrong.length < 3) continue;
-        const tags = tagsOf(w.word);
+        const tags = targetTags;
         out.push({
           id: `en:ja2en:${w.word}`, subject: "english", label: show(w), tags, word: w.word,
           prompt: `「${w.ja}」を表す英単語は？`,
