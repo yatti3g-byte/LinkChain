@@ -360,6 +360,23 @@ for (const grade of ["5", "4", "3"]) {
   }
   if (pool.length) console.log(`理科だけ100問：問題を続けて選べました（${pool.length}問から出題）`);
 }
+// 英語だけを選んだ場合も、テーマの有無や教科の均等選択で止まらずに出題できる。
+{
+  const subject = loaded.find(s => s.id === "english");
+  const pool = subject ? subject.questions({ grade: "4" }) : [];
+  const state = LC.fresh();
+  let last = null, seed = 43;
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  if (!pool.length) err("英語だけの出題テストに使う問題がありません");
+  for (let i = 0; i < 100 && pool.length; i++) {
+    const { q, mode, via } = LC.pickNext({ pool, last, state, weak: new Set(), rnd });
+    if (!pool.some(item => item.id === q.id)) err(`英語だけの${i + 1}問目に、選択した教科以外の問題が出ました`);
+    LC.record(state, q, true, mode === "link", false, mode, via);
+    last = q;
+  }
+  if (pool.length) console.log(`英語だけ100問：問題を続けて選べました（${pool.length}問から出題）`);
+}
+
 // 正解した問題の復習予定を消し、古い保存データの正解分も読み込み時に消す。
 {
   const state = LC.fresh();
