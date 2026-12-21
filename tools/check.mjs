@@ -23,6 +23,10 @@ const err = m => errors.push(m), note = m => notes.push(m);
     catch (e) { err(`index.html のインライン script ${i + 1} に構文エラーがあります（${e.message}）`); }
   }
   if (scripts.length) console.log(`index.html：インライン script ${scripts.length}個の構文を確認`);
+  if (!/const grade = \(\) => state\.grade \|\| \(\(LinkChain\.readOther\("thinkTraceSharedGrade"\) \|\| \{\}\)\.grade\) \|\| "3"/.test(html)
+      || !/const validGrade = g => \(GRADES\.has\(g\) \? g : "3"\)/.test(html)) {
+    err("StudyDesk に級がないとき、英語の初期値が「3級まで」になっていません");
+  }
   const renderSettings = html.match(/function renderSettings\(\)\s*\{([\s\S]*?)\n  \}/);
   if (!renderSettings
       || !renderSettings[1].includes('$("weakOn").setAttribute("aria-pressed", String(state.weakEnabled))')
@@ -72,6 +76,8 @@ else {
       || typeof item.question !== "string" || !item.question
       || !Array.isArray(item.choices) || item.choices.length !== 4 || item.choices.some(c => typeof c !== "string")
       || typeof item.answer !== "string" || typeof item.point !== "string" || !item.point
+      || new Set(item.choices).size !== 4
+      || item.question.includes(item.answer)
       || (item.unit !== undefined && (typeof item.unit !== "string" || !item.unit))) {
       err(`${where}：{ id, type:"choice", question, choices, answer, point, unit? } の形ではありません`);
       continue;
@@ -107,7 +113,7 @@ else {
     if (dataIds.has(item.id)) err(`${where}：id「${item.id}」が重複しています`);
     dataIds.add(item.id);
   }
-  if (scienceData.length < 35 || scienceData.length > 40) err(`理科の問題数が目安の範囲外です（${scienceData.length}問）`);
+  if (scienceData.length < 45 || scienceData.length > 55) err(`理科の問題数が目安の範囲外です（${scienceData.length}問）`);
   const expectedIds = Array.from({ length: scienceData.length }, (_, i) => `s${String(i + 1).padStart(3, "0")}`);
   if (scienceData.some((item, i) => item.id !== expectedIds[i])) err("理科の id が s001 から順番になっていません");
   console.log(`理科データ：${scienceData.length}問、形式・正解選択肢・id 重複なし`);
@@ -115,6 +121,19 @@ else {
   if (!winterQuestion || winterQuestion.answer !== "雪雲" || winterQuestion.choices.includes("積乱雲")) {
     err("s010：正解が「雪雲」であり、選択肢に「積乱雲」が含まれないことを確認できません");
   } else console.log("s010：正解は雪雲、積乱雲は選択肢に含まれません");
+  const strengthened = new Map([
+    ["s008", ["水蒸気", "水滴", "氷晶", "霧"]],
+    ["s012", ["雲", "霧", "露", "霜"]],
+    ["s017", ["公転", "自転", "日周運動", "年周運動"]],
+    ["s021", ["海流", "潮流", "潮汐", "波"]],
+  ]);
+  for (const [id, choices] of strengthened) {
+    const item = scienceData.find(q => q.id === id);
+    if (!item || choices.some(choice => !item.choices.includes(choice))) err(`${id}：同じ単元の紛らわしい選択肢がそろっていません`);
+  }
+  for (const id of ["s039","s040","s041","s042","s043","s044","s045","s046","s047","s048","s049","s050"]) {
+    if (!scienceData.some(q => q.id === id)) err(`${id}：追加した入試標準問題がありません`);
+  }
 }
 const historySubject = LC.subjects.find(s => s.id === "history");
 if (!historySubject) err("歴史の教科が登録されていません");
@@ -128,7 +147,9 @@ else {
   if (historyByAnswer("安土城")?.tags.includes("mountain")) err("「安土城」に山テーマが付いています");
   if (historyByAnswer("屯田兵")?.tags.includes("people")) err("「屯田兵」に人々・言葉テーマが付いています");
   if (!historyByAnswer("屯田兵")?.tags.includes("farm")) err("「屯田兵」に農業・食べ物テーマが付いていません");
-  if (!historyByAnswer("厳島の戦い")?.tags.includes("island")) err("「厳島の戦い」に島テーマが付いていません");
+  if (!historyByAnswer("元寇")?.tags.includes("sea")) err("「元寇」に海テーマが付いていません");
+  if (historyByAnswer("日清戦争")?.tags.includes("island")) err("「日清戦争」に島テーマが付いています");
+  if (historyByAnswer("三大改革")?.tags.includes("farm")) err("「三大改革」に農業テーマが付いています");
   if (!historyByAnswer("佐渡島")?.explain.includes("佐渡は")) err("佐渡島の解説で、直轄地となった対象が正しく書かれていません");
   if (!historyByAnswer("安土城")?.choices.includes("大坂城") || historyByAnswer("安土城")?.choices.includes("大阪城")) err("安土城の誤答選択肢が当時の表記「大坂城」になっていません");
 }
@@ -195,6 +216,28 @@ if (historySubject && Array.isArray(historyData) && historyData.length) {
 }
 const WORDS = vm.runInContext("typeof WORDS !== 'undefined' ? WORDS : []", ctx);
 const wordSet = new Set(WORDS.map(w => w.word));
+{
+  const englishSubject = loaded.find(s => s.id === "english");
+  const questions = englishSubject ? englishSubject.questions({ grade: "3", rnd: () => 0.37 }) : [];
+  const display = w => w.proper ? w.word[0].toUpperCase() + w.word.slice(1) : w.word;
+  const byDisplay = new Map(WORDS.map(w => [display(w), w]));
+  for (const q of questions) {
+    const correct = WORDS.find(w => w.word === q.word);
+    if (!correct) continue;
+    const sameGradePos = WORDS.filter(w => w.word !== correct.word && w.grade === correct.grade && w.pos === correct.pos
+      && w.ja.replace(/：.*/, "").trim() !== correct.ja.replace(/：.*/, "").trim());
+    if (sameGradePos.length >= 3) {
+      for (const choice of q.choices.filter((_, i) => i !== q.answer)) {
+        const wrong = byDisplay.get(choice);
+        if (!wrong || wrong.grade !== correct.grade || wrong.pos !== correct.pos) {
+          err(`英語「${correct.word}」：同じ級・同じ品詞の誤答が優先されていません`);
+          break;
+        }
+      }
+    }
+  }
+  console.log("英語：同じ級・同じ品詞の誤答候補を優先する検査");
+}
 // 地理の問題 id ごとのテーマ表が、実際の GeoDrill の問題と合っているか。
 const geoIds = new Set();
 for (const file of ["basics.js", "asia.js", "europe.js", "africa.js", "northAmerica.js", "southAmerica.js", "oceania.js", "timeProjection.js"]) {
