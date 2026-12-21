@@ -213,13 +213,13 @@ for (const grade of ["5", "4", "3"]) {
     }
     return { link, subjectCounts, historyTotal: [...historyCounts.values()].reduce((sum, n) => sum + n, 0), historyMax: Math.max(0, ...historyCounts.values()) };
   };
-  const current = simulate(8), longer = simulate(12);
+  const current = simulate(8), longer = simulate(10);
   const counts = result => ["geography", "english", "history"].map(id => `${id} ${result.subjectCounts.get(id) || 0}`).join("・");
-  console.log(`300問シミュレーション（recentIds 8件→12件）：`);
+  console.log(`300問シミュレーション（recentIds 8件→10件）：`);
   console.log(`  8件：${counts(current)}・横断 ${current.link}問・歴史1問あたり最大 ${current.historyMax}回`);
-  console.log(`  12件：${counts(longer)}・横断 ${longer.link}問・歴史 ${longer.historyTotal}問・歴史1問あたり最大 ${longer.historyMax}回`);
-  if (longer.historyMax >= current.historyMax) err("recentIds を12件にしても、歴史問題の最大くり返し回数が減っていません");
-  if (link < 60) err(`教科をまたいだつながりが少なすぎます（300問中 ${link}問）`);
+  console.log(`  10件：${counts(longer)}・横断 ${longer.link}問・歴史 ${longer.historyTotal}問・歴史1問あたり最大 ${longer.historyMax}回`);
+  if (longer.historyMax >= current.historyMax) err("recentIds を10件にしても、歴史問題の最大くり返し回数が減っていません");
+  if (longer.link < 60) err(`教科をまたいだつながりが少なすぎます（300問中 ${longer.link}問）`);
 }
 
 if (notes.length) console.log(`\n注意 ${notes.length}件\n` + notes.map(s => "  - " + s).join("\n"));
