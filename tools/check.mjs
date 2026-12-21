@@ -277,22 +277,26 @@ const wordSet = new Set(WORDS.map(w => w.word));
   // 候補全体から、意味が重ならない単語を最大3語選べる数を求める。
   // 候補の並び順で3語を先に選んで打ち切ると、実際のランダム抽選と比較できない。
   const maxDisjointCount = candidates => {
-    let best = 0;
-    const visit = (start, usedMeanings, count) => {
-      if (count > best) best = count;
-      if (best === 3 || count === 3) return;
-      for (let i = start; i < candidates.length; i++) {
-        const parts = meaningParts(candidates[i].ja);
-        if (parts.some(part => usedMeanings.has(part))) continue;
-        const added = [...new Set(parts)].filter(part => !usedMeanings.has(part));
-        for (const part of added) usedMeanings.add(part);
-        visit(i + 1, usedMeanings, count + 1);
-        for (const part of added) usedMeanings.delete(part);
-        if (best === 3) return;
+    const meanings = candidates.map(candidate => new Set(meaningParts(candidate.ja)));
+    const compatible = Array(candidates.length).fill(0n);
+    let hasPair = false;
+    // compatible[i] は、i より後ろにある「意味が重ならない候補」のビット集合。
+    for (let i = 0; i < candidates.length; i++) {
+      for (let j = i + 1; j < candidates.length; j++) {
+        if ([...meanings[i]].some(part => meanings[j].has(part))) continue;
+        compatible[i] |= 1n << BigInt(j);
+        hasPair = true;
       }
-    };
-    visit(0, new Set(), 0);
-    return best;
+    }
+    if (!hasPair) return candidates.length ? 1 : 0;
+    // 互いに重ならない候補 i・j の両方と重ならない k があれば、最大3語。
+    for (let i = 0; i < candidates.length; i++) {
+      for (let j = i + 1; j < candidates.length; j++) {
+        const jBit = 1n << BigInt(j);
+        if ((compatible[i] & jBit) !== 0n && (compatible[i] & compatible[j]) !== 0n) return 3;
+      }
+    }
+    return 2;
   };
   const scopes = [
     { label: "5級", grade: "5", grades: ["5"] },
