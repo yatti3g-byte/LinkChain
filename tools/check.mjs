@@ -216,9 +216,9 @@ for (const grade of ["5", "4", "3"]) {
     }
     return { link, subjectCounts, historyTotal: [...historyCounts.values()].reduce((sum, n) => sum + n, 0), historyMax: Math.max(0, ...historyCounts.values()) };
   };
-  const current = simulate(0), historyLimited = simulate(10);
+  const current = simulate(0), historyLimited = simulate(4);
   const counts = result => ["geography", "english", "history"].map(id => `${id} ${result.subjectCounts.get(id) || 0}`).join("・");
-  console.log(`300問シミュレーション（歴史だけ直近10問を除外）：`);
+  console.log(`300問シミュレーション（歴史だけ直近4問を避ける）：`);
   console.log(`  従来：${counts(current)}・横断 ${current.link}問・歴史1問あたり最大 ${current.historyMax}回`);
   console.log(`  変更後：${counts(historyLimited)}・横断 ${historyLimited.link}問・歴史 ${historyLimited.historyTotal}問・歴史1問あたり最大 ${historyLimited.historyMax}回`);
   if (historyLimited.historyMax >= current.historyMax) err("歴史だけの再出題間隔を広げても、最大くり返し回数が減っていません");
