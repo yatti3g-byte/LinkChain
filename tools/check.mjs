@@ -73,6 +73,26 @@ else {
   if (!historyByAnswer("佐渡島")?.explain.includes("佐渡は")) err("佐渡島の解説で、直轄地となった対象が正しく書かれていません");
   if (!historyByAnswer("安土城")?.choices.includes("大坂城") || historyByAnswer("安土城")?.choices.includes("大阪城")) err("安土城の誤答選択肢が当時の表記「大坂城」になっていません");
 }
+// load() は同じ id の後続問題を除外し、先に現れた問題を残す。
+if (historySubject && Array.isArray(historyData) && historyData.length) {
+  const first = historyData[0];
+  const originalLength = historyData.length;
+  historyData.push({
+    ...first,
+    question: "重複 id の後続問題",
+    answer: first.choices.find(choice => choice !== first.answer),
+  });
+  await historySubject.load();
+  const deduped = historySubject.questions({ grade: "3" });
+  const kept = deduped.find(q => q.id === `history:${first.id}`);
+  if (deduped.length !== originalLength || !kept || kept.label !== first.answer) {
+    err("歴史の load() で、同じ id の2問目以降が除外されていません");
+  } else {
+    console.log("歴史の重複 id：先の問題だけを採用");
+  }
+  historyData.pop();
+  await historySubject.load();
+}
 const WORDS = vm.runInContext("typeof WORDS !== 'undefined' ? WORDS : []", ctx);
 const wordSet = new Set(WORDS.map(w => w.word));
 // 地理の問題 id ごとのテーマ表が、実際の GeoDrill の問題と合っているか。
