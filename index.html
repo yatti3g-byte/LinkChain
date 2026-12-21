@@ -233,6 +233,8 @@ dialog::backdrop{background:#101a2c88}
     $("subjectOpts").innerHTML = ready.map(s => `<button class="opt" data-subject="${s.id}" aria-pressed="${!state.subjects || state.subjects.includes(s.id)}">${s.name}</button>`).join(" ");
     $("gradeOpts").innerHTML = [...GRADES].map(([g, n]) => `<button class="opt" data-grade="${g}" aria-pressed="${g === validGrade(grade())}">${n}</button>`).join(" ");
     $("gradeGrp").hidden = !activeSubjects().some(s => s.id === "english");
+    $("weakOn").setAttribute("aria-pressed", String(state.weakEnabled));
+    $("weakOff").setAttribute("aria-pressed", String(!state.weakEnabled));
   }
 
   function show() {
@@ -312,13 +314,14 @@ dialog::backdrop{background:#101a2c88}
     const m = $("message"); m.className = "message"; m.hidden = false; m.textContent = hintText;
   });
   $("helpBtn").addEventListener("click", () => $("helpDlg").showModal());
-  $("settingsBtn").addEventListener("click", () => $("settingsDlg").showModal());
+  $("settingsBtn").addEventListener("click", () => { renderSettings(); $("settingsDlg").showModal(); });
   $("recordBtn").addEventListener("click", openRecord);
   $("resetBtn").addEventListener("click", () => {
     const b = $("resetBtn");
     if (!b.dataset.armed) { b.dataset.armed = "1"; b.textContent = "もう一度押すと、連続正解・最高記録・つないだ数を消します"; return; }
     const keep = { subjects: state.subjects, grade: state.grade, weakEnabled: state.weakEnabled };
     state = { ...LinkChain.fresh(), ...keep }; LinkChain.save(state);
+    renderSettings();
     $("recordDlg").close(); last = null; toast("記録をリセットしました"); show();
   });
   // ほかのタブで記録が変わったら読み直す
