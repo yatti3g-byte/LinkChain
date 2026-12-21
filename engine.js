@@ -44,8 +44,18 @@ const LinkChain = (() => {
   function pickNext({ pool, last, state, weak, rnd }) {
     const recentIds = new Set(state.recentIds || []);
     const historyRecentIds = new Set(state.historyRecentIds || []);
-    const fresh = q => !recentIds.has(q.id) && (q.subject !== "history" || !historyRecentIds.has(q.id)) && (!last || q.id !== last.id);
+    const fresh = q => !recentIds.has(q.id) && (!last || q.id !== last.id);
     const pick = arr => arr[Math.floor(rnd() * arr.length)];
+    // 同じテーマで歴史問題が選ばれたとき、直近10問にない歴史問題があればそちらを優先する。
+    // 教科の選択確率は変えず、同じ教科・同じテーマの問題だけを入れ替える。
+    const pickVaried = arr => {
+      const r = rnd();
+      const q = arr[Math.floor(r * arr.length)];
+      if (q.subject !== "history" || !historyRecentIds.has(q.id)) return q;
+      const via = last && last.tags ? last.tags.find(t => q.tags && q.tags.includes(t)) : null;
+      const alternatives = arr.filter(x => x.subject === "history" && !historyRecentIds.has(x.id) && (!via || x.tags.includes(via)));
+      return alternatives.length ? alternatives[Math.floor(r * alternatives.length)] : q;
+    };
     // 自分でまちがえた問題は、3問解いたあとに優先して出す。
     // recentIds に入っていても復習対象なら出せるようにし、直前の問題だけは避ける。
     const due = pool.filter(q => (state.miss[q.id] || 0) > 0 && (!last || q.id !== last.id) && state.due[q.id] !== undefined && state.due[q.id] <= state.attempts)
@@ -61,15 +71,15 @@ const LinkChain = (() => {
     if (last && last.tags && last.tags.length) {
       const share = q => q.tags && q.tags.some(t => last.tags.includes(t));
       const cross = pool.filter(q => fresh(q) && q.subject !== last.subject && share(q));
-      if (cross.length) { const q = pick(cross); return { q, mode: "link", via: last.tags.find(t => q.tags.includes(t)) }; }
+      if (cross.length) { const q = pickVaried(cross); return { q, mode: "link", via: last.tags.find(t => q.tags.includes(t)) }; }
       const same = pool.filter(q => fresh(q) && q.subject === last.subject && share(q));
-      if (same.length) return { q: pick(same), mode: "related" };
+      if (same.length) return { q: pickVaried(same), mode: "related" };
     }
     // つながりがないときは、つながりを持つ問題を少し優先して新しい問題へ
     const cand = pool.filter(fresh);
     const tagged = cand.filter(q => q.tags && q.tags.length);
     const from = tagged.length && rnd() < 0.7 ? tagged : cand.length ? cand : pool;
-    return { q: pick(from), mode: "new" };
+    return { q: pickVaried(from), mode: "new" };
   }
 
   // 答えたあとの記録の更新。まちがえた問題は3問解いたあとに復習する。
