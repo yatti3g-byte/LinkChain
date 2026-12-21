@@ -359,6 +359,136 @@ for (const grade of ["5", "4", "3"]) {
   }
 }
 
+// 4級で、StudyDesk の要復習が0語・30語・100語のときの出題を変更前後で比較する。
+{
+  const pool = loaded.flatMap(s => s.questions({ grade: "4" }));
+  const englishWords = [...new Set(pool.filter(q => q.subject === "english").map(q => q.word))];
+  const weakSets = [0, 30, 100].map(count => new Set(englishWords.slice(0, count).flatMap(word => [
+    `en:ja2en:${word}`, `en:en2ja:${word}`,
+  ])));
+
+  // 変更前の pickNext（4問に1回の苦手復習・テーマ問題70%）を比較用に再現する。
+  const legacyPickNext = ({ pool: items, last, state, weak, rnd, maxTagStreak = 10, maxThemeShare = 0.5 }) => {
+    const recentIds = new Set(state.recentIds || []);
+    const recentBySubject = state.recentBySubject || {};
+    const sizes = new Map();
+    for (const q of items) if (q.subject) sizes.set(q.subject, (sizes.get(q.subject) || 0) + 1);
+    const smallest = Math.min(...sizes.values());
+    const subjectRecent = subject => (sizes.get(subject) || Infinity) <= smallest * 1.2 ? recentBySubject[subject] || [] : [];
+    const fresh = q => !recentIds.has(q.id) && (!last || q.id !== last.id);
+    const pick = arr => arr[Math.floor(rnd() * arr.length)];
+    const window = (state.themeRecent || []).length;
+    const overused = q => window > 0 && (q.tags || []).some(tag => (state.themeCounts && state.themeCounts[tag] || 0) >= Math.floor((window + 1) * maxThemeShare));
+    const within = (arr, { avoidPreviousTags = false, preferShared = false, preserveTags = false } = {}) => {
+      const q = pick(arr);
+      const avoided = item => subjectRecent(item.subject).includes(item.id) || overused(item)
+        || (avoidPreviousTags && (item.tags || []).some(tag => (last.tags || []).includes(tag)));
+      if (!avoided(q)) return q;
+      const alternatives = items.filter(item => item.subject === q.subject && fresh(item) && !avoided(item));
+      const sameTags = alternatives.filter(item => {
+        const a = [...(item.tags || [])].sort(), b = [...(q.tags || [])].sort();
+        return a.length === b.length && a.every((tag, i) => tag === b[i]);
+      });
+      if (preferShared) {
+        const shared = alternatives.filter(item => (item.tags || []).some(tag => (last?.tags || []).includes(tag)));
+        const sameShared = sameTags.filter(item => (item.tags || []).some(tag => (last?.tags || []).includes(tag)));
+        if (sameShared.length) return pick(sameShared);
+        if (shared.length) return pick(shared);
+      }
+      if (preserveTags && sameTags.length) return pick(sameTags);
+      return alternatives.length ? pick(alternatives) : q;
+    };
+    const breakChain = state.tagStreak >= maxTagStreak && !!state.streakTag;
+    const due = items.filter(q => (state.miss[q.id] || 0) > 0 && (!last || q.id !== last.id)
+      && state.due[q.id] !== undefined && state.due[q.id] <= state.attempts).sort((a, b) => state.due[a.id] - state.due[b.id]);
+    if (due.length) return { q: due[0], mode: "review" };
+    if (state.attempts % 4 === 3) {
+      const others = items.filter(q => fresh(q) && weak.has(q.id));
+      if (others.length) return { q: pick(others), mode: "weak" };
+    }
+    if (last && last.tags && last.tags.length) {
+      const share = q => q.tags && q.tags.some(t => last.tags.includes(t));
+      const cross = items.filter(q => fresh(q) && q.subject !== last.subject && share(q));
+      if (cross.length) {
+        const q = within(cross, { avoidPreviousTags: breakChain, preferShared: !breakChain });
+        const via = last.tags.find(t => q.tags && q.tags.includes(t));
+        if (!breakChain && via && !overused(q) && !subjectRecent(q.subject).includes(q.id)) return { q, mode: "link", via };
+        return { q, mode: "new" };
+      }
+      const same = items.filter(q => fresh(q) && q.subject === last.subject && share(q));
+      if (same.length) {
+        const q = within(same, { avoidPreviousTags: breakChain, preferShared: !breakChain });
+        const via = last.tags.find(t => q.tags && q.tags.includes(t));
+        if (!breakChain && via && !overused(q) && !(recentBySubject[q.subject] || []).includes(q.id)) return { q, mode: "related", via };
+        return { q, mode: "new" };
+      }
+    }
+    const cand = items.filter(fresh), tagged = cand.filter(q => q.tags && q.tags.length);
+    const from = tagged.length && rnd() < 0.7 ? tagged : cand.length ? cand : items;
+    return { q: within(from, { avoidPreviousTags: breakChain, preserveTags: !breakChain }), mode: "new" };
+  };
+
+  const run = (seed, weakSet, picker) => {
+    const state = LC.fresh();
+    let last = null, activeTag = null, streak = 0, maxTagStreak = 0, links = 0, weakCount = 0, untaggedEnglish = 0;
+    const subjectCounts = new Map(), themeCounts = new Map();
+    let value = seed;
+    const rnd = () => (value = (value * 16807) % 2147483647) / 2147483647;
+    for (let i = 0; i < 300; i++) {
+      const { q, mode, via } = picker({ pool, last, state, weak: weakSet, rnd });
+      subjectCounts.set(q.subject, (subjectCounts.get(q.subject) || 0) + 1);
+      if (q.subject === "english" && !(q.tags || []).length) untaggedEnglish++;
+      for (const tag of new Set(q.tags || [])) themeCounts.set(tag, (themeCounts.get(tag) || 0) + 1);
+      if (mode === "link") links++;
+      if (mode === "weak") weakCount++;
+      if ((mode === "link" || mode === "related") && via) {
+        if (activeTag === via) streak++;
+        else { activeTag = via; streak = 2; }
+      } else { activeTag = null; streak = 0; }
+      maxTagStreak = Math.max(maxTagStreak, streak);
+      LC.record(state, q, i % 5 !== 4, mode === "link", false, mode, via);
+      last = q;
+    }
+    return { subjectCounts, untaggedEnglish, links, weakCount, maxTagStreak, maxThemeCount: Math.max(0, ...themeCounts.values()) };
+  };
+  const seeds = Array.from({ length: 20 }, (_, i) => 1009 + i * 7919);
+  const summarize = results => {
+    const subjectIds = ["geography", "history", "science", "english"];
+    const subjects = Object.fromEntries(subjectIds.map(id => {
+      const values = results.map(r => r.subjectCounts.get(id) || 0);
+      return [id, { average: Math.round(values.reduce((a, b) => a + b, 0) / values.length), min: Math.min(...values), max: Math.max(...values) }];
+    }));
+    return {
+      untaggedEnglish: results.reduce((n, r) => n + r.untaggedEnglish, 0) / (results.length * 300),
+      linkRate: results.reduce((n, r) => n + r.links, 0) / (results.length * 300),
+      weakAverage: results.reduce((n, r) => n + r.weakCount, 0) / results.length,
+      maxTagStreak: Math.max(...results.map(r => r.maxTagStreak)),
+      maxThemeCount: Math.max(...results.map(r => r.maxThemeCount)),
+      subjects,
+    };
+  };
+  const fmt = n => `${(n * 100).toFixed(1)}%`;
+  for (const [index, count] of [0, 30, 100].entries()) {
+    const weakSet = weakSets[index];
+    const before = summarize(seeds.map(seed => run(seed, weakSet, legacyPickNext)));
+    const after = summarize(seeds.map(seed => run(seed, weakSet, args => LC.pickNext({ ...args, weakEnabled: true }))));
+    console.log(`4級・要復習 ${count}語（各300問×20回）`);
+    console.log(`  テーマのない英単語：変更前 ${fmt(before.untaggedEnglish)} → 変更後 ${fmt(after.untaggedEnglish)}`);
+    console.log(`  link の割合：変更前 ${fmt(before.linkRate)} → 変更後 ${fmt(after.linkRate)}`);
+    console.log(`  ほかのアプリの苦手：変更前 平均${before.weakAverage.toFixed(1)}問 → 変更後 平均${after.weakAverage.toFixed(1)}問`);
+    console.log(`  同じテーマの link/related 最長：変更前 ${before.maxTagStreak}問 → 変更後 ${after.maxTagStreak}問`);
+    console.log(`  いちばん多いテーマ：変更前 ${before.maxThemeCount}問 → 変更後 ${after.maxThemeCount}問`);
+    for (const id of ["geography", "history", "science", "english"]) {
+      const a = before.subjects[id], b = after.subjects[id];
+      console.log(`  ${id}：変更前 平均${a.average}（${a.min}〜${a.max}）→ 変更後 平均${b.average}（${b.min}〜${b.max}）`);
+    }
+    if (count === 30 && after.untaggedEnglish > 0.15) err(`要復習30語のとき、テーマのない英単語が15%を超えています（${fmt(after.untaggedEnglish)}）`);
+    if (after.maxTagStreak > 10) err(`要復習${count}語のとき、同じテーマの連続が10問を超えています（${after.maxTagStreak}問）`);
+    if (after.maxThemeCount > 150) err(`要復習${count}語のとき、1テーマが300問の半分を超えています（${after.maxThemeCount}問）`);
+    if (["geography", "history", "science", "english"].some(id => after.subjects[id].min === 0)) err(`要復習${count}語のシミュレーションで出題されない教科があります`);
+  }
+}
+ 
 // 理科を追加する前（既存3教科）と後（4教科）を、乱数を変えて20回×300問で比較する。
 {
   const fullPool = loaded.flatMap(s => s.questions({ grade: "3" }));
