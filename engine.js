@@ -97,20 +97,20 @@ const LinkChain = (() => {
       const others = pool.filter(q => fresh(q) && weak.has(q.id));
       if (others.length) return { q: pick(others), mode: "weak" };
     }
-    if (!breakThemeChain && last && last.tags && last.tags.length) {
+    if (last && last.tags && last.tags.length) {
       const share = q => q.tags && q.tags.some(t => last.tags.includes(t));
       const cross = pool.filter(q => fresh(q) && q.subject !== last.subject && share(q));
       if (cross.length) {
-        const q = pickWithinSubject(cross, { preferShared: true });
+        const q = pickWithinSubject(cross, { avoidPreviousTags: breakThemeChain, preferShared: !breakThemeChain });
         const via = last.tags.find(t => q.tags && q.tags.includes(t));
-        if (via && !overusedTheme(q) && !(recentBySubject[q.subject] || []).includes(q.id)) return { q, mode: "link", via };
+        if (!breakThemeChain && via && !overusedTheme(q) && !(recentBySubject[q.subject] || []).includes(q.id)) return { q, mode: "link", via };
         return { q, mode: "new" };
       }
       const same = pool.filter(q => fresh(q) && q.subject === last.subject && share(q));
       if (same.length) {
-        const q = pickWithinSubject(same, { preferShared: true });
+        const q = pickWithinSubject(same, { avoidPreviousTags: breakThemeChain, preferShared: !breakThemeChain });
         const via = last.tags.find(t => q.tags && q.tags.includes(t));
-        if (via && !overusedTheme(q) && !(recentBySubject[q.subject] || []).includes(q.id)) return { q, mode: "related", via };
+        if (!breakThemeChain && via && !overusedTheme(q) && !(recentBySubject[q.subject] || []).includes(q.id)) return { q, mode: "related", via };
         return { q, mode: "new" };
       }
     }
