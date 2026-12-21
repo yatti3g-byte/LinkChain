@@ -147,7 +147,7 @@ const LinkChain = (() => {
       const alternatives = group.filter(q => !avoided(q));
       return pick(alternatives.length ? alternatives : group);
     };
-    // 新しい知識では、複数教科を選んでいるときだけテーマ付き85%・テーマなし15%を目安にする。
+    // 新しい知識では、複数教科を選んでいるときだけテーマ付き80%・テーマなし20%を目安にする。
     // 1教科だけならテーマの有無で候補をしぼらず、全問題を選べるようにする。
     const pickNewKnowledge = candidates => {
       if (!candidates.length) return null;
@@ -216,7 +216,7 @@ const LinkChain = (() => {
       }
     }
     // つながる相手がないときも、テーマのない問題を「新しい知識」として出す。
-    // 複数教科なら教科を等確率で選び、その中でテーマ付き85%・テーマなし15%を目安にする。
+    // 複数教科なら教科を等確率で選び、その中でテーマ付き80%・テーマなし20%を目安にする。
     // テーマのない苦手の直後だけは、上でテーマ付き問題に限定してつながりへ戻す。
     const cand = pool.filter(fresh);
     return { q: pickNewKnowledge(cand.length ? cand : pool), mode: "new" };
