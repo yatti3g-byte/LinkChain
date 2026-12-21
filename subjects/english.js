@@ -29,10 +29,11 @@
         const samePos = x => posParts(x.pos).some(pos => posParts(w.pos).includes(pos));
         const sameTheme = x => targetTags.some(tag => (LINK_TAGS[tag].terms.english || []).includes(x.word));
         const sameThemePos = pool.filter(x => usable(x) && samePos(x) && sameTheme(x));
+        const sameThemeAnyPos = pool.filter(x => usable(x) && sameTheme(x));
         const sameGradePos = pool.filter(x => usable(x) && x.grade === w.grade && samePos(x));
         const allSamePos = pool.filter(x => usable(x) && samePos(x));
         const sameGradeTheme = pool.filter(x => usable(x) && x.grade === w.grade && sameTheme(x));
-        const tiers = [sameThemePos, sameGradePos, allSamePos, sameGradeTheme,
+        const tiers = [sameThemePos, sameThemeAnyPos, sameGradePos, allSamePos, sameGradeTheme,
           pool.filter(x => usable(x) && x.grade === w.grade), pool.filter(usable)];
         const wrong = [], usedWords = new Set([w.word]), usedMeanings = new Set([short(w.ja)]);
         for (const tier of tiers) {
