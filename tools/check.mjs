@@ -262,6 +262,7 @@ if (historySubject && Array.isArray(historyData) && historyData.length) {
 }
 const WORDS = vm.runInContext("typeof WORDS !== 'undefined' ? WORDS : []", ctx);
 const validWords = WORDS.filter(w => w && /^[a-z]+$/.test(w.word) && w.ja);
+const wordSet = new Set(WORDS.map(w => w.word));
 {
   const englishSubject = loaded.find(s => s.id === "english");
   const display = w => w.proper ? w.word[0].toUpperCase() + w.word.slice(1) : w.word;
