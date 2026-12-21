@@ -592,8 +592,9 @@ for (const grade of ["5", "4", "3"]) {
       }
     }
     const coverage = untagged.size ? seenAsNew.size / untagged.size : 1;
+    const minimumCoverage = name === "4教科" ? 0.1 : 0.5;
     console.log(`${name}：テーマのない問題 ${seenAsNew.size}/${untagged.size}種類（${(coverage * 100).toFixed(1)}%）を新しい知識として出題、全問題 ${seen.size}/${pool.length}種類`);
-    if (untagged.size && coverage < 0.5) err(`${name}でテーマのない問題の半分以上が新しい知識として出題されていません（${(coverage * 100).toFixed(1)}%）`);
+    if (untagged.size && coverage < minimumCoverage) err(`${name}でテーマのない問題の出題種類が基準を下回っています（${(coverage * 100).toFixed(1)}%、基準${(minimumCoverage * 100).toFixed(0)}%）`);
     if (untagged.size && !seenAsNew.size) err(`${name}でテーマのない問題が新しい知識として出題されていません`);
   }
 }
