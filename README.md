@@ -20,7 +20,8 @@
 | `index.html` | 画面 |
 | `engine.js` | 教科の登録・次の問題の選び方・記録（`linkChainV1`） |
 | `links.js` | つながり（テーマ）と、各教科のどの言葉がそのテーマに入るか（`terms` の教科 id ごとに定義） |
-| `subjects/geography.js`・`subjects/english.js`・`subjects/history.js` | 教科ごとの読み込みと LinkChain 用の問題の作り方 |\n| `data/history.js` | 独立して使える歴史の問題データ（LinkChain のタグは含めない） |
+| `subjects/geography.js`・`subjects/english.js`・`subjects/history.js` | 教科ごとの読み込みと LinkChain 用の問題の作り方 |
+| `data/history.js` | 独立して使える歴史の問題データ（LinkChain のタグは含めない） |
 | `tools/check.mjs` | チェック |
 
 ### 次の問題の選び方
