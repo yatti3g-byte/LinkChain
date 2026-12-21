@@ -261,75 +261,119 @@ if (historySubject && Array.isArray(historyData) && historyData.length) {
   await historySubject.load();
 }
 const WORDS = vm.runInContext("typeof WORDS !== 'undefined' ? WORDS : []", ctx);
-const wordSet = new Set(WORDS.map(w => w.word));
+const validWords = WORDS.filter(w => w && /^[a-z]+$/.test(w.word) && w.ja);
 {
   const englishSubject = loaded.find(s => s.id === "english");
-  const questions = englishSubject ? englishSubject.questions({ grade: "3", rnd: () => 0.37 }) : [];
   const display = w => w.proper ? w.word[0].toUpperCase() + w.word.slice(1) : w.word;
-  const byDisplay = new Map(WORDS.map(w => [display(w), w]));
   const posParts = value => value.split("・");
   const shortJa = ja => ja.replace(/：.*/, "").trim();
+  const meaningParts = ja => shortJa(ja).split(/[、,，・;；/／]/).map(part => part.trim()).filter(Boolean);
   const samePos = (a, b) => posParts(a.pos).some(pos => posParts(b.pos).includes(pos));
-  const sameMeaning = (a, b) => {
-    const parts = value => shortJa(value).split(/[、,，・;；/／]/).map(part => part.trim()).filter(Boolean);
-    const left = new Set(parts(a.ja));
-    return parts(b.ja).some(part => left.has(part));
+  const sharesMeaning = (a, b) => {
+    const left = new Set(meaningParts(a.ja));
+    return meaningParts(b.ja).some(part => left.has(part));
   };
-  for (const q of questions) {
-    const correct = WORDS.find(w => w.word === q.word);
-    if (!correct) continue;
-    const tags = Object.keys(TAGS).filter(tag => (TAGS[tag].terms.english || []).includes(correct.word));
-    const uniqueMeaningWords = candidates => {
-      const selected = [correct];
-      const result = [];
-      for (const candidate of candidates) {
-        if (selected.some(item => sameMeaning(item, candidate))) continue;
-        selected.push(candidate);
-        result.push(candidate);
-        if (result.length === 3) break;
+  // 候補全体から、意味が重ならない単語を最大3語選べる数を求める。
+  // 候補の並び順で3語を先に選んで打ち切ると、実際のランダム抽選と比較できない。
+  const maxDisjointCount = candidates => {
+    let best = 0;
+    const visit = (start, usedMeanings, count) => {
+      if (count > best) best = count;
+      if (best === 3 || count === 3) return;
+      for (let i = start; i < candidates.length; i++) {
+        const parts = meaningParts(candidates[i].ja);
+        if (parts.some(part => usedMeanings.has(part))) continue;
+        const added = [...new Set(parts)].filter(part => !usedMeanings.has(part));
+        for (const part of added) usedMeanings.add(part);
+        visit(i + 1, usedMeanings, count + 1);
+        for (const part of added) usedMeanings.delete(part);
+        if (best === 3) return;
       }
-      return result;
     };
-    const themed = uniqueMeaningWords(WORDS.filter(w => w.word !== correct.word && tags.some(tag => (TAGS[tag].terms.english || []).includes(w.word))
-      && samePos(w, correct) && !sameMeaning(w, correct)));
-    const themedAnyPos = uniqueMeaningWords(WORDS.filter(w => w.word !== correct.word && tags.some(tag => (TAGS[tag].terms.english || []).includes(w.word))
-      && !sameMeaning(w, correct)));
-    const wrongChoices = q.choices.filter((_, i) => i !== q.answer);
-    const wrongMeanings = q.id.startsWith("en:ja2en:")
-      ? wrongChoices.map(choice => {
-          const word = WORDS.find(w => display(w) === choice);
-          return word ? shortJa(word.ja) : null;
-        })
-      : wrongChoices;
-    const wrongWords = q.id.startsWith("en:ja2en:")
-      ? wrongChoices.map(choice => WORDS.find(w => display(w) === choice)).filter(Boolean)
-      : wrongChoices.map(meaning => WORDS.find(w => shortJa(w.ja) === meaning)).filter(Boolean);
-    if (wrongMeanings.length !== 3 || wrongMeanings.some(meaning => meaning === null)
-      || new Set(wrongMeanings).size !== 3 || wrongMeanings.includes(shortJa(correct.ja))
-      || (q.id.startsWith("en:ja2en:") && (wrongWords.length !== 3 || new Set(wrongWords.map(w => w.word)).size !== 3))) {
-      err(`英語「${correct.word}」：誤答に同じ意味または重複した選択肢があります`);
-      continue;
+    visit(0, new Set(), 0);
+    return best;
+  };
+  const scopes = [
+    { label: "5級", grade: "5", grades: ["5"] },
+    { label: "4級まで", grade: "4", grades: ["5", "4"] },
+    { label: "3級まで", grade: "3", grades: ["5", "4", "3"] },
+  ];
+  for (const scope of scopes) {
+    const scopeWords = validWords.filter(w => scope.grades.includes(w.grade));
+    // 固定乱数を渡し、検査結果が実行ごとのランダム抽選に左右されないようにする。
+    const questions = englishSubject ? englishSubject.questions({ grade: scope.grade, rnd: () => 0.37 }) : [];
+    const byWord = new Map();
+    for (const q of questions) {
+      if (!byWord.has(q.word)) byWord.set(q.word, []);
+      byWord.get(q.word).push(q);
     }
-    const expectedThemeCount = Math.min(3, themed.length);
-    const actualThemeCount = wrongWords.filter(word => themed.some(candidate => sameMeaning(candidate, word))).length;
-    if (actualThemeCount < expectedThemeCount) err(`英語「${correct.word}」：同じテーマ・同じ品詞の誤答候補が先に使われていません`);
-    const expectedAnyThemeCount = Math.min(3, themedAnyPos.length);
-    const actualAnyThemeCount = wrongWords.filter(word => themedAnyPos.some(candidate => sameMeaning(candidate, word))).length;
-    if (actualAnyThemeCount < expectedAnyThemeCount) err(`英語「${correct.word}」：同じテーマの不足分を同テーマ語で補えていません`);
+    const missingWords = scopeWords.filter(w => {
+      const items = byWord.get(w.word) || [];
+      return !items.some(q => q.id === "en:ja2en:" + w.word) || !items.some(q => q.id === "en:en2ja:" + w.word);
+    });
+    console.log("英語 " + scope.label + "：" + questions.length + "問／対象単語" + scopeWords.length + "語／4択不足" + missingWords.length + "語");
+    if (missingWords.length) err("英語 " + scope.label + "：4択を作れない単語があります（" + missingWords.map(w => w.word).join("・") + "）");
+
+    for (const q of questions) {
+      const correct = scopeWords.find(w => w.word === q.word);
+      if (!correct) {
+        err("英語 " + scope.label + "「" + q.word + "」：選んだ級の範囲外の単語が問題に含まれています");
+        continue;
+      }
+      const tags = Object.keys(TAGS).filter(tag => (TAGS[tag].terms.english || []).includes(correct.word));
+      // 候補全体を級の範囲内で作る。意味が正解と重なる候補は対象外。
+      const themedCandidates = scopeWords.filter(w => w.word !== correct.word
+        && tags.some(tag => (TAGS[tag].terms.english || []).includes(w.word))
+        && !sharesMeaning(correct, w));
+      const themedSamePos = themedCandidates.filter(w => samePos(w, correct));
+      const wrongChoices = q.choices.filter((_, i) => i !== q.answer);
+      const wrongWords = q.id.startsWith("en:ja2en:")
+        ? wrongChoices.map(choice => scopeWords.find(w => display(w) === choice)).filter(Boolean)
+        : wrongChoices.map(meaning => scopeWords.find(w => shortJa(w.ja) === meaning)).filter(Boolean);
+
+      if (wrongChoices.length !== 3 || wrongWords.length !== 3
+        || new Set(wrongChoices).size !== 3
+        || wrongWords.some(w => !scopeWords.includes(w))) {
+        err("英語「" + correct.word + "」：誤答に同じ意味または重複した選択肢があります");
+        continue;
+      }
+      const allOptions = [correct, ...wrongWords];
+      let overlaps = false;
+      for (let i = 0; i < allOptions.length; i++) {
+        for (let j = i + 1; j < allOptions.length; j++) {
+          if (sharesMeaning(allOptions[i], allOptions[j])) overlaps = true;
+        }
+      }
+      if (overlaps) {
+        err("英語「" + correct.word + "」：正解・誤答の意味が重なっています");
+        continue;
+      }
+
+      const expectedSamePos = maxDisjointCount(themedSamePos);
+      const actualSamePos = wrongWords.filter(word => themedSamePos.some(candidate => candidate.word === word.word)).length;
+      if (actualSamePos < expectedSamePos) err("英語「" + correct.word + "」：同じテーマ・同じ品詞の誤答候補が先に使われていません");
+
+      const expectedAnyTheme = maxDisjointCount(themedCandidates);
+      const actualAnyTheme = wrongWords.filter(word => themedCandidates.some(candidate => candidate.word === word.word)).length;
+      if (actualAnyTheme < expectedAnyTheme) err("英語「" + correct.word + "」：同じテーマの不足分を同テーマ語で補えていません");
+    }
+
+    if (scope.grade === "3") {
+      for (const word of ["sea", "ocean", "quickly", "slow"]) {
+        const ja2en = questions.find(item => item.id === "en:ja2en:" + word);
+        const en2ja = questions.find(item => item.id === "en:en2ja:" + word);
+        if (!ja2en || !en2ja) { err("英語「" + word + "」の修正例題がありません"); continue; }
+        console.log("英語 " + word + "（英→日）の選択肢：" + en2ja.choices.join("・"));
+        console.log("英語 " + word + "（日→英）の選択肢：" + ja2en.choices.join("・"));
+      }
+      for (const word of ["snow", "river", "rain"]) {
+        const q = questions.find(item => item.id === "en:ja2en:" + word);
+        if (!q) { err("英語「" + word + "」の例題がありません"); continue; }
+        console.log("英語 " + word + " の誤答例：" + q.choices.filter((_, i) => i !== q.answer).join("・"));
+      }
+    }
   }
-  for (const word of ["sea", "ocean", "quickly", "slow"]) {
-    const ja2en = questions.find(item => item.id === `en:ja2en:${word}`);
-    const en2ja = questions.find(item => item.id === `en:en2ja:${word}`);
-    if (!ja2en || !en2ja) { err(`英語「${word}」の修正例題がありません`); continue; }
-    console.log(`英語 ${word}（英→日）の選択肢：${en2ja.choices.join("・")}`);
-    console.log(`英語 ${word}（日→英）の選択肢：${ja2en.choices.join("・")}`);
-  }
-  for (const word of ["snow", "river", "rain"]) {
-    const q = questions.find(item => item.id === `en:ja2en:${word}`);
-    if (!q) { err(`英語「${word}」の例題がありません`); continue; }
-    console.log(`英語 ${word} の誤答例：${q.choices.filter((_, i) => i !== q.answer).join("・")}`);
-  }
-  console.log("英語：同じ級・同じ品詞の誤答候補を優先する検査");
+  console.log("英語：5級・4級まで・3級までの各範囲で、同じ級のテーマ候補・品詞優先・意味の重なり・4択不足を検査");
 }
 // 地理の問題 id ごとのテーマ表が、実際の GeoDrill の問題と合っているか。
 const geoIds = new Set();
