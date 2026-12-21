@@ -88,7 +88,7 @@ for (const grade of ["5", "4", "3"]) {
     }));
     // terms に言葉がある教科は、そのテーマの問題も1問以上必要。
     for (const item of counts) {
-      const terms = TAGS[id].terms[item.subject.id];
+      const terms = TAGS[id].terms && typeof TAGS[id].terms === "object" ? TAGS[id].terms[item.subject.id] : null;
       if (Array.isArray(terms) && terms.length > 0 && item.count === 0) {
         err(`つながり「${TAGS[id].label}」の${item.subject.name}は、terms に言葉がありますが問題が0問です`);
       }
