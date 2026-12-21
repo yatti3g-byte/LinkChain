@@ -249,8 +249,8 @@ for (const grade of ["5", "4", "3"]) {
     const activePool = sourcePool;
     const state = LC.fresh(); let last = null, link = 0;
     const subjectCounts = new Map(), themeCounts = new Map(), historyCounts = new Map();
-    const tagStreaks = new Map();
-    let previousTags = new Set(), maxStreak = 0;
+    let activeTag = null, streak = 0, maxStreak = 0;
+    let japanStreak = 0, maxJapanStreak = 0;
     let value = seed;
     const rnd = () => (value = (value * 16807) % 2147483647) / 2147483647;
     for (let i = 0; i < 300; i++) {
@@ -263,13 +263,14 @@ for (const grade of ["5", "4", "3"]) {
         if (q.subject === last.subject) err("つながりの問題が、同じ教科から選ばれました");
         if (!last.tags.includes(via) || !q.tags.includes(via)) err(`つながり「${via}」が、前の問題（${last.id}）と次の問題（${q.id}）の両方に入っていません`);
       }
-      const currentTags = new Set(q.tags || []);
-      for (const tag of new Set([...tagStreaks.keys(), ...currentTags])) {
-        if (currentTags.has(tag)) tagStreaks.set(tag, previousTags.has(tag) ? (tagStreaks.get(tag) || 0) + 1 : 1);
-        else tagStreaks.set(tag, 0);
-      }
-      maxStreak = Math.max(maxStreak, ...tagStreaks.values(), 0);
-      previousTags = currentTags;
+      if ((mode === "link" || mode === "related") && via) {
+        if (activeTag === via) streak++;
+        else { activeTag = via; streak = 2; }
+      } else { activeTag = null; streak = 0; }
+      maxStreak = Math.max(maxStreak, streak);
+      if ((q.tags || []).includes("japan")) japanStreak++;
+      else japanStreak = 0;
+      maxJapanStreak = Math.max(maxJapanStreak, japanStreak);
       LC.record(state, q, i % 5 !== 4, mode === "link", false, mode, via);
       if (legacyRecency) {
         const oldHistoryRecent = (state.recentBySubject.history || []).slice(-4);
@@ -279,7 +280,7 @@ for (const grade of ["5", "4", "3"]) {
     }
     return {
       link, subjectCounts, themeCounts, historyMax: Math.max(0, ...historyCounts.values()),
-      maxStreak, japanCount: themeCounts.get("japan") || 0,
+      maxStreak, japanCount: themeCounts.get("japan") || 0, maxJapanStreak,
       maxThemeCount: Math.max(0, ...themeCounts.values()),
     };
   };
@@ -297,6 +298,7 @@ for (const grade of ["5", "4", "3"]) {
     return {
       maxThemeStreak: Math.max(...results.map(r => r.maxStreak)),
       maxJapanCount: Math.max(...results.map(r => r.japanCount)),
+      maxJapanStreak: Math.max(...results.map(r => r.maxJapanStreak)),
       maxThemeCount: topTheme[1],
       maxThemeId: topTheme[0],
       maxHistoryRepeat: Math.max(...results.map(r => r.historyMax)),
@@ -306,8 +308,8 @@ for (const grade of ["5", "4", "3"]) {
   };
   const oldStats = summary(before), newStats = summary(after);
   console.log("300問×20回シミュレーション（乱数 seed を変更）");
-  console.log(`  変更前：同じテーマ最長 ${oldStats.maxThemeStreak}問・日本テーマ最大 ${oldStats.maxJapanCount}問・歴史1問の最大 ${oldStats.maxHistoryRepeat}回`);
-  console.log(`  変更後：同じテーマ最長 ${newStats.maxThemeStreak}問・日本テーマ最大 ${newStats.maxJapanCount}問・歴史1問の最大 ${newStats.maxHistoryRepeat}回`);
+  console.log(`  変更前：同じテーマの link/related 最長 ${oldStats.maxThemeStreak}問・日本テーマ最大 ${oldStats.maxJapanCount}問（連続 ${oldStats.maxJapanStreak}問）・歴史1問の最大 ${oldStats.maxHistoryRepeat}回`);
+  console.log(`  変更後：同じテーマの link/related 最長 ${newStats.maxThemeStreak}問・日本テーマ最大 ${newStats.maxJapanCount}問（連続 ${newStats.maxJapanStreak}問）・歴史1問の最大 ${newStats.maxHistoryRepeat}回`);
   for (const id of ["geography", "english", "history"]) {
     const a = oldStats.subjects[id], b = newStats.subjects[id];
     console.log(`  ${id} 出題数（変更前 平均${a.average}・${a.min}〜${a.max}／変更後 平均${b.average}・${b.min}〜${b.max}）`);
