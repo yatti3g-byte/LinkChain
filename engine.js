@@ -1,5 +1,5 @@
 // LinkChain のしくみ（教科のことは知らない）
-// - 教科は subjects/*.js が LinkChain.addSubject({...}) で登録する。教科を足すときは、ファイルを1つ足すだけ。
+// - 教科は subjects/*.js が LinkChain.addSubject({...}) で登録する。独立データは data/*.js に置き、読み込み側で変換する。
 // - 教科と教科をつなぐ「つながり」は links.js の TAGS に書く（どの教科のどの言葉が、どのつながりに入るか）。
 // - 記録は linkChainV1 だけに保存する。StudyDesk・GeoDrill の記録は読むだけで、書かない。
 //
