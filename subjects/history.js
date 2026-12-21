@@ -38,7 +38,8 @@
     { id:"h036", answer:"安土城", prompt:"織田信長が琵琶湖の東岸、安土山に築いた城は？", choices:["安土城","大坂城","姫路城","江戸城"], explain:"安土城は、織田信長が琵琶湖の東岸にある安土山に築いた城です。" },
     { id:"h037", answer:"富士山", prompt:"1707年、宝永噴火を起こした山は？", choices:["富士山","浅間山","桜島","阿蘇山"], explain:"富士山は1707年に宝永噴火を起こし、江戸にも火山灰が降りました。" },
   ];
-  const tagsOf = answer => Object.keys(LINK_TAGS).filter(tag => (LINK_TAGS[tag].terms.history || []).some(term => answer.includes(term)));
+  // 歴史は答えの言葉が完全に一致したときだけタグを付ける（「比叡山焼き討ち」を「比叡山」に含めない）。
+  const tagsOf = answer => Object.keys(LINK_TAGS).filter(tag => (LINK_TAGS[tag].terms.history || []).includes(answer));
   LinkChain.addSubject({
     id:"history", name:"歴史", color:"#b7791f",
     async load() { return DATA.length >= 10; },
