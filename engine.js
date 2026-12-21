@@ -138,16 +138,19 @@ const LinkChain = (() => {
       state.recentBySubject[q.subject] = [...(state.recentBySubject[q.subject] || []), q.id].slice(-10);
     }
     state.themeCounts = state.themeCounts || {};
-    state.themeRecent = [...(state.themeRecent || []), [...new Set(q.tags || [])]].slice(-300);
+    const currentTags = [...new Set(q.tags || [])];
+    const themeRecent = state.themeRecent || [];
     // 直近300問から外れたテーマの数を減らし、出題割合を長期に固定しない。
-    if (state.themeRecent.length === 300 && (state.themeCounts && Object.keys(state.themeCounts).length)) {
-      const before = state.themeRecent[0];
-      // 300問を超えたときだけ、古い1問分を差し引く。
-      if ((state.attempts % 300) === 0) for (const tag of before) {
+    if (themeRecent.length >= 300) {
+      const removed = themeRecent.shift();
+      for (const tag of removed) {
         state.themeCounts[tag] = Math.max(0, (state.themeCounts[tag] || 0) - 1);
+        if (!state.themeCounts[tag]) delete state.themeCounts[tag];
       }
     }
-    for (const tag of q.tags || []) state.themeCounts[tag] = (state.themeCounts[tag] || 0) + 1;
+    themeRecent.push(currentTags);
+    state.themeRecent = themeRecent;
+    for (const tag of currentTags) state.themeCounts[tag] = (state.themeCounts[tag] || 0) + 1;
     if ((mode === "link" || mode === "related") && via) {
       if (state.streakTag === via) state.tagStreak = (state.tagStreak || 0) + 1;
       else { state.streakTag = via; state.tagStreak = 2; }
