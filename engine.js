@@ -84,8 +84,11 @@ const LinkChain = (() => {
     }
     // つながりがないとき、または同じテーマが続きすぎたときは新しい問題へ。
     const cand = pool.filter(fresh);
+    // テーマの連続を切るときは、直前のテーマを持たない問題を優先する。
+    const outsideTheme = breakThemeChain ? cand.filter(q => !(q.tags || []).includes(state.streakTag)) : [];
     const tagged = cand.filter(q => q.tags && q.tags.length);
-    const from = tagged.length && rnd() < 0.7 ? tagged : cand.length ? cand : pool;
+    const from = outsideTheme.length ? outsideTheme
+      : tagged.length && rnd() < 0.7 ? tagged : cand.length ? cand : pool;
     return { q: pick(from), mode: "new" };
   }
 
