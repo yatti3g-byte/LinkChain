@@ -249,7 +249,8 @@ for (const grade of ["5", "4", "3"]) {
     const activePool = sourcePool;
     const state = LC.fresh(); let last = null, link = 0;
     const subjectCounts = new Map(), themeCounts = new Map(), historyCounts = new Map();
-    let activeTag = null, streak = 0, maxStreak = 0;
+    const tagStreaks = new Map();
+    let previousTags = new Set(), maxStreak = 0;
     let value = seed;
     const rnd = () => (value = (value * 16807) % 2147483647) / 2147483647;
     for (let i = 0; i < 300; i++) {
@@ -262,11 +263,13 @@ for (const grade of ["5", "4", "3"]) {
         if (q.subject === last.subject) err("つながりの問題が、同じ教科から選ばれました");
         if (!last.tags.includes(via) || !q.tags.includes(via)) err(`つながり「${via}」が、前の問題（${last.id}）と次の問題（${q.id}）の両方に入っていません`);
       }
-      if ((mode === "link" || mode === "related") && via) {
-        if (activeTag === via) streak++;
-        else { activeTag = via; streak = 2; }
-      } else { activeTag = null; streak = 0; }
-      maxStreak = Math.max(maxStreak, streak);
+      const currentTags = new Set(q.tags || []);
+      for (const tag of new Set([...tagStreaks.keys(), ...currentTags])) {
+        if (currentTags.has(tag)) tagStreaks.set(tag, previousTags.has(tag) ? (tagStreaks.get(tag) || 0) + 1 : 1);
+        else tagStreaks.set(tag, 0);
+      }
+      maxStreak = Math.max(maxStreak, ...tagStreaks.values(), 0);
+      previousTags = currentTags;
       LC.record(state, q, i % 5 !== 4, mode === "link", false, mode, via);
       if (legacyRecency) {
         const oldHistoryRecent = (state.recentBySubject.history || []).slice(-4);
