@@ -28,7 +28,7 @@ const LinkChain = (() => {
       if (!s.recentBySubject || typeof s.recentBySubject !== "object" || Array.isArray(s.recentBySubject)) s.recentBySubject = {};
       for (const [id, ids] of Object.entries(s.recentBySubject)) if (!Array.isArray(ids)) s.recentBySubject[id] = [];
       // 旧形式の歴史専用記録を、教科共通の記録へ移す。
-      if (Array.isArray(s.historyRecentIds)) s.recentBySubject.history = [...new Set([...(s.recentBySubject.history || []), ...s.historyRecentIds])].slice(-4);
+      if (Array.isArray(s.historyRecentIds)) s.recentBySubject.history = [...new Set([...(s.recentBySubject.history || []), ...s.historyRecentIds])].slice(-10);
       delete s.historyRecentIds;
       if (typeof s.streakTag !== "string") s.streakTag = null;
       if (!Number.isInteger(s.tagStreak) || s.tagStreak < 0) s.tagStreak = 0;
@@ -111,7 +111,7 @@ const LinkChain = (() => {
     state.recentIds = [...(state.recentIds || []), q.id].slice(-8);
     if (q.subject) {
       state.recentBySubject = state.recentBySubject || {};
-      state.recentBySubject[q.subject] = [...(state.recentBySubject[q.subject] || []), q.id].slice(-4);
+      state.recentBySubject[q.subject] = [...(state.recentBySubject[q.subject] || []), q.id].slice(-10);
     }
     if ((mode === "link" || mode === "related") && via) {
       if (state.streakTag === via) state.tagStreak = (state.tagStreak || 0) + 1;
