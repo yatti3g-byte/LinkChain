@@ -17,7 +17,7 @@
     questions({ rnd = Math.random } = {}) {
       return items.map(item => {
         const choices = LinkChain.shuffle(item.choices, rnd);
-        return { id:"history:"+item.id, subject:"history", label:item.answer, tags:tagsOf(item.answer), prompt:item.question, choices, answer:choices.indexOf(item.answer), explain:item.point };
+        return { id:"history:"+item.id, subject:"history", label:item.label || item.answer, tags:tagsOf(item.answer), prompt:item.question, choices, answer:choices.indexOf(item.answer), explain:item.point };
       });
     },
     weak() { return new Set(); },
