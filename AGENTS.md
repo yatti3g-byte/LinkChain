@@ -8,6 +8,7 @@ Claude 以外の AI（Codex・ChatGPT など）のためのルールの入口で
 - GeoDrill・StudyDesk の記録（`geoDrillState_v1`・`wordCardsV1`・`thinkTraceSharedGrade` など）は読むだけ。書きかえない。
 - LinkChain の保存キー `linkChainV1` と問題の id の形は変えない。
 - 画面の文言は中学生が読める日本語にする。
+- 教科をまたぐ「つながり」は `links.js` の `terms` に教科 id ごとに定義し、チェックも教科共通で行う。
 - `main` に直接 push しない。
 
 ## チェック
