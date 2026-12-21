@@ -258,6 +258,8 @@ const wordSet = new Set(WORDS.map(w => w.word));
     const tags = Object.keys(TAGS).filter(tag => (TAGS[tag].terms.english || []).includes(correct.word));
     const themed = WORDS.filter(w => w.word !== correct.word && tags.some(tag => (TAGS[tag].terms.english || []).includes(w.word))
       && samePos(w, correct) && !sameMeaning(w, correct));
+    const themedAnyPos = WORDS.filter(w => w.word !== correct.word && tags.some(tag => (TAGS[tag].terms.english || []).includes(w.word))
+      && !sameMeaning(w, correct));
     const wrongChoices = q.choices.filter((_, i) => i !== q.answer);
     const wrongMeanings = q.id.startsWith("en:ja2en:")
       ? wrongChoices.map(choice => {
@@ -278,6 +280,10 @@ const wordSet = new Set(WORDS.map(w => w.word));
     const expectedThemeCount = Math.min(3, themedMeanings.size);
     const actualThemeCount = wrongMeanings.filter(meaning => themedMeanings.has(meaning)).length;
     if (actualThemeCount < expectedThemeCount) err(`英語「${correct.word}」：同じテーマ・同じ品詞の誤答候補が先に使われていません`);
+    const themedAnyMeanings = new Set(themedAnyPos.map(w => shortJa(w.ja)));
+    const expectedAnyThemeCount = Math.min(3, themedAnyMeanings.size);
+    const actualAnyThemeCount = wrongMeanings.filter(meaning => themedAnyMeanings.has(meaning)).length;
+    if (actualAnyThemeCount < expectedAnyThemeCount) err(`英語「${correct.word}」：同じテーマの不足分を同テーマ語で補えていません`);
   }
   for (const word of ["snow", "river", "rain"]) {
     const q = questions.find(item => item.id === `en:ja2en:${word}`);
