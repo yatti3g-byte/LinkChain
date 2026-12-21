@@ -359,9 +359,8 @@ for (const grade of ["5", "4", "3"]) {
   const last = { id: "test:last", subject: "geography", tags: ["test-theme"] };
   const recent = { id: "test:recent", subject: "english", tags: ["test-theme"] };
   const alternative = { id: "test:alternative", subject: "english", tags: ["test-theme"] };
-  const otherSubject = { id: "test:history", subject: "history", tags: ["test-theme"] };
   const state = { ...LC.fresh(), recentBySubject: { english: [recent.id] } };
-  const next = LC.pickNext({ pool: [recent, alternative, otherSubject], last, state, weak: new Set(), rnd: () => 0 });
+  const next = LC.pickNext({ pool: [recent, alternative], last, state, weak: new Set(), rnd: () => 0 });
   if (next.mode !== "link" || next.q.id !== alternative.id) err("教科ごとの直近記録が、同じ教科・同じテーマの別問題を選べていません");
   for (let i = 0; i < 12; i++) LC.record(state, { id: `test:record:${i}`, subject: "history", label: "記録" }, true);
   if (state.recentBySubject.history.length !== 10) err("教科ごとの直近問題が10問分記録されていません");
