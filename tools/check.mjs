@@ -286,7 +286,7 @@ for (const grade of ["5", "4", "3"]) {
   };
   const seeds = Array.from({ length: 20 }, (_, i) => 1009 + i * 7919);
   const before = seeds.map(seed => run(seed, Infinity, Infinity, true, baselinePool));
-  const after = seeds.map(seed => run(seed, 5, 0.5));
+  const after = seeds.map(seed => run(seed, 10, 0.5));
   const summary = results => {
     const ids = ["geography", "english", "history"];
     const subjects = Object.fromEntries(ids.map(id => {
@@ -315,7 +315,7 @@ for (const grade of ["5", "4", "3"]) {
     console.log(`  ${id} 出題数（変更前 平均${a.average}・${a.min}〜${a.max}／変更後 平均${b.average}・${b.min}〜${b.max}）`);
   }
   console.log(`  教科横断の平均：変更前 ${oldStats.averageLinks}問／変更後 ${newStats.averageLinks}問`);
-  if (newStats.maxThemeStreak > 5) err(`同じテーマのつながりが5問を超えて続いています（最大 ${newStats.maxThemeStreak}問）`);
+  if (newStats.maxThemeStreak > 10) err(`同じテーマのつながりが10問を超えて続いています（最大 ${newStats.maxThemeStreak}問）`);
   if (newStats.maxJapanCount > 150) err(`日本テーマが300問の半分を超えています（最大 ${newStats.maxJapanCount}問）`);
   console.log(`  最多テーマ：${newStats.maxThemeId}（最大 ${newStats.maxThemeCount}問）`);
   if (newStats.maxThemeCount > 150) err(`1つのテーマ「${newStats.maxThemeId}」が300問の半分を超えています（最大 ${newStats.maxThemeCount}問）`);
@@ -329,9 +329,9 @@ for (const grade of ["5", "4", "3"]) {
     { id: "test:other", subject: "english", tags: ["other-theme"] },
     { id: "test:history", subject: "history", tags: ["other-theme"] },
   ];
-  const state = { ...LC.fresh(), streakTag: "test-theme", tagStreak: 5 };
+  const state = { ...LC.fresh(), streakTag: "test-theme", tagStreak: 10 };
   const next = LC.pickNext({ pool: candidates, last, state, weak: new Set(), rnd: () => 0 });
-  if (next.mode !== "new" || next.q.id !== "test:other") err("同じテーマが5問続いたあと、同じ教科内で別テーマの新しい問題に切り替わりません");
+  if (next.mode !== "new" || next.q.id !== "test:other") err("同じテーマが10問続いたあと、同じ教科内で別テーマの新しい問題に切り替わりません");
 }
 // テーマの連続数は、出題モードや教科ではなく問題のタグで数える。
 {
