@@ -250,6 +250,7 @@ const wordSet = new Set(WORDS.map(w => w.word));
   const display = w => w.proper ? w.word[0].toUpperCase() + w.word.slice(1) : w.word;
   const byDisplay = new Map(WORDS.map(w => [display(w), w]));
   const posParts = value => value.split("・");
+  const shortJa = ja => ja.replace(/：.*/, "").trim();
   const samePos = (a, b) => posParts(a.pos).some(pos => posParts(b.pos).includes(pos));
   const sameMeaning = (a, b) => shortJa(a.ja) === shortJa(b.ja);
   for (const q of questions) {
