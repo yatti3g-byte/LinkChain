@@ -11,20 +11,7 @@
     async load() {
       if (typeof historyQuestions === "undefined" && !(await LinkChain.loadScript(SRC))) return false;
       if (typeof historyQuestions === "undefined" || !Array.isArray(historyQuestions)) return false;
-      const validItems = historyQuestions.filter(item => item
-        && item.type === "choice"
-        && typeof item.id === "string" && item.id.trim()
-        && typeof item.question === "string" && item.question.trim()
-        && typeof item.point === "string" && item.point.trim()
-        && Array.isArray(item.choices) && item.choices.length === 4
-        && item.choices.every(choice => typeof choice === "string")
-        && typeof item.answer === "string" && item.choices.includes(item.answer));
-      const seenIds = new Set();
-      items = validItems.filter(item => {
-        if (seenIds.has(item.id)) return false;
-        seenIds.add(item.id);
-        return true;
-      });
+      items = LinkChain.validUniqueChoiceItems(historyQuestions);
       return items.length >= 10;
     },
     questions({ rnd = Math.random } = {}) {
