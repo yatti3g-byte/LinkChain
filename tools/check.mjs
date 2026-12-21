@@ -236,14 +236,24 @@ for (const grade of ["5", "4", "3"]) {
   console.log("テーマ別の全問題数：" + [...coverage.entries()].map(([tag, counts]) =>
     `${tag} ${[...counts.entries()].map(([subject, n]) => `${subject} ${n}`).join("/")}`
   ).join("・"));
-  const run = (seed, maxTagStreak, maxThemeShare) => {
+  // 変更前は、前の PR にあった日本・山・人々の歴史タグと歴史専用の直近4問記録を再現する。
+  const baselinePool = pool.map(q => {
+    if (q.subject !== "history") return q;
+    const tags = [...(q.tags || [])];
+    if (["大日本帝国憲法", "日本国憲法", "廃藩置県", "学制", "五箇条の御誓文", "版籍奉還", "大化の改新"].includes(q.label)) tags.push("japan");
+    if (["比叡山焼き討ち", "安土城"].includes(q.label)) tags.push("mountain");
+    if (q.label === "屯田兵") tags.push("people");
+    return { ...q, tags: [...new Set(tags)] };
+  });
+  const run = (seed, maxTagStreak, maxThemeShare, legacyRecency = false, sourcePool = pool) => {
+    const activePool = sourcePool;
     const state = LC.fresh(); let last = null, link = 0;
     const subjectCounts = new Map(), themeCounts = new Map(), historyCounts = new Map();
     let activeTag = null, streak = 0, maxStreak = 0;
     let value = seed;
     const rnd = () => (value = (value * 16807) % 2147483647) / 2147483647;
     for (let i = 0; i < 300; i++) {
-      const { q, mode, via } = LC.pickNext({ pool, last, state, weak: new Set(), rnd, maxTagStreak, maxThemeShare });
+      const { q, mode, via } = LC.pickNext({ pool: activePool, last, state, weak: new Set(), rnd, maxTagStreak, maxThemeShare });
       subjectCounts.set(q.subject, (subjectCounts.get(q.subject) || 0) + 1);
       for (const tag of q.tags || []) themeCounts.set(tag, (themeCounts.get(tag) || 0) + 1);
       if (q.subject === "history") historyCounts.set(q.id, (historyCounts.get(q.id) || 0) + 1);
@@ -258,6 +268,10 @@ for (const grade of ["5", "4", "3"]) {
       } else { activeTag = null; streak = 0; }
       maxStreak = Math.max(maxStreak, streak);
       LC.record(state, q, i % 5 !== 4, mode === "link", false, mode, via);
+      if (legacyRecency) {
+        const oldHistoryRecent = (state.recentBySubject.history || []).slice(-4);
+        state.recentBySubject = oldHistoryRecent.length ? { history: oldHistoryRecent } : {};
+      }
       last = q;
     }
     return {
@@ -267,7 +281,7 @@ for (const grade of ["5", "4", "3"]) {
     };
   };
   const seeds = Array.from({ length: 20 }, (_, i) => 1009 + i * 7919);
-  const before = seeds.map(seed => run(seed, Infinity, Infinity));
+  const before = seeds.map(seed => run(seed, Infinity, Infinity, true, baselinePool));
   const after = seeds.map(seed => run(seed, 5, 0.5));
   const summary = results => {
     const ids = ["geography", "english", "history"];
