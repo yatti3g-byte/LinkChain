@@ -16,7 +16,7 @@ const LinkChain = (() => {
   const addSubject = s => { subjects.push(s); };
 
   // ---- 記録（読めない・こわれているときは、はじめからにする） ----
-  const fresh = () => ({ v: 1, combo: 0, best: 0, links: 0, attempts: 0, recent: [], recentIds: [], recentBySubject: {}, themeCounts: {}, streakTag: null, tagStreak: 0, due: {}, miss: {}, subjects: null, grade: null });
+  const fresh = () => ({ v: 1, combo: 0, best: 0, links: 0, attempts: 0, recent: [], recentIds: [], recentBySubject: {}, themeRecent: [], themeCounts: {}, streakTag: null, tagStreak: 0, due: {}, miss: {}, subjects: null, grade: null });
   function load() {
     try {
       const v = JSON.parse(localStorage.getItem(KEY));
@@ -27,11 +27,12 @@ const LinkChain = (() => {
       if (!Array.isArray(s.recentIds)) s.recentIds = [];
       if (!s.recentBySubject || typeof s.recentBySubject !== "object" || Array.isArray(s.recentBySubject)) s.recentBySubject = {};
       for (const [id, ids] of Object.entries(s.recentBySubject)) if (!Array.isArray(ids)) s.recentBySubject[id] = [];
-      if (!s.themeCounts || typeof s.themeCounts !== "object" || Array.isArray(s.themeCounts)) s.themeCounts = {};
-      for (const [tag, count] of Object.entries(s.themeCounts)) {
-        if (!Number.isFinite(+count) || +count < 0) s.themeCounts[tag] = 0;
-        else s.themeCounts[tag] = Math.floor(+count);
-      }
+      if (!Array.isArray(s.themeRecent)) s.themeRecent = [];
+      s.themeRecent = s.themeRecent.filter(tags => Array.isArray(tags)).slice(-300)
+        .map(tags => [...new Set(tags.filter(tag => typeof tag === "string"))]);
+      // テーマの出題数は直近300問だけを数え、古い保存データでは空から作り直す。
+      s.themeCounts = {};
+      for (const tags of s.themeRecent) for (const tag of tags) s.themeCounts[tag] = (s.themeCounts[tag] || 0) + 1;
       // 旧形式の歴史専用記録を、教科共通の記録へ移す。
       if (Array.isArray(s.historyRecentIds)) s.recentBySubject.history = [...new Set([...(s.recentBySubject.history || []), ...s.historyRecentIds])].slice(-10);
       delete s.historyRecentIds;
@@ -72,8 +73,9 @@ const LinkChain = (() => {
     // テーマ名・教科名には依存せず、つながりの id と連続数だけで判断する。
     const breakThemeChain = state.tagStreak >= maxTagStreak && !!state.streakTag;
     // あるテーマが全体の半分に達しそうなら、そのテーマを含まない候補を優先する。
-    const overusedTheme = q => state.attempts > 0 && (q.tags || []).some(tag =>
-      (state.themeCounts && state.themeCounts[tag] || 0) >= Math.floor((state.attempts + 1) * maxThemeShare));
+    const themeWindow = (state.themeRecent || []).length;
+    const overusedTheme = q => themeWindow > 0 && (q.tags || []).some(tag =>
+      (state.themeCounts && state.themeCounts[tag] || 0) >= Math.floor((themeWindow + 1) * maxThemeShare));
     const underThemeLimit = arr => {
       const balanced = arr.filter(q => !overusedTheme(q));
       return balanced.length ? balanced : arr;
@@ -136,6 +138,15 @@ const LinkChain = (() => {
       state.recentBySubject[q.subject] = [...(state.recentBySubject[q.subject] || []), q.id].slice(-10);
     }
     state.themeCounts = state.themeCounts || {};
+    state.themeRecent = [...(state.themeRecent || []), [...new Set(q.tags || [])]].slice(-300);
+    // 直近300問から外れたテーマの数を減らし、出題割合を長期に固定しない。
+    if (state.themeRecent.length === 300 && (state.themeCounts && Object.keys(state.themeCounts).length)) {
+      const before = state.themeRecent[0];
+      // 300問を超えたときだけ、古い1問分を差し引く。
+      if ((state.attempts % 300) === 0) for (const tag of before) {
+        state.themeCounts[tag] = Math.max(0, (state.themeCounts[tag] || 0) - 1);
+      }
+    }
     for (const tag of q.tags || []) state.themeCounts[tag] = (state.themeCounts[tag] || 0) + 1;
     if ((mode === "link" || mode === "related") && via) {
       if (state.streakTag === via) state.tagStreak = (state.tagStreak || 0) + 1;
