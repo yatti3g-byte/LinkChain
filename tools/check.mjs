@@ -44,6 +44,7 @@ else {
   if (!historyByAnswer("比叡山")?.tags.includes("mountain")) err("「比叡山」の問題に山テーマが付いていません");
   if (historyByAnswer("安土城")?.tags.includes("mountain")) err("「安土城」に山テーマが付いています");
   if (historyByAnswer("屯田兵")?.tags.includes("people")) err("「屯田兵」に人々・言葉テーマが付いています");
+  if (!historyByAnswer("屯田兵")?.tags.includes("farm")) err("「屯田兵」に農業・食べ物テーマが付いていません");
   if (!historyByAnswer("厳島の戦い")?.tags.includes("island")) err("「厳島の戦い」に島テーマが付いていません");
   if (!historyByAnswer("佐渡島")?.explain.includes("佐渡は")) err("佐渡島の解説で、直轄地となった対象が正しく書かれていません");
   if (!historyByAnswer("安土城")?.choices.includes("大坂城") || historyByAnswer("安土城")?.choices.includes("大阪城")) err("安土城の誤答選択肢が当時の表記「大坂城」になっていません");
