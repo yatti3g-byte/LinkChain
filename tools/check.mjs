@@ -162,6 +162,24 @@ else {
   if (!historyByAnswer("佐渡島")?.explain.includes("佐渡は")) err("佐渡島の解説で、直轄地となった対象が正しく書かれていません");
   if (!historyByAnswer("安土城")?.choices.includes("大坂城") || historyByAnswer("安土城")?.choices.includes("大阪城")) err("安土城の誤答選択肢が当時の表記「大坂城」になっていません");
 }
+// label を付けても、答え「遣唐使」による既存の海テーマは変わらない。
+{
+  const source = Array.isArray(historyData) && historyData.find(item => item.id === "h001");
+  if (source) {
+    const previous = source.label;
+    source.label = "唐への使節";
+    await historySubject.load();
+    const q = historySubject.questions({ rnd: () => 0 }).find(item => item.id === "history:h001");
+    const expected = Object.keys(TAGS).filter(tag => (TAGS[tag].terms.history || []).includes(source.answer)).sort();
+    if (!q || q.label !== source.label || [...q.tags].sort().join("|") !== expected.join("|") || !expected.length) {
+      err("歴史の label が answer による完全一致タグ判定を変えています");
+    }
+    if (previous === undefined) delete source.label; else source.label = previous;
+    await historySubject.load();
+  } else {
+    err("label とタグの検査対象 h001 がありません");
+  }
+}
 // s012 は雲と霧を区別する「上空」の語を含み、正解・解説とも矛盾しない。
 {
   const s012 = Array.isArray(scienceData) && scienceData.find(item => item.id === "s012");
