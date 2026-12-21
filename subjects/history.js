@@ -1,8 +1,8 @@
 // 歴史：独立した問題データを読み込み、LinkChain の問題形式に変換する
-// 読むもの：/LinkChain/data/history.js の historyQuestions
+// 読むもの：data/history.js の historyQuestions
 (() => {
   "use strict";
-  const SRC = "/LinkChain/data/history.js";
+  const SRC = "data/history.js";
   let items = [];
   // 答えの言葉が完全に一致したときだけタグを付ける（「比叡山焼き討ち」を「比叡山」に含めない）。
   const tagsOf = answer => Object.keys(LINK_TAGS).filter(tag => (LINK_TAGS[tag].terms.history || []).includes(answer));
@@ -11,7 +11,14 @@
     async load() {
       if (typeof historyQuestions === "undefined" && !(await LinkChain.loadScript(SRC))) return false;
       if (typeof historyQuestions === "undefined" || !Array.isArray(historyQuestions)) return false;
-      items = historyQuestions;
+      items = historyQuestions.filter(item => item
+        && item.type === "choice"
+        && typeof item.id === "string" && item.id.trim()
+        && typeof item.question === "string" && item.question.trim()
+        && typeof item.point === "string" && item.point.trim()
+        && Array.isArray(item.choices) && item.choices.length === 4
+        && item.choices.every(choice => typeof choice === "string")
+        && typeof item.answer === "string" && item.choices.includes(item.answer));
       return items.length >= 10;
     },
     questions({ rnd = Math.random } = {}) {
