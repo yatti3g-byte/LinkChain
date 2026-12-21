@@ -194,22 +194,31 @@ for (const grade of ["5", "4", "3"]) {
 // 次の問題の選び方：つながりのある問題が、別の教科から選ばれるか
 {
   const pool = loaded.flatMap(s => s.questions({ grade: "3" }));
-  const state = LC.fresh(); let last = null, link = 0;
-  const historyCounts = new Map();
-  let seed = 1; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  for (let i = 0; i < 300; i++) {
-    const { q, mode, via } = LC.pickNext({ pool, last, state, weak: new Set(), rnd });
-    if (q.subject === "history") historyCounts.set(q.id, (historyCounts.get(q.id) || 0) + 1);
-    if (mode === "link") {
-      link++;
-      if (q.subject === last.subject) err("つながりの問題が、同じ教科から選ばれました");
-      if (!last.tags.includes(via) || !q.tags.includes(via)) err(`つながり「${via}」が、前の問題（${last.id}）と次の問題（${q.id}）の両方に入っていません`);
+  const simulate = recentLimit => {
+    const state = LC.fresh(); let last = null, link = 0;
+    const subjectCounts = new Map(), historyCounts = new Map();
+    let seed = 1; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    for (let i = 0; i < 300; i++) {
+      const { q, mode, via } = LC.pickNext({ pool, last, state, weak: new Set(), rnd });
+      subjectCounts.set(q.subject, (subjectCounts.get(q.subject) || 0) + 1);
+      if (q.subject === "history") historyCounts.set(q.id, (historyCounts.get(q.id) || 0) + 1);
+      if (mode === "link") {
+        link++;
+        if (q.subject === last.subject) err("つながりの問題が、同じ教科から選ばれました");
+        if (!last.tags.includes(via) || !q.tags.includes(via)) err(`つながり「${via}」が、前の問題（${last.id}）と次の問題（${q.id}）の両方に入っていません`);
+      }
+      LC.record(state, q, i % 5 !== 4);
+      state.recentIds = state.recentIds.slice(-recentLimit);
+      last = q;
     }
-    LC.record(state, q, i % 5 !== 4); last = q;
-  }
-  const historyTotal = [...historyCounts.values()].reduce((sum, n) => sum + n, 0);
-  const historyMax = Math.max(0, ...historyCounts.values());
-  console.log(`300問中、教科をまたいだつながり ${link}問・歴史 ${historyTotal}問・歴史1問あたり最大 ${historyMax}回`);
+    return { link, subjectCounts, historyTotal: [...historyCounts.values()].reduce((sum, n) => sum + n, 0), historyMax: Math.max(0, ...historyCounts.values()) };
+  };
+  const current = simulate(8), longer = simulate(12);
+  const counts = result => ["geography", "english", "history"].map(id => `${id} ${result.subjectCounts.get(id) || 0}`).join("・");
+  console.log(`300問シミュレーション（recentIds 8件→12件）：`);
+  console.log(`  8件：${counts(current)}・横断 ${current.link}問・歴史1問あたり最大 ${current.historyMax}回`);
+  console.log(`  12件：${counts(longer)}・横断 ${longer.link}問・歴史 ${longer.historyTotal}問・歴史1問あたり最大 ${longer.historyMax}回`);
+  if (longer.historyMax >= current.historyMax) err("recentIds を12件にしても、歴史問題の最大くり返し回数が減っていません");
   if (link < 60) err(`教科をまたいだつながりが少なすぎます（300問中 ${link}問）`);
 }
 
