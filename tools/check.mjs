@@ -39,6 +39,12 @@ else {
   const historyQuestions = historySubject.questions({ grade: "3" });
   if (historyQuestions.length < 30) err(`歴史の問題が少なすぎます（${historyQuestions.length}問）`);
   for (const q of historyQuestions) if (!/^history:[a-z0-9-]+$/.test(q.id)) err(`歴史の問題 id が正しくありません（${q.id}）`);
+  const historyByAnswer = answer => historyQuestions.find(q => q.label === answer);
+  if (historyByAnswer("比叡山焼き討ち")?.tags.includes("mountain")) err("「比叡山焼き討ち」が部分一致で山テーマに入っています");
+  if (!historyByAnswer("比叡山")?.tags.includes("mountain")) err("「比叡山」の問題に山テーマが付いていません");
+  if (historyByAnswer("安土城")?.tags.includes("mountain")) err("「安土城」に山テーマが付いています");
+  if (historyByAnswer("屯田兵")?.tags.includes("people")) err("「屯田兵」に人々・言葉テーマが付いています");
+  if (!historyByAnswer("厳島の戦い")?.tags.includes("island")) err("「厳島の戦い」に島テーマが付いていません");
 }
 const WORDS = vm.runInContext("typeof WORDS !== 'undefined' ? WORDS : []", ctx);
 const wordSet = new Set(WORDS.map(w => w.word));
