@@ -257,10 +257,13 @@ for (const grade of ["5", "4", "3"]) {
       const values = results.map(r => r.subjectCounts.get(id) || 0);
       return [id, { average: Math.round(values.reduce((a, b) => a + b, 0) / values.length), min: Math.min(...values), max: Math.max(...values) }];
     }));
+    const themeRows = results.flatMap(r => [...r.themeCounts.entries()]);
+    const topTheme = themeRows.sort((a, b) => b[1] - a[1])[0] || ["なし", 0];
     return {
       maxThemeStreak: Math.max(...results.map(r => r.maxStreak)),
       maxJapanCount: Math.max(...results.map(r => r.japanCount)),
-      maxThemeCount: Math.max(...results.map(r => r.maxThemeCount)),
+      maxThemeCount: topTheme[1],
+      maxThemeId: topTheme[0],
       maxHistoryRepeat: Math.max(...results.map(r => r.historyMax)),
       subjects,
       averageLinks: Math.round(results.reduce((sum, r) => sum + r.link, 0) / results.length),
@@ -277,7 +280,8 @@ for (const grade of ["5", "4", "3"]) {
   console.log(`  教科横断の平均：変更前 ${oldStats.averageLinks}問／変更後 ${newStats.averageLinks}問`);
   if (newStats.maxThemeStreak > 5) err(`同じテーマのつながりが5問を超えて続いています（最大 ${newStats.maxThemeStreak}問）`);
   if (newStats.maxJapanCount > 150) err(`日本テーマが300問の半分を超えています（最大 ${newStats.maxJapanCount}問）`);
-  if (newStats.maxThemeCount > 150) err(`1つのテーマが300問の半分を超えています（最大 ${newStats.maxThemeCount}問）`);
+  console.log(`  最多テーマ：${newStats.maxThemeId}（最大 ${newStats.maxThemeCount}問）`);
+  if (newStats.maxThemeCount > 150) err(`1つのテーマ「${newStats.maxThemeId}」が300問の半分を超えています（最大 ${newStats.maxThemeCount}問）`);
   if (newStats.maxThemeStreak >= oldStats.maxThemeStreak) err("テーマ連続制御によって、最長連続数が減っていません");
 }
 // テーマ連続数が上限に達したら、教科・テーマ名に関係なく mode:new に切り替える。
