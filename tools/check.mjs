@@ -270,7 +270,11 @@ const wordSet = new Set(WORDS.map(w => w.word));
   const posParts = value => value.split("・");
   const shortJa = ja => ja.replace(/：.*/, "").trim();
   const samePos = (a, b) => posParts(a.pos).some(pos => posParts(b.pos).includes(pos));
-  const sameMeaning = (a, b) => englishMeaningsOverlap(a.ja, b.ja);
+  const sameMeaning = (a, b) => {
+    const parts = value => shortJa(value).split(/[、,，・;；/／]/).map(part => part.trim()).filter(Boolean);
+    const left = new Set(parts(a.ja));
+    return parts(b.ja).some(part => left.has(part));
+  };
   for (const q of questions) {
     const correct = WORDS.find(w => w.word === q.word);
     if (!correct) continue;
