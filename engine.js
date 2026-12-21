@@ -105,8 +105,10 @@ const LinkChain = (() => {
     // つながりがないとき、または同じテーマが続きすぎたときは新しい問題へ。
     const allFresh = pool.filter(fresh);
     const cand = underThemeLimit(allFresh);
-    // テーマの連続を切るときは、直前のテーマを持たない問題を優先する。
-    const outsideTheme = breakThemeChain ? cand.filter(q => !(q.tags || []).includes(state.streakTag)) : [];
+    // テーマの連続を切るときは、直前の問題が持つテーマと重ならない問題を優先する。
+    const outsideTheme = breakThemeChain
+      ? cand.filter(q => !(q.tags || []).some(tag => (last.tags || []).includes(tag)))
+      : [];
     const tagged = cand.filter(q => q.tags && q.tags.length);
     const untagged = allFresh.filter(q => !(q.tags || []).length);
     const from = outsideTheme.length ? outsideTheme
