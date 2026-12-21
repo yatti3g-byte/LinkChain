@@ -126,7 +126,8 @@ else {
   for (const file of ["engine.js", "links.js", "subjects/science.js"]) {
     vm.runInContext(fs.readFileSync(path.join(root, file), "utf8"), missingCtx, { filename: file });
   }
-  const missingSubject = missingCtx.LinkChain.subjects[0];
+  const missingLinkChain = vm.runInContext("LinkChain", missingCtx);
+  const missingSubject = missingLinkChain.subjects[0];
   if (await missingSubject.load()) err("理科データが読み込めないときに、理科が休みになりません");
   else console.log("理科データが読めない場合：教科は休止");
 }
