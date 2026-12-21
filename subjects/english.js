@@ -25,15 +25,27 @@
       for (const w of pool) {
         const targetTags = tagsOf(w.word);
         const usable = x => x !== w && short(x.ja) !== short(w.ja);
-        const samePos = pool.filter(x => usable(x) && x.pos === w.pos);
-        const sameGradePos = samePos.filter(x => x.grade === w.grade);
-        const sameThemePos = samePos.filter(x => targetTags.some(tag => (LINK_TAGS[tag].terms.english || []).includes(x.word)));
-        const sameGradeTheme = pool.filter(x => usable(x) && x.grade === w.grade
-          && targetTags.some(tag => (LINK_TAGS[tag].terms.english || []).includes(x.word)));
-        const tiers = [sameGradePos, sameThemePos, samePos, sameGradeTheme,
+        const posParts = value => value.split("・");
+        const samePos = x => posParts(x.pos).some(pos => posParts(w.pos).includes(pos));
+        const sameTheme = x => targetTags.some(tag => (LINK_TAGS[tag].terms.english || []).includes(x.word));
+        const sameThemePos = pool.filter(x => usable(x) && samePos(x) && sameTheme(x));
+        const sameGradePos = pool.filter(x => usable(x) && x.grade === w.grade && samePos(x));
+        const allSamePos = pool.filter(x => usable(x) && samePos(x));
+        const sameGradeTheme = pool.filter(x => usable(x) && x.grade === w.grade && sameTheme(x));
+        const tiers = [sameThemePos, sameGradePos, allSamePos, sameGradeTheme,
           pool.filter(x => usable(x) && x.grade === w.grade), pool.filter(usable)];
-        const others = tiers.find(items => items.length >= 3) || [];
-        const wrong = LinkChain.shuffle(others, rnd).slice(0, 3);
+        const wrong = [], usedWords = new Set([w.word]), usedMeanings = new Set([short(w.ja)]);
+        for (const tier of tiers) {
+          for (const candidate of LinkChain.shuffle(tier, rnd)) {
+            const meaning = short(candidate.ja);
+            if (usedWords.has(candidate.word) || usedMeanings.has(meaning)) continue;
+            wrong.push(candidate);
+            usedWords.add(candidate.word);
+            usedMeanings.add(meaning);
+            if (wrong.length === 3) break;
+          }
+          if (wrong.length === 3) break;
+        }
         if (wrong.length < 3) continue;
         const tags = targetTags;
         out.push({
