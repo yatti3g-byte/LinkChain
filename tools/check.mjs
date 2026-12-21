@@ -37,7 +37,7 @@ const historySubject = LC.subjects.find(s => s.id === "history");
 if (!historySubject) err("歴史の教科が登録されていません");
 else {
   const historyQuestions = historySubject.questions({ grade: "3" });
-  if (historyQuestions.length < 12) err(`歴史の問題が少なすぎます（${historyQuestions.length}問）`);
+  if (historyQuestions.length < 30) err(`歴史の問題が少なすぎます（${historyQuestions.length}問）`);
   for (const q of historyQuestions) if (!/^history:[a-z0-9-]+$/.test(q.id)) err(`歴史の問題 id が正しくありません（${q.id}）`);
 }
 const WORDS = vm.runInContext("typeof WORDS !== 'undefined' ? WORDS : []", ctx);
@@ -177,14 +177,15 @@ for (const grade of ["5", "4", "3"]) {
 }
 
 // 歴史の問題が、同じテーマを持つ別教科の問題からつながって出るか。
+// 対象の2問だけを候補にするため、教科の登録順や乱数の値に依存しない。
 {
   const pool = loaded.flatMap(s => s.questions({ grade: "3" }));
   const history = pool.find(q => q.subject === "history" && q.tags.length);
   const previous = history && pool.find(q => q.subject !== "history" && q.tags.some(t => history.tags.includes(t)));
   if (!history || !previous) err("歴史と別教科をつなぐ問題がありません");
   else {
-    const next = LC.pickNext({ pool, last: previous, state: LC.fresh(), weak: new Set(), rnd: () => 0.999999 });
-    if (next.mode !== "link" || next.q.subject !== "history" || !next.q.tags.some(t => previous.tags.includes(t))) err("別教科から歴史へのつながり出題ができません");
+    const next = LC.pickNext({ pool: [previous, history], last: previous, state: LC.fresh(), weak: new Set(), rnd: () => 0 });
+    if (next.mode !== "link" || next.q.id !== history.id || !next.q.tags.some(t => previous.tags.includes(t))) err("別教科から歴史へのつながり出題ができません");
   }
 }
 
@@ -192,9 +193,11 @@ for (const grade of ["5", "4", "3"]) {
 {
   const pool = loaded.flatMap(s => s.questions({ grade: "3" }));
   const state = LC.fresh(); let last = null, link = 0;
+  const historyCounts = new Map();
   let seed = 1; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   for (let i = 0; i < 300; i++) {
     const { q, mode, via } = LC.pickNext({ pool, last, state, weak: new Set(), rnd });
+    if (q.subject === "history") historyCounts.set(q.id, (historyCounts.get(q.id) || 0) + 1);
     if (mode === "link") {
       link++;
       if (q.subject === last.subject) err("つながりの問題が、同じ教科から選ばれました");
@@ -202,7 +205,9 @@ for (const grade of ["5", "4", "3"]) {
     }
     LC.record(state, q, i % 5 !== 4); last = q;
   }
-  console.log(`300問中、教科をまたいだつながり ${link}問`);
+  const historyTotal = [...historyCounts.values()].reduce((sum, n) => sum + n, 0);
+  const historyMax = Math.max(0, ...historyCounts.values());
+  console.log(`300問中、教科をまたいだつながり ${link}問・歴史 ${historyTotal}問・歴史1問あたり最大 ${historyMax}回`);
   if (link < 60) err(`教科をまたいだつながりが少なすぎます（300問中 ${link}問）`);
 }
 
