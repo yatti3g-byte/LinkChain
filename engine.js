@@ -16,7 +16,7 @@ const LinkChain = (() => {
   const addSubject = s => { subjects.push(s); };
 
   // ---- 記録（読めない・こわれているときは、はじめからにする） ----
-  const fresh = () => ({ v: 1, combo: 0, best: 0, links: 0, attempts: 0, recent: [], recentIds: [], historyRecentIds: [], due: {}, miss: {}, subjects: null, grade: null });
+  const fresh = () => ({ v: 1, combo: 0, best: 0, links: 0, attempts: 0, recent: [], recentIds: [], recentBySubject: {}, streakTag: null, tagStreak: 0, due: {}, miss: {}, subjects: null, grade: null });
   function load() {
     try {
       const v = JSON.parse(localStorage.getItem(KEY));
@@ -25,7 +25,13 @@ const LinkChain = (() => {
       for (const k of ["combo", "best", "links", "attempts"]) s[k] = Number.isFinite(+s[k]) && +s[k] >= 0 ? Math.floor(+s[k]) : 0;
       if (!Array.isArray(s.recent)) s.recent = [];
       if (!Array.isArray(s.recentIds)) s.recentIds = [];
-      if (!Array.isArray(s.historyRecentIds)) s.historyRecentIds = [];
+      if (!s.recentBySubject || typeof s.recentBySubject !== "object" || Array.isArray(s.recentBySubject)) s.recentBySubject = {};
+      for (const [id, ids] of Object.entries(s.recentBySubject)) if (!Array.isArray(ids)) s.recentBySubject[id] = [];
+      // 旧形式の歴史専用記録を、教科共通の記録へ移す。
+      if (Array.isArray(s.historyRecentIds)) s.recentBySubject.history = [...new Set([...(s.recentBySubject.history || []), ...s.historyRecentIds])].slice(-4);
+      delete s.historyRecentIds;
+      if (typeof s.streakTag !== "string") s.streakTag = null;
+      if (!Number.isInteger(s.tagStreak) || s.tagStreak < 0) s.tagStreak = 0;
       for (const k of ["due", "miss"]) if (!s[k] || typeof s[k] !== "object" || Array.isArray(s[k])) s[k] = {};
       // 古い記録に残った「正解した問題の再出題予定」を整理する。
       for (const id of Object.keys(s.due)) if (!Object.prototype.hasOwnProperty.call(s.miss, id) || !(s.miss[id] > 0)) delete s.due[id];
@@ -41,21 +47,16 @@ const LinkChain = (() => {
   // ---- 次の問題の選び方 ----
   // 自分でまちがえた問題は3問解いたあとに復習。ほかのアプリの苦手は4問に1回を目安に出す。
   // それ以外は、前の問題と同じ「つながり」を持つ、別の教科の問題を優先する（なければ同じ教科、なければ新しい問題）。
-  function pickNext({ pool, last, state, weak, rnd }) {
+  function pickNext({ pool, last, state, weak, rnd, maxTagStreak = 5 }) {
     const recentIds = new Set(state.recentIds || []);
-    const historyRecentIds = new Set(state.historyRecentIds || []);
-    const fresh = q => !recentIds.has(q.id) && (!last || q.id !== last.id);
+    const recentBySubject = state.recentBySubject || {};
+    const fresh = q => !recentIds.has(q.id)
+      && !(recentBySubject[q.subject] || []).includes(q.id)
+      && (!last || q.id !== last.id);
     const pick = arr => arr[Math.floor(rnd() * arr.length)];
-    // 同じテーマで歴史問題が選ばれたとき、直近10問にない歴史問題があればそちらを優先する。
-    // 教科の選択確率は変えず、同じ教科・同じテーマの問題だけを入れ替える。
-    const pickVaried = arr => {
-      const r = rnd();
-      const q = arr[Math.floor(r * arr.length)];
-      if (q.subject !== "history" || !historyRecentIds.has(q.id)) return q;
-      const via = last && last.tags ? last.tags.find(t => q.tags && q.tags.includes(t)) : null;
-      const alternatives = arr.filter(x => x.subject === "history" && !historyRecentIds.has(x.id) && (!via || x.tags.includes(via)));
-      return alternatives.length ? alternatives[Math.floor(r * alternatives.length)] : q;
-    };
+    // 同じテーマでつながる問題が続きすぎたら、次は「新しい問題」に切り替える。
+    // テーマ名・教科名には依存せず、つながりの id と連続数だけで判断する。
+    const breakThemeChain = state.tagStreak >= maxTagStreak && !!state.streakTag;
     // 自分でまちがえた問題は、3問解いたあとに優先して出す。
     // recentIds に入っていても復習対象なら出せるようにし、直前の問題だけは避ける。
     const due = pool.filter(q => (state.miss[q.id] || 0) > 0 && (!last || q.id !== last.id) && state.due[q.id] !== undefined && state.due[q.id] <= state.attempts)
@@ -68,24 +69,30 @@ const LinkChain = (() => {
       const others = pool.filter(q => fresh(q) && weak.has(q.id));
       if (others.length) return { q: pick(others), mode: "weak" };
     }
-    if (last && last.tags && last.tags.length) {
+    if (!breakThemeChain && last && last.tags && last.tags.length) {
       const share = q => q.tags && q.tags.some(t => last.tags.includes(t));
       const cross = pool.filter(q => fresh(q) && q.subject !== last.subject && share(q));
-      if (cross.length) { const q = pickVaried(cross); return { q, mode: "link", via: last.tags.find(t => q.tags.includes(t)) }; }
+      if (cross.length) {
+        const q = pick(cross);
+        return { q, mode: "link", via: last.tags.find(t => q.tags.includes(t)) };
+      }
       const same = pool.filter(q => fresh(q) && q.subject === last.subject && share(q));
-      if (same.length) return { q: pickVaried(same), mode: "related" };
+      if (same.length) {
+        const q = pick(same);
+        return { q, mode: "related", via: last.tags.find(t => q.tags.includes(t)) };
+      }
     }
-    // つながりがないときは、つながりを持つ問題を少し優先して新しい問題へ
+    // つながりがないとき、または同じテーマが続きすぎたときは新しい問題へ。
     const cand = pool.filter(fresh);
     const tagged = cand.filter(q => q.tags && q.tags.length);
     const from = tagged.length && rnd() < 0.7 ? tagged : cand.length ? cand : pool;
-    return { q: pickVaried(from), mode: "new" };
+    return { q: pick(from), mode: "new" };
   }
 
   // 答えたあとの記録の更新。まちがえた問題は3問解いたあとに復習する。
   // linked は、直前の問題から別の教科へつなぐ問題として出題したときだけ true。つないだ数は正解したときだけ増やす。
   // hinted は、ヒント（まちがいの答えを2つ消す）を使ったとき true。正解でも連続正解には足さない（0 にも戻さない）。
-  function record(state, q, ok, linked = false, hinted = false) {
+  function record(state, q, ok, linked = false, hinted = false, mode = "new", via = null) {
     state.attempts += 1;
     if (linked && ok) state.links += 1;
     if (ok) {
@@ -99,7 +106,17 @@ const LinkChain = (() => {
     }
     state.recent = [...state.recent, q.label].slice(-12);
     state.recentIds = [...(state.recentIds || []), q.id].slice(-8);
-    if (q.subject === "history") state.historyRecentIds = [...(state.historyRecentIds || []), q.id].slice(-4);
+    if (q.subject) {
+      state.recentBySubject = state.recentBySubject || {};
+      state.recentBySubject[q.subject] = [...(state.recentBySubject[q.subject] || []), q.id].slice(-4);
+    }
+    if ((mode === "link" || mode === "related") && via) {
+      if (state.streakTag === via) state.tagStreak = (state.tagStreak || 0) + 1;
+      else { state.streakTag = via; state.tagStreak = 2; }
+    } else {
+      state.streakTag = null;
+      state.tagStreak = 0;
+    }
     // due は古いものから消して、記録が大きくなりすぎないようにする（最大400問ぶん）
     const ids = Object.keys(state.due);
     if (ids.length > 400) ids.sort((a, b) => state.due[a] - state.due[b]).slice(0, ids.length - 400).forEach(id => delete state.due[id]);
