@@ -1,5 +1,5 @@
 // 地理：GeoDrill（https://yatti3g-byte.github.io/GeoDrill/）の問題データを使う
-// 読むもの（約束。GeoDrill 側で変えるときは、ここも直す）:
+// 読むもの（約束。GeoDrill 側で変えるときは、ここも直す）：
 //   /GeoDrill/data/<単元>.js の問題の配列（[{ id, type: "choice", question, choices: [4つ], answer: 正解の文字, point }]）
 //   localStorage の geoDrillState_v1（GeoDrill の記録。{ wrongIds: [問題 id] }）… 読むだけ
 // 地図を見ないと答えられない問題（「地図で示した」「地図上に」など）と、選択式でない問題は使わない。
@@ -39,7 +39,7 @@
         const choices = [q.answer, ...q.choices.filter(c => c !== q.answer)].slice(0, 4);
         return {
           id: `geo:${q.id}`, subject: "geography", label: q.answer.replace(/（.*?）/g, ""),
-          tags: [...new Set([...tagsOf(q.answer), ...(GEO_TAGS[q.id] || [])])],
+          tags: [...new Set([...tagsOf(q.answer), ...(GEO_TAGS[q.id] || [])])], // 正解語と問題 id ごとのテーマを合わせる
           prompt, choices, answer: 0,
           explain: q.point || `答えは「${q.answer}」です。`,
           unit: q.unitName || "",

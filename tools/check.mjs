@@ -82,10 +82,18 @@ for (const grade of ["5", "4", "3"]) {
   console.log(`${grade}級の設定：${loaded.map(s => `${s.name} ${by(s.id).length}問`).join("・")}`);
   // すべてのテーマが2つ以上の教科にあり、各教科に2問以上あることを確認する。
   if (grade === "3") for (const id of Object.keys(TAGS)) {
-    const participating = loaded.map(s => ({
-      subject: s,
-      count: by(s.id).filter(q => (q.tags || []).includes(id)).length,
-    })).filter(x => x.count > 0);
+    const counts = loaded.map(subject => ({
+      subject,
+      count: by(subject.id).filter(q => (q.tags || []).includes(id)).length,
+    }));
+    // terms に言葉がある教科は、そのテーマの問題も1問以上必要。
+    for (const item of counts) {
+      const terms = TAGS[id].terms[item.subject.id];
+      if (Array.isArray(terms) && terms.length > 0 && item.count === 0) {
+        err(`つながり「${TAGS[id].label}」の${item.subject.name}は、terms に言葉がありますが問題が0問です`);
+      }
+    }
+    const participating = counts.filter(x => x.count > 0);
     if (participating.length < 2) err(`つながり「${TAGS[id].label}」は2つ以上の教科に問題がありません`);
     for (const item of participating) if (item.count < 2) {
       err(`つながり「${TAGS[id].label}」の${item.subject.name}の問題が2問未満です（${item.count}問）`);

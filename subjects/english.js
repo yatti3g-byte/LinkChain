@@ -1,5 +1,5 @@
 // 英語：StudyDesk（https://yatti3g-byte.github.io/ThinkTrace/）の共通の単語リストを使う
-// 読むもの（約束。StudyDesk 側で変えるときは、ここも直す）:
+// 読むもの（約束。StudyDesk 側で変えるときは、ここも直す）：
 //   /ThinkTrace/shared/words.js の WORDS（[{ word, grade: "5"|"4"|"3", pos, ja, proper? }]）
 //   localStorage の wordCardsV1（StudyDesk の単語カード。{ words: { 単語: { review: true/false } } }）… 読むだけ
 // 問題：意味 → 英単語、英単語 → 意味 の2通り（4択）。級は StudyDesk と同じく 5級だけ／4級まで／3級まで。
