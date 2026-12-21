@@ -362,7 +362,7 @@ for (const grade of ["5", "4", "3"]) {
   const afterPool = fullPool;
   const run = (seed, pool) => {
     const state = LC.fresh();
-    let last = null, maxTagStreak = 0;
+    let last = null, activeTag = null, streak = 0, maxTagStreak = 0;
     const subjectCounts = new Map(), themeCounts = new Map(), questionCounts = new Map();
     let value = seed;
     const rnd = () => (value = (value * 16807) % 2147483647) / 2147483647;
@@ -375,8 +375,13 @@ for (const grade of ["5", "4", "3"]) {
         if (q.subject === last.subject) err("つながりの問題が、同じ教科から選ばれました");
         if (!last.tags.includes(via) || !q.tags.includes(via)) err(`つながり「${via}」が、前後の問題の両方にありません`);
       }
+      // 同じテーマの「つながり」または「関連する知識」が続いた長さを数える。
+      if ((mode === "link" || mode === "related") && via) {
+        if (activeTag === via) streak++;
+        else { activeTag = via; streak = 2; }
+      } else { activeTag = null; streak = 0; }
+      maxTagStreak = Math.max(maxTagStreak, streak);
       LC.record(state, q, i % 5 !== 4, mode === "link", false, mode, via);
-      maxTagStreak = Math.max(maxTagStreak, state.tagStreak || 0);
       last = q;
     }
     return {
