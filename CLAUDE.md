@@ -1,6 +1,6 @@
 # LinkChain
 
-中学の世界地理（GeoDrill）・日本史（LinkChain内の問題）・英単語（StudyDesk）を「つながり」でつなげて出題する学習アプリ。くわしくは README.md。
+中学の世界地理（GeoDrill）・日本史と理科（LinkChain内の独立した問題データ）・英単語（StudyDesk）を「つながり」でつなげて出題する学習アプリ。くわしくは README.md。
 
 ## 作り方のルール
 
@@ -8,7 +8,7 @@
 - **利用者は中学生。** 画面の文言は中学生が読みやすい日本語にする。むずかしい言葉・大人向けの言い回しは使わない。
 - **ほかのアプリのデータと記録は読むだけ。** `geoDrillState_v1`・`wordCardsV1`・`thinkTraceSharedGrade` などは `LinkChain.readOther()` で読むだけにし、書きかえない。全アプリが同じアドレスなので、書くと GeoDrill・StudyDesk の記録をこわす。
 - **LinkChain の保存は `linkChainV1` だけ。** キー名は変えない。形を変えるときは、`engine.js` の `load()` で古い形を直す。
-- **問題の id** は `geo:<GeoDrill の id>`・`en:ja2en:<単語>`・`en:en2ja:<単語>`・`history:<data/history.js 内の id>`。復習の記録のキーなので既存の形を変えない。歴史の問題 id は `data/history.js` 内で重ならないようにする。
+- **問題の id** は `geo:<GeoDrill の id>`・`en:ja2en:<単語>`・`en:en2ja:<単語>`・`history:<data/history.js 内の id>`・`science:<data/science.js 内の id>`。復習の記録のキーなので既存の形を変えない。歴史・理科の問題 id は、それぞれのデータファイル内で重ならないようにする。
 - **教科をまたぐ「つながり」** は `links.js` の `LINK_TAGS` に定義し、各テーマの `terms` に教科 id ごとの言葉を入れる。教科追加時に `tools/check.mjs` のテーマ検証を特定の2教科だけに固定しない。
 - **ダイアログは `<dialog>`**。`alert`・`confirm` は使わない。
 - 「英検」はアプリ名に入れない。ページに「英検®は公益財団法人 日本英語検定協会の登録商標です。」と書く。
@@ -19,6 +19,7 @@
 |---|---|---|
 | 地理の問題 | GeoDrill `data/{basics,asia,europe,africa,northAmerica,southAmerica,oceania,timeProjection}.js` | トップレベルの `const` 配列。`{id, type:"choice", question, choices[4], answer, point}` |
 | 歴史の問題 | LinkChain `data/history.js` | トップレベルの `const historyQuestions` 配列。`{id, type:"choice", question, choices[4], answer, point, unit?}`（LinkChain 専用のタグは含めない） |
+| 理科の問題 | LinkChain `data/science.js` | トップレベルの `const scienceQuestions` 配列。`{id, type:"choice", question, choices[4], answer, point, unit?}`（LinkChain 専用のタグは含めない） |
 | 地理のまちがい | `geoDrillState_v1` | `{wrongIds:[id…]}` |
 | 英単語 | StudyDesk `shared/words.js` | `WORDS = [{word, grade:"5"/"4"/"3", pos, ja}]` |
 | 英単語の要復習 | `wordCardsV1` | `{words:{単語:{review:true}}}` |
@@ -31,4 +32,4 @@
 - `main` には直接 push しない。ブランチを作って PR を出し、マージは持ち主（yatti3g-byte）がする。
 - PR の前に `node tools/check.mjs ../ThinkTrace ../GeoDrill` を通し、スマホ幅（390px）で画面を開いて、はみ出し・エラーがないか確かめる。
 - PR の説明は日本語で、目的・変更内容・確かめたことを書く。
-- ルールを変えたら `AGENTS.md` も合わせて直す。
+- ルールを変えたら `AGENTS.md` と `README.md` も合わせて直す。

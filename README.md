@@ -1,27 +1,28 @@
 # LinkChain
 
-中学の世界地理・日本史と英単語を、1問ずつ「つながり」でつなげて覚える無料の学習アプリです。
+中学の世界地理・日本史・理科と英単語を、1問ずつ「つながり」でつなげて覚える無料の学習アプリです。
 公開 URL：https://yatti3g-byte.github.io/LinkChain/
 
-偏西風（地理）→ wind（英語）→ 季節風（地理）、遣唐使（歴史）→ sea（英語）のように、前の問題と同じテーマ（風・海・山など）の問題を別の教科から出します。
+偏西風（地理）→ wind（英語）→ 季節風（理科）、遣唐使（歴史）→ sea（英語）のように、前の問題と同じテーマ（風・海・山など）の問題を別の教科から出します。
 
 ## しくみ
 
-地理と英語は同じアドレス（`yatti3g-byte.github.io`）にある別のアプリのデータを読み込み、歴史は `data/history.js` の独立した問題データを読み込みます。`subjects/history.js` は、データを LinkChain の出題形式に変換します。
+地理と英語は同じアドレス（`yatti3g-byte.github.io`）にある別のアプリのデータを読み込み、歴史と理科は `data/history.js`・`data/science.js` の独立した問題データを読み込みます。`subjects/history.js`・`subjects/science.js` は、データを LinkChain の出題形式に変換します。
 
 | 教科 | 問題のもと | 復習に使う記録（読むだけ） |
 |---|---|---|
 | 地理 | GeoDrill の `/GeoDrill/data/*.js`（`type: "choice"` で、図がいらない問題） | `geoDrillState_v1.wrongIds` |
 | 英語 | StudyDesk の `/ThinkTrace/shared/words.js`（`WORDS`） | `wordCardsV1.words[単語].review`、級は `thinkTraceSharedGrade` |
 | 歴史 | LinkChain の `data/history.js`（`historyQuestions`。`{id, type:"choice", question, choices, answer, point, unit?}`） | なし（LinkChain 内の問題） |
+| 理科 | LinkChain の `data/science.js`（`scienceQuestions`。`{id, type:"choice", question, choices, answer, point, unit?}`） | なし（LinkChain 内の問題） |
 
 | ファイル | 内容 |
 |---|---|
 | `index.html` | 画面 |
 | `engine.js` | 教科の登録・次の問題の選び方・記録（`linkChainV1`） |
 | `links.js` | つながり（テーマ）と、各教科のどの言葉がそのテーマに入るか（`terms` の教科 id ごとに定義） |
-| `subjects/geography.js`・`subjects/english.js`・`subjects/history.js` | 教科ごとの読み込みと LinkChain 用の問題の作り方 |
-| `data/history.js` | 独立して使える歴史の問題データ（LinkChain のタグは含めない） |
+| `subjects/geography.js`・`subjects/english.js`・`subjects/history.js`・`subjects/science.js` | 教科ごとの読み込みと LinkChain 用の問題の作り方 |
+| `data/history.js`・`data/science.js` | 独立して使える歴史・理科の問題データ（LinkChain のタグは含めない） |
 | `tools/check.mjs` | チェック |
 
 ### 次の問題の選び方
@@ -37,7 +38,7 @@
 
 ### 教科を足すとき
 
-1. `subjects/<教科>.js` を作り、`LinkChain.addSubject({ id, name, color, load, questions, weak, bridge })` を呼ぶ（形は `engine.js` の説明）。問題データは教科の独立したファイルに置き、読み込み側で LinkChain 用に変換する。歴史の問題 id は `history:<id>`。
+1. `data/<教科>.js` に LinkChain 専用情報を含まない問題データを置き、`subjects/<教科>.js` を作り、`LinkChain.addSubject({ id, name, color, load, questions, weak, bridge })` を呼ぶ（形は `engine.js` の説明）。問題データは教科の独立したファイルに置き、読み込み側で LinkChain 用に変換する。歴史・理科の問題 id は `history:<id>`・`science:<id>`。
 2. `links.js` の各つながりの `terms` に、その教科 id で言葉を足す。
 3. `index.html` で読み込み、`tools/check.mjs` にその教科のデータ読み込み・問題形式の確認を追加する。テーマの横断数や問題数の確認は教科共通で行う。外部リポジトリのデータを使う場合だけ、CI にそのリポジトリを追加する。
 

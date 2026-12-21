@@ -1,5 +1,5 @@
 // LinkChain のしくみ（教科のことは知らない）
-// - 教科は subjects/*.js が LinkChain.addSubject({...}) で登録する。教科を足すときは、ファイルを1つ足すだけ。
+// - 教科は subjects/*.js が LinkChain.addSubject({...}) で登録する。独立データは data/*.js に置き、読み込み側で変換する。
 // - 教科と教科をつなぐ「つながり」は links.js の TAGS に書く（どの教科のどの言葉が、どのつながりに入るか）。
 // - 記録は linkChainV1 だけに保存する。StudyDesk・GeoDrill の記録は読むだけで、書かない。
 //
@@ -14,6 +14,26 @@ const LinkChain = (() => {
   const KEY = "linkChainV1";
   const subjects = [];
   const addSubject = s => { subjects.push(s); };
+
+  // 独立した選択問題データの形式確認と id 重複除外を共通化する。
+  // 最初の同一 id を残し、後続の同一 id は復習記録の混線を防ぐため除外する。
+  function validUniqueChoiceItems(list) {
+    if (!Array.isArray(list)) return [];
+    const valid = list.filter(item => item
+      && item.type === "choice"
+      && typeof item.id === "string" && item.id.trim()
+      && typeof item.question === "string" && item.question.trim()
+      && typeof item.point === "string" && item.point.trim()
+      && Array.isArray(item.choices) && item.choices.length === 4
+      && item.choices.every(choice => typeof choice === "string")
+      && typeof item.answer === "string" && item.choices.includes(item.answer));
+    const seen = new Set();
+    return valid.filter(item => {
+      if (seen.has(item.id)) return false;
+      seen.add(item.id);
+      return true;
+    });
+  }
 
   // ---- 記録（読めない・こわれているときは、はじめからにする） ----
   const fresh = () => ({ v: 1, combo: 0, best: 0, links: 0, attempts: 0, recent: [], recentIds: [], recentBySubject: {}, themeRecent: [], themeCounts: {}, tagStreaks: {}, streakTag: null, tagStreak: 0, due: {}, miss: {}, subjects: null, grade: null });
@@ -192,6 +212,6 @@ const LinkChain = (() => {
     document.head.appendChild(s);
   });
 
-  return { KEY, subjects, addSubject, load, save, fresh, readOther, pickNext, record, shuffle, loadScript };
+  return { KEY, subjects, addSubject, validUniqueChoiceItems, load, save, fresh, readOther, pickNext, record, shuffle, loadScript };
 })();
 if (typeof module !== "undefined") module.exports = LinkChain;
