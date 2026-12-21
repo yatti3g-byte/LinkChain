@@ -304,6 +304,13 @@ const wordSet = new Set(WORDS.map(w => w.word));
     const actualAnyThemeCount = wrongMeanings.filter(meaning => themedAnyMeanings.has(meaning)).length;
     if (actualAnyThemeCount < expectedAnyThemeCount) err(`英語「${correct.word}」：同じテーマの不足分を同テーマ語で補えていません`);
   }
+  for (const word of ["sea", "ocean", "quickly", "slow"]) {
+    const ja2en = questions.find(item => item.id === `en:ja2en:${word}`);
+    const en2ja = questions.find(item => item.id === `en:en2ja:${word}`);
+    if (!ja2en || !en2ja) { err(`英語「${word}」の修正例題がありません`); continue; }
+    console.log(`英語 ${word}（英→日）の選択肢：${en2ja.choices.join("・")}`);
+    console.log(`英語 ${word}（日→英）の選択肢：${ja2en.choices.join("・")}`);
+  }
   for (const word of ["snow", "river", "rain"]) {
     const q = questions.find(item => item.id === `en:ja2en:${word}`);
     if (!q) { err(`英語「${word}」の例題がありません`); continue; }
@@ -343,8 +350,39 @@ for (const [id, t] of Object.entries(TAGS)) {
   }
 }
 
+const englishMeaningParts = ja => String(ja || "").replace(/：.*/, "").split(/[、,，・;；/／]/).map(part => part.trim()).filter(Boolean);
+const englishMeaningsOverlap = (a, b) => {
+  const parts = new Set(englishMeaningParts(a));
+  return englishMeaningParts(b).some(part => parts.has(part));
+};
+const englishDisplay = w => w.proper ? w.word[0].toUpperCase() + w.word.slice(1) : w.word;
+
 for (const grade of ["5", "4", "3"]) {
   const pool = loaded.flatMap(s => s.questions({ grade }));
+  const englishQuestions = pool.filter(q => q.subject === "english");
+  let overlappingChoices = 0;
+  for (const q of englishQuestions) {
+    const meanings = q.id.startsWith("en:ja2en:")
+      ? q.choices.map(choice => WORDS.find(w => englishDisplay(w) === choice)?.ja)
+      : q.choices;
+    if (meanings.length !== 4 || meanings.some(meaning => !meaning)) {
+      err(`${q.id}（${grade}級まで）：英語の選択肢から意味を取り出せません`);
+      continue;
+    }
+    for (let i = 0; i < meanings.length; i++) {
+      for (let j = i + 1; j < meanings.length; j++) {
+        if (englishMeaningsOverlap(meanings[i], meanings[j])) {
+          overlappingChoices++;
+          err(`${q.id}（${grade}級まで）：選択肢「${meanings[i]}」と「${meanings[j]}」の意味が重なっています`);
+        }
+      }
+    }
+  }
+  const eligibleGrades = grade === "5" ? ["5"] : grade === "4" ? ["5", "4"] : ["5", "4", "3"];
+  const eligibleWords = WORDS.filter(w => eligibleGrades.includes(w.grade));
+  const includedWords = new Set(englishQuestions.map(q => q.word));
+  const insufficientWords = eligibleWords.filter(w => !includedWords.has(w.word));
+  console.log(`英語・${grade}級まで：${englishQuestions.length}/${eligibleWords.length * 2}問、4択を作れない単語 ${insufficientWords.length}語、意味の重なり ${overlappingChoices}件`);
   const ids = new Set();
   for (const q of pool) {
     const where = `${q.id}（${grade}級の設定）`;
