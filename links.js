@@ -33,7 +33,7 @@ const LINK_TAGS = {
   mountain: { label: "山",       terms: { geography: ["山脈", "山", "高原"],          english: ["mountain"], history: ["比叡山", "高野山", "富士山"] } },
   island:   { label: "島",       terms: { geography: ["島"],                         english: ["island", "sea"], history: ["出島", "佐渡島", "種子島", "厳島の戦い", "対馬"] } },
   forest:   { label: "森",       terms: { geography: ["森林", "熱帯雨林", "森林帯"],   english: ["forest", "tree"] } },
-  farm:     { label: "農業・食べ物", terms: { geography: ["稲作", "農業", "栽培", "放牧", "小麦", "農作物"], english: ["rice", "bread", "meat", "vegetable", "milk"], history: ["稲作", "二毛作", "荘園", "太閤検地", "新田開発", "石高", "備中ぐわ"] } },
+  farm:     { label: "農業・食べ物", terms: { geography: ["稲作", "農業", "栽培", "放牧", "小麦", "農作物"], english: ["rice", "bread", "meat", "vegetable", "milk"], history: ["稲作", "二毛作", "荘園", "太閤検地", "新田開発", "石高", "備中ぐわ", "屯田兵"] } },
   people:   { label: "人々・言葉", terms: { geography: ["人口", "人々", "言語"],       english: ["people", "language", "english"], history: ["アイヌ民族", "琉球王国", "朝鮮通信使", "尚巴志"] } },
   japan:    { label: "日本",     terms: { geography: [],                              english: ["japan"], history: ["大日本帝国憲法", "日本国憲法"] } },
 };
