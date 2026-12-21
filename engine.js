@@ -76,10 +76,7 @@ const LinkChain = (() => {
     const themeWindow = (state.themeRecent || []).length;
     const overusedTheme = q => themeWindow > 0 && (q.tags || []).some(tag =>
       (state.themeCounts && state.themeCounts[tag] || 0) >= Math.floor((themeWindow + 1) * maxThemeShare));
-    const underThemeLimit = arr => {
-      const balanced = arr.filter(q => !overusedTheme(q));
-      return balanced.length ? balanced : arr;
-    };
+    const underThemeLimit = arr => arr.filter(q => !overusedTheme(q));
     // 自分でまちがえた問題は、3問解いたあとに優先して出す。
     // recentIds に入っていても復習対象なら出せるようにし、直前の問題だけは避ける。
     const due = pool.filter(q => (state.miss[q.id] || 0) > 0 && (!last || q.id !== last.id) && state.due[q.id] !== undefined && state.due[q.id] <= state.attempts)
@@ -111,8 +108,9 @@ const LinkChain = (() => {
     // テーマの連続を切るときは、直前のテーマを持たない問題を優先する。
     const outsideTheme = breakThemeChain ? cand.filter(q => !(q.tags || []).includes(state.streakTag)) : [];
     const tagged = cand.filter(q => q.tags && q.tags.length);
+    const untagged = allFresh.filter(q => !(q.tags || []).length);
     const from = outsideTheme.length ? outsideTheme
-      : tagged.length && rnd() < 0.7 ? tagged : cand.length ? cand : allFresh.length ? allFresh : pool;
+      : tagged.length && rnd() < 0.7 ? tagged : cand.length ? cand : untagged.length ? untagged : allFresh.length ? allFresh : pool;
     return { q: pickVaried(from), mode: "new" };
   }
 
