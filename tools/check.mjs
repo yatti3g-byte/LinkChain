@@ -85,6 +85,8 @@ for (const grade of ["5", "4", "3"]) {
     if (!(q.answer >= 0 && q.answer < q.choices.length)) err(`${where}：正解の番号が正しくありません`);
     for (const t of q.tags || []) if (!TAGS[t]) err(`${where}：知らないつながり「${t}」`);
   }
+  if (ids.size !== pool.length) err(`${grade}級の設定：問題 id に重複があります（${pool.length - ids.size}件）`);
+  else console.log(`  問題 id：${ids.size}件、重複なし`);
   const by = id => pool.filter(q => q.subject === id);
   console.log(`${grade}級の設定：${loaded.map(s => `${s.name} ${by(s.id).length}問`).join("・")}`);
   // すべてのテーマが2つ以上の教科にあり、各教科に2問以上あることを確認する。
