@@ -317,6 +317,7 @@ for (const grade of ["5", "4", "3"]) {
   }
   console.log(`  教科横断の平均：変更前 ${oldStats.averageLinks}問／変更後 ${newStats.averageLinks}問`);
   if (newStats.maxThemeStreak > 10) err(`同じテーマのつながりが10問を超えて続いています（最大 ${newStats.maxThemeStreak}問）`);
+  if (newStats.maxJapanStreak > 10) err(`日本テーマの問題が10問を超えて連続しています（最大 ${newStats.maxJapanStreak}問）`);
   if (newStats.maxJapanCount > 150) err(`日本テーマが300問の半分を超えています（最大 ${newStats.maxJapanCount}問）`);
   console.log(`  最多テーマ：${newStats.maxThemeId}（最大 ${newStats.maxThemeCount}問）`);
   if (newStats.maxThemeCount > 150) err(`1つのテーマ「${newStats.maxThemeId}」が300問の半分を超えています（最大 ${newStats.maxThemeCount}問）`);
