@@ -50,10 +50,19 @@ const LinkChain = (() => {
   function pickNext({ pool, last, state, weak, rnd, maxTagStreak = 5 }) {
     const recentIds = new Set(state.recentIds || []);
     const recentBySubject = state.recentBySubject || {};
-    const fresh = q => !recentIds.has(q.id)
-      && !(recentBySubject[q.subject] || []).includes(q.id)
-      && (!last || q.id !== last.id);
+    const fresh = q => !recentIds.has(q.id) && (!last || q.id !== last.id);
     const pick = arr => arr[Math.floor(rnd() * arr.length)];
+    // 教科ごとの直近10問を記録し、同じ教科・同じつながりの候補内で再出題を避ける。
+    // 候補の教科自体は変えないため、教科ごとの出題割合には影響しない。
+    const pickVaried = (arr, tagOf = () => null) => {
+      const q = pick(arr);
+      const recent = recentBySubject[q.subject] || [];
+      if (!recent.includes(q.id)) return q;
+      const tag = tagOf(q);
+      const alternatives = arr.filter(x => x.subject === q.subject && !recent.includes(x.id)
+        && (!tag || (x.tags || []).includes(tag)));
+      return alternatives.length ? pick(alternatives) : q;
+    };
     // 同じテーマでつながる問題が続きすぎたら、次は「新しい問題」に切り替える。
     // テーマ名・教科名には依存せず、つながりの id と連続数だけで判断する。
     const breakThemeChain = state.tagStreak >= maxTagStreak && !!state.streakTag;
@@ -73,12 +82,12 @@ const LinkChain = (() => {
       const share = q => q.tags && q.tags.some(t => last.tags.includes(t));
       const cross = pool.filter(q => fresh(q) && q.subject !== last.subject && share(q));
       if (cross.length) {
-        const q = pick(cross);
+        const q = pickVaried(cross, item => last.tags.find(t => (item.tags || []).includes(t)));
         return { q, mode: "link", via: last.tags.find(t => q.tags.includes(t)) };
       }
       const same = pool.filter(q => fresh(q) && q.subject === last.subject && share(q));
       if (same.length) {
-        const q = pick(same);
+        const q = pickVaried(same, item => last.tags.find(t => (item.tags || []).includes(t)));
         return { q, mode: "related", via: last.tags.find(t => q.tags.includes(t)) };
       }
     }
@@ -89,7 +98,7 @@ const LinkChain = (() => {
     const tagged = cand.filter(q => q.tags && q.tags.length);
     const from = outsideTheme.length ? outsideTheme
       : tagged.length && rnd() < 0.7 ? tagged : cand.length ? cand : pool;
-    return { q: pick(from), mode: "new" };
+    return { q: pickVaried(from), mode: "new" };
   }
 
   // 答えたあとの記録の更新。まちがえた問題は3問解いたあとに復習する。
