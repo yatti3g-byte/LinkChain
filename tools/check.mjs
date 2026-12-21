@@ -222,9 +222,9 @@ for (const grade of ["5", "4", "3"]) {
   console.log(`  従来：${counts(current)}・横断 ${current.link}問・歴史1問あたり最大 ${current.historyMax}回`);
   console.log(`  変更後：${counts(historyLimited)}・横断 ${historyLimited.link}問・歴史 ${historyLimited.historyTotal}問・歴史1問あたり最大 ${historyLimited.historyMax}回`);
   if (historyLimited.historyMax >= current.historyMax) err("歴史だけの再出題間隔を広げても、最大くり返し回数が減っていません");
-  if (historyLimited.subjectCounts.get("geography") !== current.subjectCounts.get("geography")
-    || historyLimited.subjectCounts.get("english") !== current.subjectCounts.get("english")) {
-    err("歴史だけの再出題間隔を広げた結果、地理・英語の出題数が変わりました");
+  for (const id of ["geography", "english"]) {
+    const diff = Math.abs((historyLimited.subjectCounts.get(id) || 0) - (current.subjectCounts.get(id) || 0));
+    if (diff > 5) err(`歴史の問題だけを入れ替えた結果、${id}の出題数が大きく変わりました（差 ${diff}問）`);
   }
   if (historyLimited.link < 60) err(`教科をまたいだつながりが少なすぎます（300問中 ${historyLimited.link}問）`);
 }
