@@ -210,7 +210,7 @@ dialog::backdrop{background:#101a2c88}
   }
   const subjectOf = id => LinkChain.subjects.find(s => s.id === id);
   const activeSubjects = () => ready.filter(s => !state.subjects || state.subjects.includes(s.id));
-  // 英単語の級：LinkChain で選んだ級 → なければ StudyDesk で選んだ級（読むだけ）→ 5級
+  // 英単語の級：LinkChain で選んだ級 → なければ StudyDesk で選んだ級（読むだけ）→ 3級まで
   const grade = () => state.grade || ((LinkChain.readOther("thinkTraceSharedGrade") || {}).grade) || "3";
   const validGrade = g => (GRADES.has(g) ? g : "3");
 
