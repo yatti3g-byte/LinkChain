@@ -326,11 +326,12 @@ for (const grade of ["5", "4", "3"]) {
   const last = { id: "test:last", subject: "geography", tags: ["test-theme"] };
   const candidates = [
     { id: "test:same", subject: "english", tags: ["test-theme"] },
-    { id: "test:other", subject: "history", tags: ["other-theme"] },
+    { id: "test:other", subject: "english", tags: ["other-theme"] },
+    { id: "test:history", subject: "history", tags: ["other-theme"] },
   ];
   const state = { ...LC.fresh(), streakTag: "test-theme", tagStreak: 5 };
   const next = LC.pickNext({ pool: candidates, last, state, weak: new Set(), rnd: () => 0 });
-  if (next.mode !== "new" || next.q.id !== "test:other") err("同じテーマが5問続いたあと、新しいテーマの問題に切り替わりません");
+  if (next.mode !== "new" || next.q.id !== "test:other") err("同じテーマが5問続いたあと、同じ教科内で別テーマの新しい問題に切り替わりません");
 }
 // テーマの連続数は、出題モードや教科ではなく問題のタグで数える。
 {
