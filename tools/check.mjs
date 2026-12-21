@@ -154,6 +154,8 @@ else {
   if (historyByAnswer("屯田兵")?.tags.includes("people")) err("「屯田兵」に人々・言葉テーマが付いています");
   if (!historyByAnswer("屯田兵")?.tags.includes("farm")) err("「屯田兵」に農業・食べ物テーマが付いていません");
   if (!historyByAnswer("元寇")?.tags.includes("sea")) err("「元寇」に海テーマが付いていません");
+  if (TAGS.island.terms.history.includes("厳島の戦い") || TAGS.island.terms.history.includes("対馬")) err("島テーマに、差し替え後の歴史問題で使われない古い用語が残っています");
+  if (TAGS.people.terms.history.includes("尚巴志")) err("人々・言葉テーマに、差し替え後の歴史問題で使われない尚巴志が残っています");
   if (historyByAnswer("日清戦争")?.tags.includes("island")) err("「日清戦争」に島テーマが付いています");
   if (historyByAnswer("三大改革")?.tags.includes("farm")) err("「三大改革」に農業テーマが付いています");
   if (!historyByAnswer("佐渡島")?.explain.includes("佐渡は")) err("佐渡島の解説で、直轄地となった対象が正しく書かれていません");
