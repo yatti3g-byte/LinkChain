@@ -46,10 +46,25 @@ for (const [id, tags] of Object.entries(GEO_TAGS)) {
   for (const tag of tags) if (!TAGS[tag]) err(`GEO_TAGS の「${id}」に知らないテーマ「${tag}」があります`);
 }
 
-// つながり（links.js）の英単語が、StudyDesk の単語リストにあるか
+// つながりの定義を教科共通の形で確認する。
+// terms のキーは登録済みの教科 id、値はその教科でテーマに結びつける言葉。
+const subjectIds = new Set(loaded.map(s => s.id));
 for (const [id, t] of Object.entries(TAGS)) {
   if (!t.label) err(`つながり「${id}」に label がありません`);
-  for (const w of t.english || []) if (!wordSet.has(w)) err(`つながり「${id}」の英単語「${w}」が StudyDesk の単語リストにありません`);
+  if (!t.terms || typeof t.terms !== "object" || Array.isArray(t.terms)) {
+    err(`つながり「${id}」に教科ごとの terms がありません`);
+    continue;
+  }
+  for (const [subjectId, terms] of Object.entries(t.terms)) {
+    if (!subjectIds.has(subjectId)) err(`つながり「${id}」に未登録の教科「${subjectId}」があります`);
+    if (!Array.isArray(terms) || terms.some(term => typeof term !== "string" || !term.trim())) {
+      err(`つながり「${id}」の「${subjectId}」の terms が正しくありません`);
+      continue;
+    }
+    if (subjectId === "english") for (const word of terms) {
+      if (!wordSet.has(word)) err(`つながり「${id}」の英単語「${word}」が StudyDesk の単語リストにありません`);
+    }
+  }
 }
 
 for (const grade of ["5", "4", "3"]) {
@@ -65,13 +80,27 @@ for (const grade of ["5", "4", "3"]) {
   }
   const by = id => pool.filter(q => q.subject === id);
   console.log(`${grade}級の設定：${loaded.map(s => `${s.name} ${by(s.id).length}問`).join("・")}`);
-  // どのテーマにも、つながりを作れる地理の問題が2問以上必要。
+  // すべてのテーマが2つ以上の教科にあり、各教科に2問以上あることを確認する。
   if (grade === "3") for (const id of Object.keys(TAGS)) {
-    const geoCount = by("geography").filter(q => (q.tags || []).includes(id)).length;
-    if (geoCount < 2) err(`つながり「${TAGS[id].label}」の地理の問題が2問未満です（${geoCount}問）`);
-    const subj = loaded.filter(s => by(s.id).some(q => (q.tags || []).includes(id))).map(s => s.name);
-    if (subj.length < 2) err(`つながり「${TAGS[id].label}」は2つ以上の教科に問題がありません`);
-    else console.log(`  つながり「${TAGS[id].label}」：地理 ${geoCount}問・${subj.join("・")}`);
+    const counts = loaded.map(subject => ({
+      subject,
+      count: by(subject.id).filter(q => (q.tags || []).includes(id)).length,
+    }));
+    // terms に言葉がある教科は、そのテーマの問題も1問以上必要。
+    for (const item of counts) {
+      const terms = TAGS[id].terms && typeof TAGS[id].terms === "object" ? TAGS[id].terms[item.subject.id] : null;
+      if (Array.isArray(terms) && terms.length > 0 && item.count === 0) {
+        err(`つながり「${TAGS[id].label}」の${item.subject.name}は、terms に言葉がありますが問題が0問です`);
+      }
+    }
+    const participating = counts.filter(x => x.count > 0);
+    if (participating.length < 2) err(`つながり「${TAGS[id].label}」は2つ以上の教科に問題がありません`);
+    for (const item of participating) if (item.count < 2) {
+      err(`つながり「${TAGS[id].label}」の${item.subject.name}の問題が2問未満です（${item.count}問）`);
+    }
+    if (participating.length >= 2 && participating.every(x => x.count >= 2)) {
+      console.log(`  つながり「${TAGS[id].label}」：${participating.map(x => `${x.subject.name} ${x.count}問`).join("・")}`);
+    }
   }
 }
 

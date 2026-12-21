@@ -10,7 +10,7 @@
   let words = [];
   const show = w => (w.proper ? w.word[0].toUpperCase() + w.word.slice(1) : w.word);
   const short = ja => ja.replace(/：.*/, "").trim();
-  const tagsOf = word => Object.keys(LINK_TAGS).filter(t => (LINK_TAGS[t].english || []).includes(word));
+  const tagsOf = word => Object.keys(LINK_TAGS).filter(t => (LINK_TAGS[t].terms.english || []).includes(word));
 
   LinkChain.addSubject({
     id: "english", name: "英語", color: "#7a5af8",

@@ -9,6 +9,7 @@
 - **ほかのアプリのデータと記録は読むだけ。** `geoDrillState_v1`・`wordCardsV1`・`thinkTraceSharedGrade` などは `LinkChain.readOther()` で読むだけにし、書きかえない。全アプリが同じアドレスなので、書くと GeoDrill・StudyDesk の記録をこわす。
 - **LinkChain の保存は `linkChainV1` だけ。** キー名は変えない。形を変えるときは、`engine.js` の `load()` で古い形を直す。
 - **問題の id** は `geo:<GeoDrill の id>`・`en:ja2en:<単語>`・`en:en2ja:<単語>`。復習の記録のキーなので変えない。
+- **教科をまたぐ「つながり」** は `links.js` の `LINK_TAGS` に定義し、各テーマの `terms` に教科 id ごとの言葉を入れる。教科追加時に `tools/check.mjs` のテーマ検証を特定の2教科だけに固定しない。
 - **ダイアログは `<dialog>`**。`alert`・`confirm` は使わない。
 - 「英検」はアプリ名に入れない。ページに「英検®は公益財団法人 日本英語検定協会の登録商標です。」と書く。
 

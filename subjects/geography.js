@@ -15,7 +15,7 @@
   // 「日本」は「日本海」などを拾わないよう、答えが国名そのもののときだけつなぐ。
   const tagsOf = answer => Object.keys(LINK_TAGS).filter(t => {
     if (t === "japan") return ["日本", "日本国"].includes(answer.trim());
-    return (LINK_TAGS[t].geography || []).some(k => answer.includes(k));
+    return (LINK_TAGS[t].terms.geography || []).some(k => answer.includes(k));
   });
   // 変数名からその配列を取り出す（GeoDrill のデータは const で書かれているので、window からは見えない）
   const arrayOf = name => { try { return Function(`return typeof ${name} !== "undefined" ? ${name} : null`)(); } catch (e) { return null; } };
