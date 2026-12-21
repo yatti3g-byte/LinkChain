@@ -86,6 +86,10 @@ else {
   const expectedIds = Array.from({ length: scienceData.length }, (_, i) => `s${String(i + 1).padStart(3, "0")}`);
   if (scienceData.some((item, i) => item.id !== expectedIds[i])) err("理科の id が s001 から順番になっていません");
   console.log(`理科データ：${scienceData.length}問、形式・正解選択肢・id 重複なし`);
+  const winterQuestion = scienceData.find(item => item.id === "s010");
+  if (!winterQuestion || winterQuestion.answer !== "雪雲" || winterQuestion.choices.includes("積乱雲")) {
+    err("s010：正解が「雪雲」であり、選択肢に「積乱雲」が含まれないことを確認できません");
+  } else console.log("s010：正解は雪雲、積乱雲は選択肢に含まれません");
 }
 const historySubject = LC.subjects.find(s => s.id === "history");
 if (!historySubject) err("歴史の教科が登録されていません");
