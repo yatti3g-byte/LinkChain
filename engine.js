@@ -34,7 +34,7 @@ const LinkChain = (() => {
       s.themeCounts = {};
       for (const tags of s.themeRecent) for (const tag of tags) s.themeCounts[tag] = (s.themeCounts[tag] || 0) + 1;
       // 旧形式の歴史専用記録を、教科共通の記録へ移す。
-      if (Array.isArray(s.historyRecentIds)) s.recentBySubject.history = [...new Set([...(s.recentBySubject.history || []), ...s.historyRecentIds])].slice(-10);
+      if (Array.isArray(s.historyRecentIds)) s.recentBySubject.history = [...new Set([...(s.recentBySubject.history || []), ...s.historyRecentIds])].slice(-6);
       delete s.historyRecentIds;
       if (!s.tagStreaks || typeof s.tagStreaks !== "object" || Array.isArray(s.tagStreaks)) {
         s.tagStreaks = {};
@@ -155,7 +155,7 @@ const LinkChain = (() => {
     state.recentIds = [...(state.recentIds || []), q.id].slice(-8);
     if (q.subject) {
       state.recentBySubject = state.recentBySubject || {};
-      state.recentBySubject[q.subject] = [...(state.recentBySubject[q.subject] || []), q.id].slice(-10);
+      state.recentBySubject[q.subject] = [...(state.recentBySubject[q.subject] || []), q.id].slice(-6);
     }
     state.themeCounts = state.themeCounts || {};
     const currentTags = [...new Set(q.tags || [])];
