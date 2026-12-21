@@ -66,7 +66,7 @@ else {
     const allowed = new Set(["id", "type", "question", "choices", "answer", "point", "unit"]);
     if (!item || typeof item !== "object" || Array.isArray(item)
       || Object.keys(item).some(key => !allowed.has(key))
-      || typeof item.id !== "string" || !/^s\\d{3}$/.test(item.id)
+      || typeof item.id !== "string" || !/^s\d{3}$/.test(item.id)
       || item.type !== "choice"
       || typeof item.question !== "string" || !item.question.trim()
       || !Array.isArray(item.choices) || item.choices.length !== 4
@@ -108,7 +108,7 @@ if (!scienceSubject) err("理科の教科が登録されていません");
 else {
   const scienceQuestions = scienceSubject.questions({ grade: "3" });
   if (scienceQuestions.length < 35) err(`理科の問題が少なすぎます（${scienceQuestions.length}問）`);
-  for (const q of scienceQuestions) if (!/^science:s\\d{3}$/.test(q.id)) err(`理科の問題 id が正しくありません（${q.id}）`);
+  for (const q of scienceQuestions) if (!/^science:s\d{3}$/.test(q.id)) err(`理科の問題 id が正しくありません（${q.id}）`);
   const scienceTerms = TAGS;
   for (const q of scienceQuestions) {
     const expected = Object.keys(scienceTerms).filter(tag => (scienceTerms[tag].terms.science || []).includes(q.label)).sort();
