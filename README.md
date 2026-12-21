@@ -18,7 +18,7 @@ LinkChain は自分では問題を持たず、同じアドレス（`yatti3g-byte
 |---|---|
 | `index.html` | 画面 |
 | `engine.js` | 教科の登録・次の問題の選び方・記録（`linkChainV1`） |
-| `links.js` | つながり（テーマ）と、各教科のどの言葉がそのテーマに入るか |
+| `links.js` | つながり（テーマ）と、各教科のどの言葉がそのテーマに入るか（`terms` の教科 id ごとに定義） |
 | `subjects/geography.js`・`subjects/english.js` | 教科ごとの読み込みと問題の作り方 |
 | `tools/check.mjs` | チェック |
 
@@ -33,8 +33,8 @@ LinkChain は自分では問題を持たず、同じアドレス（`yatti3g-byte
 ### 教科を足すとき
 
 1. `subjects/<教科>.js` を作り、`LinkChain.addSubject({ id, name, color, load, questions, weak, bridge })` を呼ぶ（形は `engine.js` の説明）。
-2. `links.js` の各つながりに、その教科の id で言葉を足す。
-3. `index.html` で読み込み、`tools/check.mjs` と CI にデータのリポジトリを足す。
+2. `links.js` の各つながりの `terms` に、その教科 id で言葉を足す。
+3. `index.html` で読み込み、`tools/check.mjs` にその教科のデータ読み込み・問題形式の確認を追加する。テーマの横断数や問題数の確認は教科共通で行う。外部リポジトリのデータを使う場合だけ、CI にそのリポジトリを追加する。
 
 ## 確かめ方
 
