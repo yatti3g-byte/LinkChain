@@ -204,7 +204,7 @@ for (const grade of ["5", "4", "3"]) {
     || !["history:h001", "history:h002"].every(id => loadedState.recentBySubject.history.includes(id))) {
     err("古い historyRecentIds が recentBySubject.history に移されていません");
   }
-  if (!Number.isInteger(loadedState.tagStreak) || loadedState.streakTag !== null) err("古い linkChainV1 にテーマ連続記録の初期値が補われていません");
+  if (!Number.isInteger(loadedState.tagStreak) || loadedState.streakTag !== null || Object.keys(loadedState.tagStreaks).length) err("古い linkChainV1 にテーマ連続記録の初期値が補われていません");
   if (!Array.isArray(loadedState.themeRecent) || loadedState.themeRecent.length !== 0 || Object.keys(loadedState.themeCounts).length) err("古い linkChainV1 にテーマ出題数の初期値が補われていません");
   if (Object.prototype.hasOwnProperty.call(loadedState.due, "geo:old-correct")) err("古い正解問題の復習予定が load() で消えていません");
   if (!Object.prototype.hasOwnProperty.call(loadedState.due, "geo:old-miss")) err("まちがい問題の復習予定まで load() で消えています");
@@ -329,6 +329,18 @@ for (const grade of ["5", "4", "3"]) {
   const state = { ...LC.fresh(), streakTag: "test-theme", tagStreak: 5 };
   const next = LC.pickNext({ pool: candidates, last, state, weak: new Set(), rnd: () => 0 });
   if (next.mode !== "new" || next.q.id !== "test:other") err("同じテーマが5問続いたあと、新しいテーマの問題に切り替わりません");
+}
+// テーマの連続数は、出題モードや教科ではなく問題のタグで数える。
+{
+  const state = LC.fresh();
+  const a = { id: "test:tag-a", subject: "geography", label: "A", tags: ["theme-a"] };
+  const b = { id: "test:tag-b", subject: "english", label: "B", tags: ["theme-a"] };
+  const c = { id: "test:tag-c", subject: "history", label: "C", tags: ["theme-b"] };
+  LC.record(state, a, true, false, false, "new");
+  LC.record(state, b, true, false, false, "new");
+  if (state.tagStreak !== 2 || state.streakTag !== "theme-a") err("教科や出題モードをまたいだテーマの連続数が正しく記録されていません");
+  LC.record(state, c, true, false, false, "new");
+  if (state.tagStreak !== 1 || state.streakTag !== "theme-b") err("別のテーマに移ったとき連続数がリセットされていません");
 }
 // 直近300問でテーマが半分に達したら、そのテーマを含まない問題を優先する。
 {
