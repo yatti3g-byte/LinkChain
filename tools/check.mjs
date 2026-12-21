@@ -183,7 +183,7 @@ for (const grade of ["5", "4", "3"]) {
   const previous = history && pool.find(q => q.subject !== "history" && q.tags.some(t => history.tags.includes(t)));
   if (!history || !previous) err("歴史と別教科をつなぐ問題がありません");
   else {
-    const next = LC.pickNext({ pool, last: previous, state: LC.fresh(), weak: new Set(), rnd: () => 0 });
+    const next = LC.pickNext({ pool, last: previous, state: LC.fresh(), weak: new Set(), rnd: () => 0.999999 });
     if (next.mode !== "link" || next.q.subject !== "history" || !next.q.tags.some(t => previous.tags.includes(t))) err("別教科から歴史へのつながり出題ができません");
   }
 }
