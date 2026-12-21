@@ -171,8 +171,10 @@ for (const grade of ["5", "4", "3"]) {
   const legacy = LC.fresh();
   legacy.due = { "geo:old-correct": 20, "geo:old-miss": 5 };
   legacy.miss = { "geo:old-miss": 1 };
+  delete legacy.historyRecentIds; // 追加前の linkChainV1 を読み込む
   storage[LC.KEY] = JSON.stringify(legacy);
   const loadedState = LC.load();
+  if (!Array.isArray(loadedState.historyRecentIds)) err("古い linkChainV1 に historyRecentIds が補われていません");
   if (Object.prototype.hasOwnProperty.call(loadedState.due, "geo:old-correct")) err("古い正解問題の復習予定が load() で消えていません");
   if (!Object.prototype.hasOwnProperty.call(loadedState.due, "geo:old-miss")) err("まちがい問題の復習予定まで load() で消えています");
   delete storage[LC.KEY];
@@ -194,7 +196,7 @@ for (const grade of ["5", "4", "3"]) {
 // 次の問題の選び方：つながりのある問題が、別の教科から選ばれるか
 {
   const pool = loaded.flatMap(s => s.questions({ grade: "3" }));
-  const simulate = recentLimit => {
+  const simulate = historyLimit => {
     const state = LC.fresh(); let last = null, link = 0;
     const subjectCounts = new Map(), historyCounts = new Map();
     let seed = 1; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
@@ -208,18 +210,23 @@ for (const grade of ["5", "4", "3"]) {
         if (!last.tags.includes(via) || !q.tags.includes(via)) err(`つながり「${via}」が、前の問題（${last.id}）と次の問題（${q.id}）の両方に入っていません`);
       }
       LC.record(state, q, i % 5 !== 4);
-      state.recentIds = state.recentIds.slice(-recentLimit);
+      if (historyLimit === 0) state.historyRecentIds = [];
+      else state.historyRecentIds = state.historyRecentIds.slice(-historyLimit);
       last = q;
     }
     return { link, subjectCounts, historyTotal: [...historyCounts.values()].reduce((sum, n) => sum + n, 0), historyMax: Math.max(0, ...historyCounts.values()) };
   };
-  const current = simulate(8), longer = simulate(10);
+  const current = simulate(0), historyLimited = simulate(10);
   const counts = result => ["geography", "english", "history"].map(id => `${id} ${result.subjectCounts.get(id) || 0}`).join("・");
-  console.log(`300問シミュレーション（recentIds 8件→10件）：`);
-  console.log(`  8件：${counts(current)}・横断 ${current.link}問・歴史1問あたり最大 ${current.historyMax}回`);
-  console.log(`  10件：${counts(longer)}・横断 ${longer.link}問・歴史 ${longer.historyTotal}問・歴史1問あたり最大 ${longer.historyMax}回`);
-  if (longer.historyMax >= current.historyMax) err("recentIds を10件にしても、歴史問題の最大くり返し回数が減っていません");
-  if (longer.link < 60) err(`教科をまたいだつながりが少なすぎます（300問中 ${longer.link}問）`);
+  console.log(`300問シミュレーション（歴史だけ直近10問を除外）：`);
+  console.log(`  従来：${counts(current)}・横断 ${current.link}問・歴史1問あたり最大 ${current.historyMax}回`);
+  console.log(`  変更後：${counts(historyLimited)}・横断 ${historyLimited.link}問・歴史 ${historyLimited.historyTotal}問・歴史1問あたり最大 ${historyLimited.historyMax}回`);
+  if (historyLimited.historyMax >= current.historyMax) err("歴史だけの再出題間隔を広げても、最大くり返し回数が減っていません");
+  if (historyLimited.subjectCounts.get("geography") !== current.subjectCounts.get("geography")
+    || historyLimited.subjectCounts.get("english") !== current.subjectCounts.get("english")) {
+    err("歴史だけの再出題間隔を広げた結果、地理・英語の出題数が変わりました");
+  }
+  if (historyLimited.link < 60) err(`教科をまたいだつながりが少なすぎます（300問中 ${historyLimited.link}問）`);
 }
 
 if (notes.length) console.log(`\n注意 ${notes.length}件\n` + notes.map(s => "  - " + s).join("\n"));
