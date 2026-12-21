@@ -150,10 +150,10 @@ for (const grade of ["5", "4", "3"]) {
   const state = LC.fresh(); let last = null, links = 0;
   let seed = 17; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   for (let i = 1; i <= 120; i++) {
-    const { q, mode } = LC.pickNext({ pool, last, state, weak: new Set(), rnd });
+    const { q, mode, via } = LC.pickNext({ pool, last, state, weak: new Set(), rnd });
     if (i >= 61 && i <= 120 && mode === "review") err(`全問正解の${i}問目に「まちがいの復習」が出ました`);
     if (mode === "link") links++;
-    LC.record(state, q, true, mode === "link");
+    LC.record(state, q, true, mode === "link", false, mode, via);
     last = q;
   }
   if (links === 0) err("全問正解で120問進めても、教科をまたいだつながりが出ません");
@@ -168,9 +168,9 @@ for (const grade of ["5", "4", "3"]) {
   let seed = 23; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   if (!pool.length) err("歴史だけの出題テストに使う問題がありません");
   for (let i = 0; i < 100 && pool.length; i++) {
-    const { q } = LC.pickNext({ pool, last, state, weak: new Set(), rnd });
+    const { q, mode, via } = LC.pickNext({ pool, last, state, weak: new Set(), rnd });
     if (!pool.some(item => item.id === q.id)) err(`歴史だけの${i + 1}問目に、選択した教科以外の問題が出ました`);
-    LC.record(state, q, true);
+    LC.record(state, q, true, false, false, mode, via);
     last = q;
   }
   if (pool.length) console.log(`歴史だけ100問：問題を続けて選べました（${pool.length}問から出題）`);
@@ -186,10 +186,17 @@ for (const grade of ["5", "4", "3"]) {
   const legacy = LC.fresh();
   legacy.due = { "geo:old-correct": 20, "geo:old-miss": 5 };
   legacy.miss = { "geo:old-miss": 1 };
-  delete legacy.historyRecentIds; // 追加前の linkChainV1 を読み込む
+  legacy.historyRecentIds = ["history:h001", "history:h002"]; // 旧形式
+  delete legacy.recentBySubject;
+  delete legacy.streakTag;
+  delete legacy.tagStreak;
   storage[LC.KEY] = JSON.stringify(legacy);
   const loadedState = LC.load();
-  if (!Array.isArray(loadedState.historyRecentIds)) err("古い linkChainV1 に historyRecentIds が補われていません");
+  if (!Array.isArray(loadedState.recentBySubject.history)
+    || !["history:h001", "history:h002"].every(id => loadedState.recentBySubject.history.includes(id))) {
+    err("古い historyRecentIds が recentBySubject.history に移されていません");
+  }
+  if (!Number.isInteger(loadedState.tagStreak) || loadedState.streakTag !== null) err("古い linkChainV1 にテーマ連続記録の初期値が補われていません");
   if (Object.prototype.hasOwnProperty.call(loadedState.due, "geo:old-correct")) err("古い正解問題の復習予定が load() で消えていません");
   if (!Object.prototype.hasOwnProperty.call(loadedState.due, "geo:old-miss")) err("まちがい問題の復習予定まで load() で消えています");
   delete storage[LC.KEY];
@@ -208,40 +215,81 @@ for (const grade of ["5", "4", "3"]) {
   }
 }
 
-// 次の問題の選び方：つながりのある問題が、別の教科から選ばれるか
+// テーマが一つに固定されないことを、乱数を変えて20回×300問で確認する。
 {
   const pool = loaded.flatMap(s => s.questions({ grade: "3" }));
-  const simulate = historyLimit => {
+  const run = (seed, maxTagStreak) => {
     const state = LC.fresh(); let last = null, link = 0;
-    const subjectCounts = new Map(), historyCounts = new Map();
-    let seed = 1; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    const subjectCounts = new Map(), themeCounts = new Map(), historyCounts = new Map();
+    let activeTag = null, streak = 0, maxStreak = 0;
+    let value = seed;
+    const rnd = () => (value = (value * 16807) % 2147483647) / 2147483647;
     for (let i = 0; i < 300; i++) {
-      const { q, mode, via } = LC.pickNext({ pool, last, state, weak: new Set(), rnd });
+      const { q, mode, via } = LC.pickNext({ pool, last, state, weak: new Set(), rnd, maxTagStreak });
       subjectCounts.set(q.subject, (subjectCounts.get(q.subject) || 0) + 1);
+      for (const tag of q.tags || []) themeCounts.set(tag, (themeCounts.get(tag) || 0) + 1);
       if (q.subject === "history") historyCounts.set(q.id, (historyCounts.get(q.id) || 0) + 1);
       if (mode === "link") {
         link++;
         if (q.subject === last.subject) err("つながりの問題が、同じ教科から選ばれました");
         if (!last.tags.includes(via) || !q.tags.includes(via)) err(`つながり「${via}」が、前の問題（${last.id}）と次の問題（${q.id}）の両方に入っていません`);
       }
-      LC.record(state, q, i % 5 !== 4);
-      if (historyLimit === 0) state.historyRecentIds = [];
-      else state.historyRecentIds = state.historyRecentIds.slice(-historyLimit);
+      if ((mode === "link" || mode === "related") && via) {
+        if (activeTag === via) streak++;
+        else { activeTag = via; streak = 2; }
+      } else { activeTag = null; streak = 0; }
+      maxStreak = Math.max(maxStreak, streak);
+      LC.record(state, q, i % 5 !== 4, mode === "link", false, mode, via);
       last = q;
     }
-    return { link, subjectCounts, historyTotal: [...historyCounts.values()].reduce((sum, n) => sum + n, 0), historyMax: Math.max(0, ...historyCounts.values()) };
+    return {
+      link, subjectCounts, themeCounts, historyMax: Math.max(0, ...historyCounts.values()),
+      maxStreak, japanCount: themeCounts.get("japan") || 0,
+      maxThemeCount: Math.max(0, ...themeCounts.values()),
+    };
   };
-  const current = simulate(0), historyLimited = simulate(4);
-  const counts = result => ["geography", "english", "history"].map(id => `${id} ${result.subjectCounts.get(id) || 0}`).join("・");
-  console.log(`300問シミュレーション（歴史だけ直近4問を避ける）：`);
-  console.log(`  従来：${counts(current)}・横断 ${current.link}問・歴史1問あたり最大 ${current.historyMax}回`);
-  console.log(`  変更後：${counts(historyLimited)}・横断 ${historyLimited.link}問・歴史 ${historyLimited.historyTotal}問・歴史1問あたり最大 ${historyLimited.historyMax}回`);
-  if (historyLimited.historyMax >= current.historyMax) err("歴史だけの再出題間隔を広げても、最大くり返し回数が減っていません");
-  for (const id of ["geography", "english"]) {
-    const diff = Math.abs((historyLimited.subjectCounts.get(id) || 0) - (current.subjectCounts.get(id) || 0));
-    if (diff > 5) err(`歴史の問題だけを入れ替えた結果、${id}の出題数が大きく変わりました（差 ${diff}問）`);
+  const seeds = Array.from({ length: 20 }, (_, i) => 1009 + i * 7919);
+  const before = seeds.map(seed => run(seed, Infinity));
+  const after = seeds.map(seed => run(seed, 5));
+  const summary = results => {
+    const ids = ["geography", "english", "history"];
+    const subjects = Object.fromEntries(ids.map(id => {
+      const values = results.map(r => r.subjectCounts.get(id) || 0);
+      return [id, { average: Math.round(values.reduce((a, b) => a + b, 0) / values.length), min: Math.min(...values), max: Math.max(...values) }];
+    }));
+    return {
+      maxThemeStreak: Math.max(...results.map(r => r.maxStreak)),
+      maxJapanCount: Math.max(...results.map(r => r.japanCount)),
+      maxThemeCount: Math.max(...results.map(r => r.maxThemeCount)),
+      maxHistoryRepeat: Math.max(...results.map(r => r.historyMax)),
+      subjects,
+      averageLinks: Math.round(results.reduce((sum, r) => sum + r.link, 0) / results.length),
+    };
+  };
+  const oldStats = summary(before), newStats = summary(after);
+  console.log("300問×20回シミュレーション（乱数 seed を変更）");
+  console.log(`  変更前：同じテーマ最長 ${oldStats.maxThemeStreak}問・日本テーマ最大 ${oldStats.maxJapanCount}問・歴史1問の最大 ${oldStats.maxHistoryRepeat}回`);
+  console.log(`  変更後：同じテーマ最長 ${newStats.maxThemeStreak}問・日本テーマ最大 ${newStats.maxJapanCount}問・歴史1問の最大 ${newStats.maxHistoryRepeat}回`);
+  for (const id of ["geography", "english", "history"]) {
+    const a = oldStats.subjects[id], b = newStats.subjects[id];
+    console.log(`  ${id} 出題数（変更前 平均${a.average}・${a.min}〜${a.max}／変更後 平均${b.average}・${b.min}〜${b.max}）`);
   }
-  if (historyLimited.link < 60) err(`教科をまたいだつながりが少なすぎます（300問中 ${historyLimited.link}問）`);
+  console.log(`  教科横断の平均：変更前 ${oldStats.averageLinks}問／変更後 ${newStats.averageLinks}問`);
+  if (newStats.maxThemeStreak > 5) err(`同じテーマのつながりが5問を超えて続いています（最大 ${newStats.maxThemeStreak}問）`);
+  if (newStats.maxJapanCount > 150) err(`日本テーマが300問の半分を超えています（最大 ${newStats.maxJapanCount}問）`);
+  if (newStats.maxThemeCount > 150) err(`1つのテーマが300問の半分を超えています（最大 ${newStats.maxThemeCount}問）`);
+  if (newStats.maxThemeStreak >= oldStats.maxThemeStreak) err("テーマ連続制御によって、最長連続数が減っていません");
+}
+// テーマ連続数が上限に達したら、教科・テーマ名に関係なく mode:new に切り替える。
+{
+  const last = { id: "test:last", subject: "geography", tags: ["test-theme"] };
+  const candidates = [
+    { id: "test:same", subject: "english", tags: ["test-theme"] },
+    { id: "test:other", subject: "history", tags: ["other-theme"] },
+  ];
+  const state = { ...LC.fresh(), streakTag: "test-theme", tagStreak: 5 };
+  const next = LC.pickNext({ pool: candidates, last, state, weak: new Set(), rnd: () => 0 });
+  if (next.mode !== "new" || next.q.id !== "test:other") err("同じテーマが5問続いたあと、新しいテーマの問題に切り替わりません");
 }
 
 if (notes.length) console.log(`\n注意 ${notes.length}件\n` + notes.map(s => "  - " + s).join("\n"));
