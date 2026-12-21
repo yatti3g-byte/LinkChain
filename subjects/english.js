@@ -30,7 +30,7 @@
         const sameThemePos = samePos.filter(x => targetTags.some(tag => (LINK_TAGS[tag].terms.english || []).includes(x.word)));
         const sameGradeTheme = pool.filter(x => usable(x) && x.grade === w.grade
           && targetTags.some(tag => (LINK_TAGS[tag].terms.english || []).includes(x.word)));
-        const tiers = [sameGradePos, samePos, sameThemePos, sameGradeTheme,
+        const tiers = [sameGradePos, sameThemePos, samePos, sameGradeTheme,
           pool.filter(x => usable(x) && x.grade === w.grade), pool.filter(usable)];
         const others = tiers.find(items => items.length >= 3) || [];
         const wrong = LinkChain.shuffle(others, rnd).slice(0, 3);
