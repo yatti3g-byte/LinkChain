@@ -489,6 +489,7 @@ for (const grade of ["5", "4", "3"]) {
       } else { activeTag = null; streak = 0; }
       maxTagStreak = Math.max(maxTagStreak, streak);
       LC.record(state, q, i % 5 !== 4, mode === "link", false, mode, via);
+      if (picker === legacyPickNext) state.forceTaggedNext = false; // 変更前の出題には、この復帰ルールはなかった。
       last = q;
     }
     return { subjectCounts, untaggedEnglish, links, weakCount, maxTagStreak, maxThemeCount: Math.max(0, ...themeCounts.values()) };
