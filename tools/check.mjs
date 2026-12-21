@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// LinkChain のチェック：StudyDesk・GeoDrill のデータを読んで、問題が作れるか・つながりが切れていないかを確かめる。
+// LinkChain のチェック：StudyDesk・GeoDrill のデータと、内蔵の歴史問題を読み、問題やつながりを確かめる。
 // 使い方：node tools/check.mjs <StudyDesk（ThinkTrace）のフォルダ> <GeoDrill のフォルダ>
 //   例）node tools/check.mjs ../ThinkTrace ../GeoDrill
 // StudyDesk・GeoDrill 側のデータの形が変わったら、ここで止まる（約束が守られているかの確認）。
@@ -25,7 +25,7 @@ const ctx = {
   setTimeout,
 };
 vm.createContext(ctx);
-for (const f of ["engine.js", "links.js", "subjects/geography.js", "subjects/english.js"]) vm.runInContext(fs.readFileSync(path.join(root, f), "utf8"), ctx, { filename: f });
+for (const f of ["engine.js", "links.js", "subjects/geography.js", "subjects/english.js", "subjects/history.js"]) vm.runInContext(fs.readFileSync(path.join(root, f), "utf8"), ctx, { filename: f });
 // geography.js は Function(...) で変数を探すので、同じ文脈で動くようにする
 ctx.Function = (...a) => vm.runInContext(`(function(){ ${a[a.length - 1]} })`, ctx);
 
@@ -33,6 +33,13 @@ const LC = vm.runInContext("LinkChain", ctx), TAGS = vm.runInContext("LINK_TAGS"
 const loaded = [];
 for (const s of LC.subjects) { if (await s.load()) loaded.push(s); else err(`教科「${s.name}」のデータを読み込めません`); }
 
+const historySubject = LC.subjects.find(s => s.id === "history");
+if (!historySubject) err("歴史の教科が登録されていません");
+else {
+  const historyQuestions = historySubject.questions({ grade: "3" });
+  if (historyQuestions.length < 12) err(`歴史の問題が少なすぎます（${historyQuestions.length}問）`);
+  for (const q of historyQuestions) if (!/^history:[a-z0-9-]+$/.test(q.id)) err(`歴史の問題 id が正しくありません（${q.id}）`);
+}
 const WORDS = vm.runInContext("typeof WORDS !== 'undefined' ? WORDS : []", ctx);
 const wordSet = new Set(WORDS.map(w => w.word));
 // 地理の問題 id ごとのテーマ表が、実際の GeoDrill の問題と合っているか。
@@ -167,6 +174,18 @@ for (const grade of ["5", "4", "3"]) {
   if (Object.prototype.hasOwnProperty.call(loadedState.due, "geo:old-correct")) err("古い正解問題の復習予定が load() で消えていません");
   if (!Object.prototype.hasOwnProperty.call(loadedState.due, "geo:old-miss")) err("まちがい問題の復習予定まで load() で消えています");
   delete storage[LC.KEY];
+}
+
+// 歴史の問題が、同じテーマを持つ別教科の問題からつながって出るか。
+{
+  const pool = loaded.flatMap(s => s.questions({ grade: "3" }));
+  const history = pool.find(q => q.subject === "history" && q.tags.length);
+  const previous = history && pool.find(q => q.subject !== "history" && q.tags.some(t => history.tags.includes(t)));
+  if (!history || !previous) err("歴史と別教科をつなぐ問題がありません");
+  else {
+    const next = LC.pickNext({ pool, last: previous, state: LC.fresh(), weak: new Set(), rnd: () => 0 });
+    if (next.mode !== "link" || next.q.subject !== "history" || !next.q.tags.some(t => previous.tags.includes(t))) err("別教科から歴史へのつながり出題ができません");
+  }
 }
 
 // 次の問題の選び方：つながりのある問題が、別の教科から選ばれるか

@@ -28,13 +28,13 @@ const LINK_TAGS = {
   snow:     { label: "雪・寒さ", terms: { geography: ["雪", "冷帯", "寒帯", "氷河", "北極"], english: ["snow", "cold", "winter", "ice"] } },
   heat:     { label: "暑さ",     terms: { geography: ["熱帯", "赤道"],               english: ["hot", "warm", "summer", "sun"] } },
   season:   { label: "季節",     terms: { geography: ["季節", "夏", "冬"],            english: ["season", "summer", "winter", "spring"] } },
-  sea:      { label: "海",       terms: { geography: ["太平洋", "大西洋", "インド洋", "北極海", "湾"], english: ["sea", "ocean", "beach", "fish"] } },
+  sea:      { label: "海",       terms: { geography: ["太平洋", "大西洋", "インド洋", "北極海", "湾"], english: ["sea", "ocean", "beach", "fish"], history: ["遣唐使", "勘合貿易", "朱印船貿易", "南蛮貿易"] } },
   river:    { label: "川",       terms: { geography: ["川", "河川"],                 english: ["river", "water"] } },
   mountain: { label: "山",       terms: { geography: ["山脈", "山", "高原"],          english: ["mountain"] } },
   island:   { label: "島",       terms: { geography: ["島"],                         english: ["island", "sea"] } },
   forest:   { label: "森",       terms: { geography: ["森林", "熱帯雨林", "森林帯"],   english: ["forest", "tree"] } },
-  farm:     { label: "農業・食べ物", terms: { geography: ["稲作", "農業", "栽培", "放牧", "小麦", "農作物"], english: ["rice", "bread", "meat", "vegetable", "milk"] } },
-  people:   { label: "人々・言葉", terms: { geography: ["人口", "人々", "言語"],       english: ["people", "language", "english"] } },
-  japan:    { label: "日本",     terms: { geography: [],                              english: ["japan"] } },
+  farm:     { label: "農業・食べ物", terms: { geography: ["稲作", "農業", "栽培", "放牧", "小麦", "農作物"], english: ["rice", "bread", "meat", "vegetable", "milk"], history: ["稲作", "二毛作", "荘園", "太閤検地"] } },
+  people:   { label: "人々・言葉", terms: { geography: ["人口", "人々", "言語"],       english: ["people", "language", "english"], history: ["アイヌ民族", "琉球王国"] } },
+  japan:    { label: "日本",     terms: { geography: [],                              english: ["japan"], history: ["大日本帝国憲法", "日本国憲法", "明治政府"] } },
 };
 if (typeof module !== "undefined") module.exports = LINK_TAGS;

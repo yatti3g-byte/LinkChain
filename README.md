@@ -1,25 +1,26 @@
 # LinkChain
 
-中学の世界地理と英単語を、1問ずつ「つながり」でつなげて覚える無料の学習アプリです。
+中学の世界地理・日本史と英単語を、1問ずつ「つながり」でつなげて覚える無料の学習アプリです。
 公開 URL：https://yatti3g-byte.github.io/LinkChain/
 
-偏西風（地理）→ wind（英語）→ 季節風（地理）のように、前の問題と同じテーマ（風・海・山など）の問題を別の教科から出します。
+偏西風（地理）→ wind（英語）→ 季節風（地理）、遣唐使（歴史）→ 海（地理）のように、前の問題と同じテーマ（風・海・山など）の問題を別の教科から出します。
 
 ## しくみ
 
-LinkChain は自分では問題を持たず、同じアドレス（`yatti3g-byte.github.io`）にある別のアプリのデータを読み込んで使います。
+地理と英語は同じアドレス（`yatti3g-byte.github.io`）にある別のアプリのデータを読み込み、歴史は `subjects/history.js` 内のオリジナル問題を使います。
 
 | 教科 | 問題のもと | 復習に使う記録（読むだけ） |
 |---|---|---|
 | 地理 | GeoDrill の `/GeoDrill/data/*.js`（`type: "choice"` で、図がいらない問題） | `geoDrillState_v1.wrongIds` |
 | 英語 | StudyDesk の `/ThinkTrace/shared/words.js`（`WORDS`） | `wordCardsV1.words[単語].review`、級は `thinkTraceSharedGrade` |
+| 歴史 | LinkChain の `subjects/history.js`（中学日本史の問題） | なし（LinkChain 内の問題） |
 
 | ファイル | 内容 |
 |---|---|
 | `index.html` | 画面 |
 | `engine.js` | 教科の登録・次の問題の選び方・記録（`linkChainV1`） |
 | `links.js` | つながり（テーマ）と、各教科のどの言葉がそのテーマに入るか（`terms` の教科 id ごとに定義） |
-| `subjects/geography.js`・`subjects/english.js` | 教科ごとの読み込みと問題の作り方 |
+| `subjects/geography.js`・`subjects/english.js`・`subjects/history.js` | 教科ごとの読み込みと問題の作り方 |
 | `tools/check.mjs` | チェック |
 
 ### 次の問題の選び方
@@ -32,7 +33,7 @@ LinkChain は自分では問題を持たず、同じアドレス（`yatti3g-byte
 
 ### 教科を足すとき
 
-1. `subjects/<教科>.js` を作り、`LinkChain.addSubject({ id, name, color, load, questions, weak, bridge })` を呼ぶ（形は `engine.js` の説明）。
+1. `subjects/<教科>.js` を作り、`LinkChain.addSubject({ id, name, color, load, questions, weak, bridge })` を呼ぶ（形は `engine.js` の説明）。歴史の問題 id は `history:<id>`。
 2. `links.js` の各つながりの `terms` に、その教科 id で言葉を足す。
 3. `index.html` で読み込み、`tools/check.mjs` にその教科のデータ読み込み・問題形式の確認を追加する。テーマの横断数や問題数の確認は教科共通で行う。外部リポジトリのデータを使う場合だけ、CI にそのリポジトリを追加する。
 

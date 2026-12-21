@@ -9,6 +9,7 @@ Claude 以外の AI（Codex・ChatGPT など）のためのルールの入口で
 - LinkChain の保存キー `linkChainV1` と問題の id の形は変えない。
 - 画面の文言は中学生が読める日本語にする。
 - 教科をまたぐ「つながり」は `links.js` の `terms` に教科 id ごとに定義し、チェックも教科共通で行う。
+- 歴史は `subjects/history.js` 内の問題を使い、問題 id は `history:<id>` とする。
 - `main` に直接 push しない。
 
 ## チェック
