@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// LinkChain のチェック：StudyDesk・GeoDrill のデータと、内蔵の歴史問題を読み、問題やつながりを確かめる。
+// LinkChain のチェック：StudyDesk・GeoDrill・歴史データを読み、問題やつながりを確かめる。
 // 使い方：node tools/check.mjs <StudyDesk（ThinkTrace）のフォルダ> <GeoDrill のフォルダ>
 //   例）node tools/check.mjs ../ThinkTrace ../GeoDrill
 // StudyDesk・GeoDrill 側のデータの形が変わったら、ここで止まる（約束が守られているかの確認）。
@@ -19,7 +19,7 @@ const ctx = {
   console, Math, JSON, Set, Map, Promise, Function,
   localStorage: { getItem: k => (k in storage ? storage[k] : null), setItem: (k, v) => { storage[k] = String(v); } },
   document: { head: { appendChild(s) {
-    const file = s.src.startsWith("/ThinkTrace/") ? path.join(studyDir, s.src.slice("/ThinkTrace/".length)) : s.src.startsWith("/GeoDrill/") ? path.join(geoDir, s.src.slice("/GeoDrill/".length)) : null;
+    const file = s.src.startsWith("/ThinkTrace/") ? path.join(studyDir, s.src.slice("/ThinkTrace/".length)) : s.src.startsWith("/GeoDrill/") ? path.join(geoDir, s.src.slice("/GeoDrill/".length)) : s.src.startsWith("data/") ? path.join(root, s.src) : null;
     try { vm.runInContext(fs.readFileSync(file, "utf8"), ctx, { filename: file }); setTimeout(s.onload); } catch (e) { err(`${s.src} を読み込めません（${e.message}）`); setTimeout(s.onerror); }
   } }, createElement: () => ({}) },
   setTimeout,
@@ -33,6 +33,30 @@ const LC = vm.runInContext("LinkChain", ctx), TAGS = vm.runInContext("LINK_TAGS"
 const loaded = [];
 for (const s of LC.subjects) { if (await s.load()) loaded.push(s); else err(`教科「${s.name}」のデータを読み込めません`); }
 
+const historyData = vm.runInContext("typeof historyQuestions !== 'undefined' ? historyQuestions : null", ctx);
+if (!Array.isArray(historyData)) err("data/history.js の historyQuestions が読み込めません");
+else {
+  const dataIds = new Set();
+  for (const [i, item] of historyData.entries()) {
+    const where = `data/history.js の ${i + 1}問目`;
+    const allowed = new Set(["id", "type", "question", "choices", "answer", "point", "unit"]);
+    if (!item || typeof item !== "object" || Array.isArray(item)
+      || Object.keys(item).some(key => !allowed.has(key))
+      || typeof item.id !== "string" || !item.id
+      || item.type !== "choice"
+      || typeof item.question !== "string" || !item.question
+      || !Array.isArray(item.choices) || item.choices.length !== 4 || item.choices.some(c => typeof c !== "string")
+      || typeof item.answer !== "string" || typeof item.point !== "string" || !item.point
+      || (item.unit !== undefined && (typeof item.unit !== "string" || !item.unit))) {
+      err(`${where}：{ id, type:"choice", question, choices, answer, point, unit? } の形ではありません`);
+      continue;
+    }
+    if (!item.choices.includes(item.answer)) err(`${where}：choices に answer がありません`);
+    if (dataIds.has(item.id)) err(`${where}：id「${item.id}」が重複しています`);
+    dataIds.add(item.id);
+  }
+  console.log(`歴史データ：${historyData.length}問、形式・正解選択肢・id 重複なし`);
+}
 const historySubject = LC.subjects.find(s => s.id === "history");
 if (!historySubject) err("歴史の教科が登録されていません");
 else {
