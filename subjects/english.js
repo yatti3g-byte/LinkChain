@@ -10,6 +10,11 @@
   let words = [];
   const show = w => (w.proper ? w.word[0].toUpperCase() + w.word.slice(1) : w.word);
   const short = ja => ja.replace(/：.*/, "").trim();
+  const meaningParts = ja => short(ja).split(/[、,，・;；/／]/).map(part => part.trim()).filter(Boolean);
+  const sharesMeaning = (a, b) => {
+    const parts = new Set(meaningParts(a));
+    return meaningParts(b).some(part => parts.has(part));
+  };
   const tagsOf = word => Object.keys(LINK_TAGS).filter(t => (LINK_TAGS[t].terms.english || []).includes(word));
 
   LinkChain.addSubject({
@@ -24,7 +29,7 @@
       const out = [];
       for (const w of pool) {
         const targetTags = tagsOf(w.word);
-        const usable = x => x !== w && short(x.ja) !== short(w.ja);
+        const usable = x => x !== w && !sharesMeaning(x.ja, w.ja);
         const posParts = value => value.split("・");
         const samePos = x => posParts(x.pos).some(pos => posParts(w.pos).includes(pos));
         const sameTheme = x => targetTags.some(tag => (LINK_TAGS[tag].terms.english || []).includes(x.word));
@@ -35,14 +40,14 @@
         const sameGradeTheme = pool.filter(x => usable(x) && x.grade === w.grade && sameTheme(x));
         const tiers = [sameThemePos, sameThemeAnyPos, sameGradePos, allSamePos, sameGradeTheme,
           pool.filter(x => usable(x) && x.grade === w.grade), pool.filter(usable)];
-        const wrong = [], usedWords = new Set([w.word]), usedMeanings = new Set([short(w.ja)]);
+        const wrong = [], usedWords = new Set([w.word]), usedMeanings = new Set(meaningParts(w.ja));
         for (const tier of tiers) {
           for (const candidate of LinkChain.shuffle(tier, rnd)) {
-            const meaning = short(candidate.ja);
-            if (usedWords.has(candidate.word) || usedMeanings.has(meaning)) continue;
+            const meanings = meaningParts(candidate.ja);
+            if (usedWords.has(candidate.word) || meanings.some(meaning => usedMeanings.has(meaning))) continue;
             wrong.push(candidate);
             usedWords.add(candidate.word);
-            usedMeanings.add(meaning);
+            for (const meaning of meanings) usedMeanings.add(meaning);
             if (wrong.length === 3) break;
           }
           if (wrong.length === 3) break;
