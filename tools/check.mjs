@@ -19,7 +19,7 @@ const ctx = {
   console, Math, JSON, Set, Map, Promise, Function,
   localStorage: { getItem: k => (k in storage ? storage[k] : null), setItem: (k, v) => { storage[k] = String(v); } },
   document: { head: { appendChild(s) {
-    const file = s.src.startsWith("/ThinkTrace/") ? path.join(studyDir, s.src.slice("/ThinkTrace/".length)) : s.src.startsWith("/GeoDrill/") ? path.join(geoDir, s.src.slice("/GeoDrill/".length)) : s.src.startsWith("/LinkChain/") ? path.join(root, s.src.slice("/LinkChain/".length)) : null;
+    const file = s.src.startsWith("/ThinkTrace/") ? path.join(studyDir, s.src.slice("/ThinkTrace/".length)) : s.src.startsWith("/GeoDrill/") ? path.join(geoDir, s.src.slice("/GeoDrill/".length)) : s.src.startsWith("data/") ? path.join(root, s.src) : null;
     try { vm.runInContext(fs.readFileSync(file, "utf8"), ctx, { filename: file }); setTimeout(s.onload); } catch (e) { err(`${s.src} を読み込めません（${e.message}）`); setTimeout(s.onerror); }
   } }, createElement: () => ({}) },
   setTimeout,
