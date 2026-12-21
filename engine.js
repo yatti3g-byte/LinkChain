@@ -71,15 +71,24 @@ const LinkChain = (() => {
       (state.themeCounts && state.themeCounts[tag] || 0) >= Math.floor((themeWindow + 1) * maxThemeShare));
     // まず候補から教科を選び、直近問題や上限に達したテーマを避ける場合も同じ教科の中で差し替える。
     // そのため、問題の入れ替えで教科ごとの出題数が大きく変わらない。
-    const pickWithinSubject = (arr, { avoidPreviousTags = false, preferShared = false } = {}) => {
+    const pickWithinSubject = (arr, { avoidPreviousTags = false, preferShared = false, preserveTags = false } = {}) => {
       const q = pick(arr);
       const isAvoided = item => (recentBySubject[item.subject] || []).includes(item.id)
         || overusedTheme(item)
         || (avoidPreviousTags && (item.tags || []).some(tag => (last.tags || []).includes(tag)));
       if (!isAvoided(q)) return q;
       const alternatives = pool.filter(item => item.subject === q.subject && fresh(item) && !isAvoided(item));
-      const shared = alternatives.filter(item => (item.tags || []).some(tag => (last?.tags || []).includes(tag)));
-      if (preferShared && shared.length) return pick(shared);
+      const sameTags = alternatives.filter(item => {
+        const a = [...(item.tags || [])].sort(), b = [...(q.tags || [])].sort();
+        return a.length === b.length && a.every((tag, i) => tag === b[i]);
+      });
+      if (preferShared) {
+        const shared = alternatives.filter(item => (item.tags || []).some(tag => (last?.tags || []).includes(tag)));
+        const sameShared = sameTags.filter(item => (item.tags || []).some(tag => (last?.tags || []).includes(tag)));
+        if (sameShared.length) return pick(sameShared);
+        if (shared.length) return pick(shared);
+      }
+      if (preserveTags && sameTags.length) return pick(sameTags);
       return alternatives.length ? pick(alternatives) : q;
     };
     // 同じテーマが続きすぎたら、次はそのテーマと重ならない新しい問題へ切り替える。
@@ -118,7 +127,7 @@ const LinkChain = (() => {
     const cand = pool.filter(fresh);
     const tagged = cand.filter(q => q.tags && q.tags.length);
     const from = tagged.length && rnd() < 0.7 ? tagged : cand.length ? cand : pool;
-    return { q: pickWithinSubject(from, { avoidPreviousTags: breakThemeChain }), mode: "new" };
+    return { q: pickWithinSubject(from, { avoidPreviousTags: breakThemeChain, preserveTags: !breakThemeChain }), mode: "new" };
   }
 
   // 答えたあとの記録の更新。まちがえた問題は3問解いたあとに復習する。
