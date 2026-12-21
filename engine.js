@@ -172,7 +172,7 @@ const LinkChain = (() => {
         const available = eligible(group);
         return pick(available.length ? available : group);
       }
-      const preferred = rnd() < 0.85 ? tagged : untagged;
+      const preferred = rnd() < 0.82 ? tagged : untagged;
       const primary = eligible(preferred);
       if (primary.length) return pick(primary);
       // 選んだ種類がすべて直近・上限対象なら、同じ教科の反対側の種類へ広げる。
