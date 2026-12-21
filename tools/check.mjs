@@ -218,6 +218,15 @@ for (const grade of ["5", "4", "3"]) {
 // テーマが一つに固定されないことを、乱数を変えて20回×300問で確認する。
 {
   const pool = loaded.flatMap(s => s.questions({ grade: "3" }));
+  const coverage = new Map();
+  for (const q of pool) for (const tag of q.tags || []) {
+    if (!coverage.has(tag)) coverage.set(tag, new Map());
+    const bySubject = coverage.get(tag);
+    bySubject.set(q.subject, (bySubject.get(q.subject) || 0) + 1);
+  }
+  console.log("テーマ別の全問題数：" + [...coverage.entries()].map(([tag, counts]) =>
+    `${tag} ${[...counts.entries()].map(([subject, n]) => `${subject} ${n}`).join("/")}`
+  ).join("・"));
   const run = (seed, maxTagStreak) => {
     const state = LC.fresh(); let last = null, link = 0;
     const subjectCounts = new Map(), themeCounts = new Map(), historyCounts = new Map();
