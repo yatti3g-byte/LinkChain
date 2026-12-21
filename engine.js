@@ -16,7 +16,7 @@ const LinkChain = (() => {
   const addSubject = s => { subjects.push(s); };
 
   // ---- 記録（読めない・こわれているときは、はじめからにする） ----
-  const fresh = () => ({ v: 1, combo: 0, best: 0, links: 0, attempts: 0, recent: [], recentIds: [], recentBySubject: {}, themeRecent: [], themeCounts: {}, streakTag: null, tagStreak: 0, due: {}, miss: {}, subjects: null, grade: null });
+  const fresh = () => ({ v: 1, combo: 0, best: 0, links: 0, attempts: 0, recent: [], recentIds: [], recentBySubject: {}, themeRecent: [], themeCounts: {}, tagStreaks: {}, streakTag: null, tagStreak: 0, due: {}, miss: {}, subjects: null, grade: null });
   function load() {
     try {
       const v = JSON.parse(localStorage.getItem(KEY));
@@ -36,8 +36,16 @@ const LinkChain = (() => {
       // 旧形式の歴史専用記録を、教科共通の記録へ移す。
       if (Array.isArray(s.historyRecentIds)) s.recentBySubject.history = [...new Set([...(s.recentBySubject.history || []), ...s.historyRecentIds])].slice(-10);
       delete s.historyRecentIds;
-      if (typeof s.streakTag !== "string") s.streakTag = null;
-      if (!Number.isInteger(s.tagStreak) || s.tagStreak < 0) s.tagStreak = 0;
+      if (!s.tagStreaks || typeof s.tagStreaks !== "object" || Array.isArray(s.tagStreaks)) {
+        s.tagStreaks = {};
+        if (typeof s.streakTag === "string" && Number.isInteger(s.tagStreak) && s.tagStreak > 0) s.tagStreaks[s.streakTag] = s.tagStreak;
+      }
+      for (const [tag, count] of Object.entries(s.tagStreaks)) {
+        if (!Number.isInteger(count) || count < 0) delete s.tagStreaks[tag];
+      }
+      const longestTag = Object.entries(s.tagStreaks).sort((a, b) => b[1] - a[1])[0];
+      s.streakTag = longestTag ? longestTag[0] : null;
+      s.tagStreak = longestTag ? longestTag[1] : 0;
       for (const k of ["due", "miss"]) if (!s[k] || typeof s[k] !== "object" || Array.isArray(s[k])) s[k] = {};
       // 古い記録に残った「正解した問題の再出題予定」を整理する。
       for (const id of Object.keys(s.due)) if (!Object.prototype.hasOwnProperty.call(s.miss, id) || !(s.miss[id] > 0)) delete s.due[id];
@@ -151,13 +159,13 @@ const LinkChain = (() => {
     themeRecent.push(currentTags);
     state.themeRecent = themeRecent;
     for (const tag of currentTags) state.themeCounts[tag] = (state.themeCounts[tag] || 0) + 1;
-    if ((mode === "link" || mode === "related") && via) {
-      if (state.streakTag === via) state.tagStreak = (state.tagStreak || 0) + 1;
-      else { state.streakTag = via; state.tagStreak = 2; }
-    } else {
-      state.streakTag = null;
-      state.tagStreak = 0;
-    }
+    // 教科や出題モードではなく、前後の問題が共有する各テーマの連続数を記録する。
+    const nextTagStreaks = {};
+    for (const tag of currentTags) nextTagStreaks[tag] = (state.tagStreaks && state.tagStreaks[tag] || 0) + 1;
+    state.tagStreaks = nextTagStreaks;
+    const longestTag = Object.entries(nextTagStreaks).sort((a, b) => b[1] - a[1])[0];
+    state.streakTag = longestTag ? longestTag[0] : null;
+    state.tagStreak = longestTag ? longestTag[1] : 0;
     // due は古いものから消して、記録が大きくなりすぎないようにする（最大400問ぶん）
     const ids = Object.keys(state.due);
     if (ids.length > 400) ids.sort((a, b) => state.due[a] - state.due[b]).slice(0, ids.length - 400).forEach(id => delete state.due[id]);
