@@ -119,7 +119,7 @@ dialog::backdrop{background:#101a2c88}
   <div class="message" id="message" hidden></div>
   <button type="button" class="next" id="next" hidden>解説を読んだ → 次へ</button>
 </section>
-<div class="controls"><button class="pill" id="hintBtn">💡 ヒント</button></div>
+<div class="controls"><button class="pill" id="hintBtn">💡 ヒント</button><button class="pill" id="settingsBtn">設定</button></div>
 <p class="notice" id="notice"></p>
 
 <section class="about">
@@ -159,11 +159,23 @@ dialog::backdrop{background:#101a2c88}
     </ul>
     <h3>復習</h3>
     <ul>
-      <li>4問に1回は復習です。まちがえた問題が少しあとにもう一度出ます。</li>
-      <li>GeoDrill でまちがえた問題や、StudyDesk の単語カードで「要復習」の単語も出てきます。</li>
+      <li>まちがえた問題は、少しあとにもう一度出ます。</li>
+      <li>設定が「入」のときは、GeoDrill でまちがえた問題や、StudyDesk の単語カードで「要復習」の単語も、ときどき出てきます。</li>
     </ul>
     <h3>設定</h3>
     <ul><li>「教科」で地理・歴史・英語・理科を選べます。英単語は、英検5級だけ・4級まで・3級までから選べます。</li></ul>
+  </div>
+</dialog>
+<dialog id="settingsDlg" aria-labelledby="settingsTitle">
+  <div class="dlg-head"><h2 id="settingsTitle">設定</h2><button class="x" data-close aria-label="閉じる">✕</button></div>
+  <div class="dlg-body">
+    <h3>ほかのアプリの苦手を出す</h3>
+    <p>GeoDrill や StudyDesk で苦手になった問題も、ときどき出して復習します。</p>
+    <div class="pills" role="group" aria-label="ほかのアプリの苦手を出す">
+      <button class="opt" id="weakOn" data-weak="on" aria-pressed="true">入</button>
+      <button class="opt" id="weakOff" data-weak="off" aria-pressed="false">切</button>
+    </div>
+    <p class="notice">はじめは「入」になっています。</p>
   </div>
 </dialog>
 <dialog id="recordDlg" aria-labelledby="recordTitle">
@@ -221,6 +233,8 @@ dialog::backdrop{background:#101a2c88}
     $("subjectOpts").innerHTML = ready.map(s => `<button class="opt" data-subject="${s.id}" aria-pressed="${!state.subjects || state.subjects.includes(s.id)}">${s.name}</button>`).join(" ");
     $("gradeOpts").innerHTML = [...GRADES].map(([g, n]) => `<button class="opt" data-grade="${g}" aria-pressed="${g === validGrade(grade())}">${n}</button>`).join(" ");
     $("gradeGrp").hidden = !activeSubjects().some(s => s.id === "english");
+    $("weakOn").setAttribute("aria-pressed", String(state.weakEnabled));
+    $("weakOff").setAttribute("aria-pressed", String(!state.weakEnabled));
   }
 
   function show() {
@@ -282,6 +296,8 @@ dialog::backdrop{background:#101a2c88}
       if (!on.length) { toast("教科は1つ以上えらんでください"); return; }
       state.subjects = on.length === all.length ? null : on; LinkChain.save(state);
       buildPool(); renderSettings(); last = null; show();
+    } else if (t.dataset.weak) {
+      state.weakEnabled = t.dataset.weak === "on"; LinkChain.save(state); renderSettings();
     } else if (t.dataset.grade) {
       state.grade = t.dataset.grade; LinkChain.save(state);
       buildPool(); renderSettings(); show();
@@ -298,12 +314,14 @@ dialog::backdrop{background:#101a2c88}
     const m = $("message"); m.className = "message"; m.hidden = false; m.textContent = hintText;
   });
   $("helpBtn").addEventListener("click", () => $("helpDlg").showModal());
+  $("settingsBtn").addEventListener("click", () => { renderSettings(); $("settingsDlg").showModal(); });
   $("recordBtn").addEventListener("click", openRecord);
   $("resetBtn").addEventListener("click", () => {
     const b = $("resetBtn");
     if (!b.dataset.armed) { b.dataset.armed = "1"; b.textContent = "もう一度押すと、連続正解・最高記録・つないだ数を消します"; return; }
-    const keep = { subjects: state.subjects, grade: state.grade };
+    const keep = { subjects: state.subjects, grade: state.grade, weakEnabled: state.weakEnabled };
     state = { ...LinkChain.fresh(), ...keep }; LinkChain.save(state);
+    renderSettings();
     $("recordDlg").close(); last = null; toast("記録をリセットしました"); show();
   });
   // ほかのタブで記録が変わったら読み直す
