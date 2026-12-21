@@ -16,7 +16,7 @@ const LinkChain = (() => {
   const addSubject = s => { subjects.push(s); };
 
   // ---- 記録（読めない・こわれているときは、はじめからにする） ----
-  const fresh = () => ({ v: 1, combo: 0, best: 0, links: 0, attempts: 0, recent: [], recentIds: [], due: {}, miss: {}, subjects: null, grade: null });
+  const fresh = () => ({ v: 1, combo: 0, best: 0, links: 0, attempts: 0, recent: [], recentIds: [], historyRecentIds: [], due: {}, miss: {}, subjects: null, grade: null });
   function load() {
     try {
       const v = JSON.parse(localStorage.getItem(KEY));
@@ -25,6 +25,7 @@ const LinkChain = (() => {
       for (const k of ["combo", "best", "links", "attempts"]) s[k] = Number.isFinite(+s[k]) && +s[k] >= 0 ? Math.floor(+s[k]) : 0;
       if (!Array.isArray(s.recent)) s.recent = [];
       if (!Array.isArray(s.recentIds)) s.recentIds = [];
+      if (!Array.isArray(s.historyRecentIds)) s.historyRecentIds = [];
       for (const k of ["due", "miss"]) if (!s[k] || typeof s[k] !== "object" || Array.isArray(s[k])) s[k] = {};
       // 古い記録に残った「正解した問題の再出題予定」を整理する。
       for (const id of Object.keys(s.due)) if (!Object.prototype.hasOwnProperty.call(s.miss, id) || !(s.miss[id] > 0)) delete s.due[id];
@@ -42,7 +43,8 @@ const LinkChain = (() => {
   // それ以外は、前の問題と同じ「つながり」を持つ、別の教科の問題を優先する（なければ同じ教科、なければ新しい問題）。
   function pickNext({ pool, last, state, weak, rnd }) {
     const recentIds = new Set(state.recentIds || []);
-    const fresh = q => !recentIds.has(q.id) && (!last || q.id !== last.id);
+    const historyRecentIds = new Set(state.historyRecentIds || []);
+    const fresh = q => !recentIds.has(q.id) && (q.subject !== "history" || !historyRecentIds.has(q.id)) && (!last || q.id !== last.id);
     const pick = arr => arr[Math.floor(rnd() * arr.length)];
     // 自分でまちがえた問題は、3問解いたあとに優先して出す。
     // recentIds に入っていても復習対象なら出せるようにし、直前の問題だけは避ける。
@@ -86,7 +88,8 @@ const LinkChain = (() => {
       state.due[q.id] = state.attempts + 3;
     }
     state.recent = [...state.recent, q.label].slice(-12);
-    state.recentIds = [...(state.recentIds || []), q.id].slice(-10);
+    state.recentIds = [...(state.recentIds || []), q.id].slice(-8);
+    if (q.subject === "history") state.historyRecentIds = [...(state.historyRecentIds || []), q.id].slice(-10);
     // due は古いものから消して、記録が大きくなりすぎないようにする（最大400問ぶん）
     const ids = Object.keys(state.due);
     if (ids.length > 400) ids.sort((a, b) => state.due[a] - state.due[b]).slice(0, ids.length - 400).forEach(id => delete state.due[id]);
