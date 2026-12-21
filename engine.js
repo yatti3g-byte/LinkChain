@@ -137,8 +137,12 @@ const LinkChain = (() => {
         if (!bySubject.has(q.subject)) bySubject.set(q.subject, []);
         bySubject.get(q.subject).push(q);
       }
-      const groups = [...bySubject.values()];
-      return pickWithinSubject(pick(groups), { avoidPreviousTags: breakThemeChain, preserveTags: true });
+      // 先に教科を等しい確率で選び、その候補群の中だけで直近・テーマ上限を避ける。
+      const group = pick([...bySubject.values()]);
+      const avoided = q => subjectRecent(q.subject).includes(q.id) || overusedTheme(q)
+        || (breakThemeChain && (q.tags || []).some(tag => (last?.tags || []).includes(tag)));
+      const alternatives = group.filter(q => !avoided(q));
+      return pick(alternatives.length ? alternatives : group);
     };
     if (state.forceTaggedNext && taggedFresh.length) {
       return { q: pickBalanced(taggedFresh), mode: "new" };
@@ -150,7 +154,7 @@ const LinkChain = (() => {
     if (weakEnabled && state.attempts % 8 === 7) {
       const others = pool.filter(q => fresh(q) && weak.has(q.id));
       if (others.length) {
-        const shared = last && last.tags && last.tags.length
+        const shared = !breakThemeChain && last && last.tags && last.tags.length
           ? others.filter(q => (q.tags || []).some(tag => last.tags.includes(tag))) : [];
         const crossShared = shared.filter(q => q.subject !== last.subject);
         const q = pickBalanced(crossShared.length ? crossShared : shared.length ? shared : others);
