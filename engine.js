@@ -16,7 +16,7 @@ const LinkChain = (() => {
   const addSubject = s => { subjects.push(s); };
 
   // ---- 記録（読めない・こわれているときは、はじめからにする） ----
-  const fresh = () => ({ v: 1, combo: 0, best: 0, links: 0, attempts: 0, recent: [], recentIds: [], recentBySubject: {}, streakTag: null, tagStreak: 0, due: {}, miss: {}, subjects: null, grade: null });
+  const fresh = () => ({ v: 1, combo: 0, best: 0, links: 0, attempts: 0, recent: [], recentIds: [], recentBySubject: {}, themeCounts: {}, streakTag: null, tagStreak: 0, due: {}, miss: {}, subjects: null, grade: null });
   function load() {
     try {
       const v = JSON.parse(localStorage.getItem(KEY));
@@ -27,6 +27,11 @@ const LinkChain = (() => {
       if (!Array.isArray(s.recentIds)) s.recentIds = [];
       if (!s.recentBySubject || typeof s.recentBySubject !== "object" || Array.isArray(s.recentBySubject)) s.recentBySubject = {};
       for (const [id, ids] of Object.entries(s.recentBySubject)) if (!Array.isArray(ids)) s.recentBySubject[id] = [];
+      if (!s.themeCounts || typeof s.themeCounts !== "object" || Array.isArray(s.themeCounts)) s.themeCounts = {};
+      for (const [tag, count] of Object.entries(s.themeCounts)) {
+        if (!Number.isFinite(+count) || +count < 0) s.themeCounts[tag] = 0;
+        else s.themeCounts[tag] = Math.floor(+count);
+      }
       // 旧形式の歴史専用記録を、教科共通の記録へ移す。
       if (Array.isArray(s.historyRecentIds)) s.recentBySubject.history = [...new Set([...(s.recentBySubject.history || []), ...s.historyRecentIds])].slice(-10);
       delete s.historyRecentIds;
@@ -47,7 +52,7 @@ const LinkChain = (() => {
   // ---- 次の問題の選び方 ----
   // 自分でまちがえた問題は3問解いたあとに復習。ほかのアプリの苦手は4問に1回を目安に出す。
   // それ以外は、前の問題と同じ「つながり」を持つ、別の教科の問題を優先する（なければ同じ教科、なければ新しい問題）。
-  function pickNext({ pool, last, state, weak, rnd, maxTagStreak = 5 }) {
+  function pickNext({ pool, last, state, weak, rnd, maxTagStreak = 5, maxThemeShare = 0.5 }) {
     const recentIds = new Set(state.recentIds || []);
     const recentBySubject = state.recentBySubject || {};
     const fresh = q => !recentIds.has(q.id) && (!last || q.id !== last.id);
@@ -66,6 +71,13 @@ const LinkChain = (() => {
     // 同じテーマでつながる問題が続きすぎたら、次は「新しい問題」に切り替える。
     // テーマ名・教科名には依存せず、つながりの id と連続数だけで判断する。
     const breakThemeChain = state.tagStreak >= maxTagStreak && !!state.streakTag;
+    // あるテーマが全体の半分に達しそうなら、そのテーマを含まない候補を優先する。
+    const overusedTheme = q => state.attempts > 0 && (q.tags || []).some(tag =>
+      (state.themeCounts && state.themeCounts[tag] || 0) >= Math.floor((state.attempts + 1) * maxThemeShare));
+    const underThemeLimit = arr => {
+      const balanced = arr.filter(q => !overusedTheme(q));
+      return balanced.length ? balanced : arr;
+    };
     // 自分でまちがえた問題は、3問解いたあとに優先して出す。
     // recentIds に入っていても復習対象なら出せるようにし、直前の問題だけは避ける。
     const due = pool.filter(q => (state.miss[q.id] || 0) > 0 && (!last || q.id !== last.id) && state.due[q.id] !== undefined && state.due[q.id] <= state.attempts)
@@ -75,29 +87,30 @@ const LinkChain = (() => {
     // 4問に1回は、ほかのアプリでの苦手を復習する。
     const slot = state.attempts % 4;
     if (slot === 3) {
-      const others = pool.filter(q => fresh(q) && weak.has(q.id));
+      const others = underThemeLimit(pool.filter(q => fresh(q) && weak.has(q.id)));
       if (others.length) return { q: pick(others), mode: "weak" };
     }
     if (!breakThemeChain && last && last.tags && last.tags.length) {
       const share = q => q.tags && q.tags.some(t => last.tags.includes(t));
-      const cross = pool.filter(q => fresh(q) && q.subject !== last.subject && share(q));
+      const cross = underThemeLimit(pool.filter(q => fresh(q) && q.subject !== last.subject && share(q)));
       if (cross.length) {
         const q = pickVaried(cross, item => last.tags.find(t => (item.tags || []).includes(t)));
         return { q, mode: "link", via: last.tags.find(t => q.tags.includes(t)) };
       }
-      const same = pool.filter(q => fresh(q) && q.subject === last.subject && share(q));
+      const same = underThemeLimit(pool.filter(q => fresh(q) && q.subject === last.subject && share(q)));
       if (same.length) {
         const q = pickVaried(same, item => last.tags.find(t => (item.tags || []).includes(t)));
         return { q, mode: "related", via: last.tags.find(t => q.tags.includes(t)) };
       }
     }
     // つながりがないとき、または同じテーマが続きすぎたときは新しい問題へ。
-    const cand = pool.filter(fresh);
+    const allFresh = pool.filter(fresh);
+    const cand = underThemeLimit(allFresh);
     // テーマの連続を切るときは、直前のテーマを持たない問題を優先する。
     const outsideTheme = breakThemeChain ? cand.filter(q => !(q.tags || []).includes(state.streakTag)) : [];
     const tagged = cand.filter(q => q.tags && q.tags.length);
     const from = outsideTheme.length ? outsideTheme
-      : tagged.length && rnd() < 0.7 ? tagged : cand.length ? cand : pool;
+      : tagged.length && rnd() < 0.7 ? tagged : cand.length ? cand : allFresh.length ? allFresh : pool;
     return { q: pickVaried(from), mode: "new" };
   }
 
@@ -122,6 +135,8 @@ const LinkChain = (() => {
       state.recentBySubject = state.recentBySubject || {};
       state.recentBySubject[q.subject] = [...(state.recentBySubject[q.subject] || []), q.id].slice(-10);
     }
+    state.themeCounts = state.themeCounts || {};
+    for (const tag of q.tags || []) state.themeCounts[tag] = (state.themeCounts[tag] || 0) + 1;
     if ((mode === "link" || mode === "related") && via) {
       if (state.streakTag === via) state.tagStreak = (state.tagStreak || 0) + 1;
       else { state.streakTag = via; state.tagStreak = 2; }
