@@ -13,6 +13,18 @@ const [studyDir = "../ThinkTrace", geoDir = "../GeoDrill"] = process.argv.slice(
 const errors = [], notes = [];
 const err = m => errors.push(m), note = m => notes.push(m);
 
+// index.html の src なし script は、ブラウザで実行する前に構文だけを検査する。
+{
+  const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
+  const scripts = [...html.matchAll(/<script\\b(?![^>]*\\bsrc\\s*=)[^>]*>([\\s\\S]*?)<\\/script>/gi)];
+  if (!scripts.length) err("index.html にインライン script がありません");
+  for (const [i, match] of scripts.entries()) {
+    try { new Function(match[1]); }
+    catch (e) { err(`index.html のインライン script ${i + 1} に構文エラーがあります（${e.message}）`); }
+  }
+  if (scripts.length) console.log(`index.html：インライン script ${scripts.length}個の構文を確認`);
+}
+
 // ブラウザのかわり：読み込むファイルの場所を、手元のフォルダに置きかえる
 const storage = {};
 const ctx = {
@@ -490,12 +502,14 @@ for (const grade of ["5", "4", "3"]) {
   const run = (seed, weakSet, picker) => {
     const state = LC.fresh();
     let last = null, activeTag = null, streak = 0, maxTagStreak = 0, links = 0, weakCount = 0, untaggedEnglish = 0;
-    const subjectCounts = new Map(), themeCounts = new Map();
+    const subjectCounts = new Map(), themeCounts = new Map(), questionIds = new Set(), untaggedQuestionIds = new Set();
     let value = seed;
     const rnd = () => (value = (value * 16807) % 2147483647) / 2147483647;
     for (let i = 0; i < 300; i++) {
       const { q, mode, via } = picker({ pool, last, state, weak: weakSet, rnd });
       subjectCounts.set(q.subject, (subjectCounts.get(q.subject) || 0) + 1);
+      questionIds.add(q.id);
+      if (!(q.tags || []).length) untaggedQuestionIds.add(q.id);
       if (q.subject === "english" && !(q.tags || []).length) untaggedEnglish++;
       for (const tag of new Set(q.tags || [])) themeCounts.set(tag, (themeCounts.get(tag) || 0) + 1);
       if (mode === "link") links++;
@@ -509,7 +523,7 @@ for (const grade of ["5", "4", "3"]) {
       if (picker === legacyPickNext) state.forceTaggedNext = false; // 変更前の出題には、この復帰ルールはなかった。
       last = q;
     }
-    return { subjectCounts, untaggedEnglish, links, weakCount, maxTagStreak, maxThemeCount: Math.max(0, ...themeCounts.values()) };
+    return { subjectCounts, untaggedEnglish, questionIds, untaggedQuestionIds, links, weakCount, maxTagStreak, maxThemeCount: Math.max(0, ...themeCounts.values()) };
   };
   const seeds = Array.from({ length: 20 }, (_, i) => 1009 + i * 7919);
   const summarize = results => {
@@ -520,6 +534,8 @@ for (const grade of ["5", "4", "3"]) {
     }));
     return {
       untaggedEnglish: results.reduce((n, r) => n + r.untaggedEnglish, 0) / (results.length * 300),
+      uniqueQuestionTypes: new Set(results.flatMap(r => [...r.questionIds])).size,
+      uniqueUntaggedQuestionTypes: new Set(results.flatMap(r => [...r.untaggedQuestionIds])).size,
       linkRate: results.reduce((n, r) => n + r.links, 0) / (results.length * 300),
       weakAverage: results.reduce((n, r) => n + r.weakCount, 0) / results.length,
       maxTagStreak: Math.max(...results.map(r => r.maxTagStreak)),
@@ -534,6 +550,8 @@ for (const grade of ["5", "4", "3"]) {
     const after = summarize(seeds.map(seed => run(seed, weakSet, args => LC.pickNext({ ...args, weakEnabled: true }))));
     console.log(`4級・要復習 ${count}語（各300問×20回）`);
     console.log(`  テーマのない英単語：変更前 ${fmt(before.untaggedEnglish)} → 変更後 ${fmt(after.untaggedEnglish)}`);
+    console.log(`  出てきた問題の種類（20回の合計）：変更前 ${before.uniqueQuestionTypes} → 変更後 ${after.uniqueQuestionTypes}`);
+    console.log(`  テーマのない問題の種類（20回の合計）：変更前 ${before.uniqueUntaggedQuestionTypes} → 変更後 ${after.uniqueUntaggedQuestionTypes}`);
     console.log(`  link の割合：変更前 ${fmt(before.linkRate)} → 変更後 ${fmt(after.linkRate)}`);
     console.log(`  ほかのアプリの苦手：変更前 平均${before.weakAverage.toFixed(1)}問 → 変更後 平均${after.weakAverage.toFixed(1)}問`);
     console.log(`  同じテーマの link/related 最長：変更前 ${before.maxTagStreak}問 → 変更後 ${after.maxTagStreak}問`);
@@ -549,6 +567,37 @@ for (const grade of ["5", "4", "3"]) {
   }
 }
  
+// 地理だけ・英語だけ・4教科のどの場合も、テーマのない問題が「新しい知識」として選ばれる。
+{
+  const allPool = loaded.flatMap(s => s.questions({ grade: "4" }));
+  const selections = [
+    ["地理だけ", allPool.filter(q => q.subject === "geography")],
+    ["英語だけ", allPool.filter(q => q.subject === "english")],
+    ["4教科", allPool],
+  ];
+  const seeds = Array.from({ length:  20 }, (_, i) => 1907 + i * 7919);
+  for (const [name, pool] of selections) {
+    const untagged = new Set(pool.filter(q => !(q.tags || []).length).map(q => q.id));
+    const seen = new Set(), seenAsNew = new Set();
+    for (const seed of seeds) {
+      const state = LC.fresh();
+      let last = null, value = seed;
+      const rnd = () => (value = (value * 16807) % 2147483647) / 2147483647;
+      for (let i = 0; i < 300; i++) {
+        const next = LC.pickNext({ pool, last, state, weak: new Set(), rnd });
+        seen.add(next.q.id);
+        if (!(next.q.tags || []).length && next.mode === "new") seenAsNew.add(next.q.id);
+        LC.record(state, next.q, true, next.mode === "link", false, next.mode, next.via);
+        last = next.q;
+      }
+    }
+    const coverage = untagged.size ? seenAsNew.size / untagged.size : 1;
+    console.log(`${name}：テーマのない問題 ${seenAsNew.size}/${untagged.size}種類（${(coverage * 100).toFixed(1)}%）を新しい知識として出題、全問題 ${seen.size}/${pool.length}種類`);
+    if (untagged.size && coverage < 0.5) err(`${name}でテーマのない問題の半分以上が新しい知識として出題されていません（${(coverage * 100).toFixed(1)}%）`);
+    if (untagged.size && !seenAsNew.size) err(`${name}でテーマのない問題が新しい知識として出題されていません`);
+  }
+}
+
 // 理科を追加する前（既存3教科）と後（4教科）を、乱数を変えて20回×300問で比較する。
 {
   const fullPool = loaded.flatMap(s => s.questions({ grade: "3" }));
