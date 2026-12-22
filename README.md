@@ -13,7 +13,7 @@
 |---|---|---|
 | 地理 | GeoDrill の `/GeoDrill/data/*.js`（`type: "choice"` で、図がいらない問題） | `geoDrillState_v1.wrongIds` |
 | 英語 | StudyDesk の `/ThinkTrace/shared/words.js`（`WORDS`） | `wordCardsV1.words[単語].review`、級は `thinkTraceSharedGrade`（未設定時は3級まで） |
-| 歴史 | LinkChain の `data/history.js`（`historyQuestions`。`{id, type:"choice", question, choices, answer, point, unit?, label?（歴史のみ・画面表示用）}`） | なし（LinkChain 内の問題） |
+| 歴史 | LinkChain の `data/history.js`（`historyQuestions`。`{id, type:"choice", question, choices, answer, point, unit?, label?（画面表示用の省略名。タグは answer の完全一致で判定）}`） | なし（LinkChain 内の問題） |
 | 理科 | LinkChain の `data/science.js`（`scienceQuestions`。`{id, type:"choice", question, choices, answer, point, unit?}`） | なし（LinkChain 内の問題） |
 | 国語 | LinkChain の `data/kokugo.js`（`kokugoQuestions`。`{id, type:"choice", question, choices, answer, point, unit?, label?}`） | なし（LinkChain 内の問題） |
 
@@ -40,7 +40,7 @@
 
 ### 教科を足すとき
 
-1. `data/<教科>.js` に LinkChain 専用情報を含まない問題データを置き、`subjects/<教科>.js` を作り、`LinkChain.addSubject({ id, name, color, load, questions, weak, bridge })` を呼ぶ（形は `engine.js` の説明）。問題データは教科の独立したファイルに置き、読み込み側で LinkChain 用に変換する。歴史・理科の問題 id は `history:<id>`・`science:<id>`・`kokugo:<id>`。
+1. `data/<教科>.js` に LinkChain 専用情報を含まない問題データを置き、`subjects/<教科>.js` を作り、`LinkChain.addSubject({ id, name, color, load, questions, weak, bridge })` を呼ぶ（形は `engine.js` の説明）。問題データは教科の独立したファイルに置き、読み込み側で LinkChain 用に変換する。歴史・理科・国語の問題 id は `history:<id>`・`science:<id>`・`kokugo:<id>`。
 2. `links.js` の各つながりの `terms` に、その教科 id で言葉を足す。
 3. `index.html` で読み込み、`tools/check.mjs` にその教科のデータ読み込み・問題形式の確認を追加する。テーマの横断数や問題数の確認は教科共通で行う。外部リポジトリのデータを使う場合だけ、CI にそのリポジトリを追加する。
 
