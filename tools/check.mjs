@@ -974,21 +974,10 @@ for (const grade of ["5", "4", "3"]) {
     if (after.maxThemeCount > 150) err(`要復習${count}語のとき、1テーマが300問の半分を超えています（${after.maxThemeCount}問）`);
     if (["geography", "history", "science", "english", "kokugo"].some(id => after.subjects[id].min === 0)) err(`要復習${count}語のシミュレーションで出題されない教科があります`);
   }
-  // 100問×20回。現行main相当（旧50%・復習3問後・旧6問間隔）と修正後を同じ乱数で比較する。
+  // 100問×20回。変更前は現在のmain、変更後はこのPRのtermsを同じ乱数で比較する。
   {
-    const legacyEnglishTerms = {
-      wind: ["wind", "weather"], rain: ["rain", "weather", "water"],
-      snow: ["snow", "cold", "winter", "ice"], heat: ["hot", "warm", "summer", "sun"],
-      season: ["season", "summer", "winter", "spring"], sea: ["sea", "ocean", "beach", "fish"],
-      river: ["river", "water"], mountain: ["mountain"], island: ["island", "sea"],
-      forest: ["forest", "tree"], farm: ["rice", "bread", "meat", "vegetable", "milk"],
-      people: ["people", "language", "english"], japan: ["japan"],
-    };
-    const beforePool = pool.map(q => {
-      if (q.subject === "english") return { ...q, tags: Object.entries(legacyEnglishTerms).filter(([, words]) => words.includes(q.word)).map(([tag]) => tag) };
-      if (q.subject === "kokugo" && q.label === "さんずい") return { ...q, tags: q.tags.filter(tag => tag !== "river") };
-      return q;
-    });
+    // 変更前はこのブランチの親（main）にある現行termsをそのまま使う。
+    const beforePool = pool.map(q => ({ ...q, tags: [...(q.tags || [])] }));
     const beforePicker = args => LC.pickNext({ ...args, maxThemeShare: 0.5, reviewLimit: Infinity, subjectRecentForAll: false, recentEnglishWordWindow: 0, newKnowledgeWeights: {} });
     const afterPicker = args => LC.pickNext({ ...args, maxThemeShare: 0.5 });
     const afterPicker40 = args => LC.pickNext({ ...args, maxThemeShare: 0.4 });
