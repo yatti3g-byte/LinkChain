@@ -1,7 +1,7 @@
-// 地理：GeoDrill（https://yatti3g-byte.github.io/GeoDrill/）の問題データを使う
+// 地理：GeoDrill の世界地理と LinkChain 内の独立した日本地理を、1教科にまとめて出す
 // 読むもの（約束。GeoDrill 側で変えるときは、ここも直す）：
-//   /GeoDrill/data/<単元>.js の問題の配列（[{ id, type: "choice", question, choices: [4つ], answer: 正解の文字, point }]）
-//   localStorage の geoDrillState_v1（GeoDrill の記録。{ wrongIds: [問題 id] }）… 読むだけ
+//   /GeoDrill/data/<単元>.js と data/japan-geography.js の問題配列（後者は japanGeoQuestions）
+//   localStorage の geoDrillState_v1（GeoDrill の記録。{ wrongIds: [問題 id] }）… 世界地理の geo: 問題だけに使う・読むだけ
 // 地図を見ないと答えられない問題（「地図で示した」「地図上に」など）と、選択式でない問題は使わない。
 (() => {
   "use strict";
