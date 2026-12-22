@@ -172,7 +172,7 @@ else {
   if (kokugoData.length < 40 || kokugoData.length > 60) err(`国語の問題数が目安の範囲外です（${kokugoData.length}問）`);
   if (kokugoData.some((item, i) => item.id !== expectedIds[i])) err("国語の id が k001 から順番になっていません");
   const k012 = kokugoData.find(item => item.id === "k012");
-  if (!k012 || k012.choices.includes("ころも") || k012.choices.includes("ねへん")) err("k012：補の部首の選択肢に、誤答として不適切な「ころも」「ねへん」が残っています");
+  if (!k012 || k012.choices.includes("ころも") || k012.choices.includes("ねへん") || !k012.choices.includes("のぎへん") || !k012.choices.includes("いとへん")) err("k012：補の部首の選択肢が適切な部首名に修正されていません");
   const seasonalAnswers = new Map([["k052", "冬"], ["k053", "夏"], ["k054", "春"], ["k055", "夏"]]);
   for (const [id, answer] of seasonalAnswers) {
     const item = kokugoData.find(q => q.id === id);
