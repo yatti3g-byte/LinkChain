@@ -244,6 +244,8 @@ else {
 const kokugoSubjectForKanji = LC.subjects.find(s => s.id === "kokugo");
 if (kokugoSubjectForKanji) {
   const taggedKokugo = kokugoSubjectForKanji.questions({ grade: "3" });
+  const staleRiverLinks = taggedKokugo.filter(q => ["kokugo:kj057", "kokugo:kj060"].includes(q.id) && (q.tags || []).includes("river"));
+  if (staleRiverLinks.length) err("漢字の書き問題に、対象外の川テーマが付いています");
   for (const [tag, def] of Object.entries(TAGS)) {
     const ids = taggedKokugo.filter(q => (q.tags || []).includes(tag)).map(q => q.id.replace(/^kokugo:/, ""));
     if (ids.length) console.log(`  国語テーマ「${def.label}」：${ids.join("・")}`);
