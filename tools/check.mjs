@@ -1055,7 +1055,7 @@ for (const grade of ["5", "4", "3"]) {
   const over = { id: "test:over", subject: "english", tags: ["test-theme"] };
   const other = { id: "test:other", subject: "english", tags: ["other-theme"] };
   const themeRecent = Array.from({ length: 10 }, (_, i) => i < 4 ? ["test-theme"] : ["other-theme"]);
-  const state = { ...LC.fresh(), attempts: 1, themeRecent, themeCounts: { "test-theme": 4, "other-theme": 6 } };
+  const state = { ...LC.fresh(), attempts: 1, themeRecent, themeCounts: { "test-theme": 4 } };
   const next = LC.pickNext({ pool: [over, other], last, state, weak: new Set(), rnd: () => 0 });
   if (next.q.id !== other.id || next.q.subject !== over.subject) err("出題数が4割に達したテーマを避ける際、同じ教科内の別テーマに差し替えられていません");
 }
