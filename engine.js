@@ -101,7 +101,10 @@ const LinkChain = (() => {
     };
     const recentWord = q => recentEnglishWordWindow > 0 && q.subject === "english" && q.word
       && (state.recentEnglishWords || []).slice(-recentEnglishWordWindow).includes(q.word);
-    const fresh = q => !recentIds.has(q.id) && !recentWord(q) && (!last || q.id !== last.id);
+    const reviewCount = (state.modeRecent || []).slice(-reviewWindow).filter(mode => mode === "review").length;
+    const reviewCapped = reviewCount >= reviewLimit;
+    const pendingDue = q => (state.miss[q.id] || 0) > 0 && state.due[q.id] !== undefined && state.due[q.id] <= state.attempts;
+    const fresh = q => !recentIds.has(q.id) && !recentWord(q) && !(reviewCapped && pendingDue(q)) && (!last || q.id !== last.id);
     const pick = arr => arr[Math.floor(rnd() * arr.length)];
     const themeWindow = (state.themeRecent || []).length;
     const overusedTheme = q => themeWindow > 0 && (q.tags || []).some(tag =>
@@ -135,7 +138,6 @@ const LinkChain = (() => {
     // 教科名・テーマ名に依存せず、タグの連続数だけで判断する。
     const breakThemeChain = state.tagStreak >= maxTagStreak && !!state.streakTag;
     // 復習の期限は消さずに保留できる。直近20問に復習が3問あれば、ほかの問題を先に出す。
-    const reviewCount = (state.modeRecent || []).slice(-reviewWindow).filter(mode => mode === "review").length;
     const due = pool.filter(q => (state.miss[q.id] || 0) > 0 && (!last || q.id !== last.id) && state.due[q.id] !== undefined && state.due[q.id] <= state.attempts)
       .sort((a, b) => state.due[a.id] - state.due[b.id]);
     if (due.length && reviewCount < reviewLimit) return { q: due[0], mode: "review" };
