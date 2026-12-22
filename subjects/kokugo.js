@@ -1,5 +1,5 @@
 // 国語：独立した問題データを読み込み、LinkChain の問題形式に変換する
-// 読むもの：data/kokugo.js の kokugoQuestions
+// 読むもの：data/kokugo.js の kokugoQuestions と data/kanji.js の kanjiQuestions
 (() => {
   "use strict";
   const SRC = "data/kokugo.js";
