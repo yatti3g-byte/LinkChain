@@ -23,11 +23,11 @@ const GEO_TAGS = {
 };
 
 const LINK_TAGS = {
-  wind:     { label: "風",       terms: { geography: ["風"],                         english: ["wind", "weather"], science: ["季節風", "偏西風", "海風", "陸風"], kokugo: ["春一番", "木枯らし"] } },
-  rain:     { label: "雨",       terms: { geography: ["雨", "降水"],                 english: ["rain", "weather", "water"], science: ["温暖前線", "寒冷前線", "停滞前線", "上昇気流", "水蒸気", "凝結", "雲"], kokugo: ["五月雨", "春雨"] } },
+  wind:     { label: "風",       terms: { geography: ["風"],                         english: ["wind", "weather"], science: ["季節風", "偏西風", "海風", "陸風"], kokugo: [] } },
+  rain:     { label: "雨",       terms: { geography: ["雨", "降水"],                 english: ["rain", "weather", "water"], science: ["温暖前線", "寒冷前線", "停滞前線", "上昇気流", "水蒸気", "凝結", "雲"] } },
   snow:     { label: "雪・寒さ", terms: { geography: ["雪", "冷帯", "寒帯", "氷河", "北極"], english: ["snow", "cold", "winter", "ice"], science: ["シベリア気団", "雪雲"] } },
-  heat:     { label: "暑さ",     terms: { geography: ["熱帯", "赤道"],               english: ["hot", "warm", "summer", "sun"], kokugo: ["夕立", "五月雨"] } },
-  season:   { label: "季節",     terms: { geography: ["季節", "夏", "冬"],            english: ["season", "summer", "winter", "spring"], science: ["地軸", "公転", "南中高度"], kokugo: ["春一番", "木枯らし", "春雨", "五月雨"] } },
+  heat:     { label: "暑さ",     terms: { geography: ["熱帯", "赤道"],               english: ["hot", "warm", "summer", "sun"] } },
+  season:   { label: "季節",     terms: { geography: ["季節", "夏", "冬"],            english: ["season", "summer", "winter", "spring"], science: ["地軸", "公転", "南中高度"] } },
   sea:      { label: "海",       terms: { geography: ["太平洋", "大西洋", "インド洋", "北極海", "湾"], english: ["sea", "ocean", "beach", "fish"], history: ["遣唐使", "勘合貿易", "朱印船貿易", "南蛮貿易", "倭寇", "長崎", "元寇"], science: ["黒潮", "親潮", "海流"] } },
   river:    { label: "川",       terms: { geography: ["川", "河川"],                 english: ["river", "water"], science: ["侵食", "運搬", "堆積", "扇状地"], kokugo: ["水魚の交わり", "河童の川流れ", "山紫水明"] } },
   mountain: { label: "山",       terms: { geography: ["山脈", "山", "高原"],          english: ["mountain"], history: ["比叡山", "高野山", "富士山"], science: ["火山灰", "成層火山", "溶岩ドーム"], kokugo: ["山紫水明", "枯れ木も山の賑わい"] } },
