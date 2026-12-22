@@ -889,9 +889,11 @@ for (const grade of ["5", "4", "3"]) {
     console.log(`  ほかのアプリの苦手：変更前 平均${before.weakAverage.toFixed(1)}問 → 変更後 平均${after.weakAverage.toFixed(1)}問`);
     console.log(`  同じテーマの link/related 最長：変更前 ${before.maxTagStreak}問 → 変更後 ${after.maxTagStreak}問`);
     console.log(`  いちばん多いテーマ：変更前 ${before.maxThemeCount}問 → 変更後 ${after.maxThemeCount}問`);
-    // 変更後20回分を合算し、最も多いテーマと、そのテーマの出題モード内訳を表示する。
+    // 現行50%基準のテーマ別・mode別内訳を残し、40%基準と比較する。
+    const baselineRuns = seeds.map(seed => run(seed, weakSet, args => LC.pickNext({ ...args, weakEnabled: true, maxThemeShare: 0.5 })));
+    const baseline = summarize(baselineRuns);
     const themeTotals = new Map(), themeModes = new Map(), allModes = new Map();
-    for (const result of seeds.map(seed => run(seed, weakSet, args => LC.pickNext({ ...args, weakEnabled: true })))) {
+    for (const result of baselineRuns) {
       for (const [tag, n] of result.themeCounts) themeTotals.set(tag, (themeTotals.get(tag) || 0) + n);
       for (const [mode, n] of result.modeCounts) allModes.set(mode, (allModes.get(mode) || 0) + n);
       for (const [tag, modes] of result.modeThemeCounts) {
@@ -903,17 +905,15 @@ for (const grade of ["5", "4", "3"]) {
     const dominant = [...themeTotals].sort((a, b) => b[1] - a[1])[0];
     const modeOrder = ["link", "related", "weak", "new", "review"];
     const dominantModes = dominant ? themeModes.get(dominant[0]) || new Map() : new Map();
-    console.log(`  20回合算の最多テーマ：${dominant ? dominant[0] : "なし"} ${dominant ? dominant[1] : 0}回（${modeOrder.map(mode => `${mode} ${dominantModes.get(mode) || 0}`).join("・")}）`);
-    console.log(`  全テーマ出題モード：${modeOrder.map(mode => `${mode} ${allModes.get(mode) || 0}`).join("・")}`);
-    const worst = afterRuns.reduce((a, b) => a.maxThemeCount >= b.maxThemeCount ? a : b);
-    console.log(`  最大値の回の最多テーマ：${worst.maxThemeId} ${worst.maxThemeCount}問（${modeOrder.map(mode => `${mode} ${worst.maxThemeModes.get(mode) || 0}`).join("・")}）`);
-    const tighterRuns = seeds.map(seed => run(seed, weakSet, args => LC.pickNext({ ...args, weakEnabled: true, maxThemeShare: 0.4 })));
-    const tighter = summarize(tighterRuns);
-    console.log(`  上限40%の試算：最大テーマ ${tighter.maxThemeCount}問、同じテーマの連続 ${tighter.maxTagStreak}問、つながりのない英単語 ${fmt(tighter.untaggedEnglish)}`);
+    console.log(`  50%基準・20回合算の最多テーマ：${dominant ? dominant[0] : "なし"} ${dominant ? dominant[1] : 0}回（${modeOrder.map(mode => `${mode} ${dominantModes.get(mode) || 0}`).join("・")}）`);
+    const worst = baselineRuns.reduce((a, b) => a.maxThemeCount >= b.maxThemeCount ? a : b);
+    console.log(`  50%基準・最大値の回：${worst.maxThemeId} ${worst.maxThemeCount}問（${modeOrder.map(mode => `${mode} ${worst.maxThemeModes.get(mode) || 0}`).join("・")}）`);
+    console.log(`  テーマ上限50%→40%：最大テーマ ${baseline.maxThemeCount}→${after.maxThemeCount}問、同じテーマの連続 ${baseline.maxTagStreak}→${after.maxTagStreak}問、つながりのない英単語 ${fmt(baseline.untaggedEnglish)}→${fmt(after.untaggedEnglish)}`);
     for (const id of ["geography", "history", "science", "english", "kokugo"]) {
-      const a = after.subjects[id], b = tighter.subjects[id];
-      console.log(`    ${id}：現行 平均${a.average}（${a.min}〜${a.max}）→ 40% 平均${b.average}（${b.min}〜${b.max}）`);
+      const a = baseline.subjects[id], b = after.subjects[id];
+      console.log(`    ${id}：50% 平均${a.average}（${a.min}〜${a.max}）→ 40% 平均${b.average}（${b.min}〜${b.max}）`);
     }
+    if (count > 0 && after.maxThemeCount >= baseline.maxThemeCount) err(`要復習${count}語で、40%基準にしても最大テーマが減っていません`);
     for (const id of ["geography", "history", "science", "english", "kokugo"]) {
       const a = before.subjects[id], b = after.subjects[id];
       console.log(`  ${id}：変更前 平均${a.average}（${a.min}〜${a.max}）→ 変更後 平均${b.average}（${b.min}〜${b.max}）`);
@@ -1049,14 +1049,15 @@ for (const grade of ["5", "4", "3"]) {
   LC.record(state, c, true, false, false, "new");
   if (state.tagStreak !== 1 || state.streakTag !== "theme-b") err("別のテーマに移ったとき連続数がリセットされていません");
 }
-// 直近300問でテーマが半分に達したら、そのテーマを含まない問題を優先する。
+// 直近300問でテーマが4割に達したら、そのテーマを含まない問題を優先する。
 {
   const last = { id: "test:last", subject: "geography", tags: ["test-theme"] };
   const over = { id: "test:over", subject: "english", tags: ["test-theme"] };
   const other = { id: "test:other", subject: "english", tags: ["other-theme"] };
-  const state = { ...LC.fresh(), attempts: 1, themeRecent: [["test-theme"]], themeCounts: { "test-theme": 1 } };
+  const themeRecent = Array.from({ length: 10 }, (_, i) => i < 4 ? ["test-theme"] : ["other-theme"]);
+  const state = { ...LC.fresh(), attempts: 1, themeRecent, themeCounts: { "test-theme": 4, "other-theme": 6 } };
   const next = LC.pickNext({ pool: [over, other], last, state, weak: new Set(), rnd: () => 0 });
-  if (next.q.id !== other.id || next.q.subject !== over.subject) err("出題数が半分に達したテーマを避ける際、同じ教科内の別テーマに差し替えられていません");
+  if (next.q.id !== other.id || next.q.subject !== over.subject) err("出題数が4割に達したテーマを避ける際、同じ教科内の別テーマに差し替えられていません");
 }
 // 教科ごとの直近問題は、候補の教科を変えず同じ教科・同じテーマ内で使う。
 {
