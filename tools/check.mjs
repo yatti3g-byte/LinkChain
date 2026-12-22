@@ -1349,7 +1349,7 @@ for (const grade of ["5", "4", "3"]) {
     const showPct = n => `${(n * 100).toFixed(1)}%`;
     const seeds100 = Array.from({ length: 20 }, (_, i) => 2027 + i * 7919);
 
-    console.log("漢字問題の追加前後（5教科・英語3級まで・100問×20回）");
+    console.log("漢字問題の追加前後（6教科・英語3級まで・100問×20回）");
     for (const accuracy of [0.8, 0.65]) for (const weakCount of [0, 30]) {
       const words = englishWords.slice(0, weakCount);
       const weakSet = new Set(words.flatMap(word => [`en:ja2en:${word}`, `en:en2ja:${word}`]));
@@ -1435,7 +1435,7 @@ for (const grade of ["5", "4", "3"]) {
       if (afterCivics.maxTagStreak > 10) err("公民追加後、同じテーマの連続が10問を超えています");
       if (afterCivics.maxThemeCount > 50) err("公民追加後、1テーマが100問の半分を超えています");
     }
-    console.log("5教科・英語3級まで・100問×20回（変更前→変更後）");
+    console.log("6教科・英語3級まで・100問×20回（変更前→変更後）");
     for (const accuracy of [0.8, 0.65]) for (const weakCount of [0, 30]) {
       const words = englishWords.slice(0, weakCount);
       const weakSet = new Set(words.flatMap(word => [`en:ja2en:${word}`, `en:en2ja:${word}`]));
@@ -1484,7 +1484,7 @@ for (const grade of ["5", "4", "3"]) {
   }
 }
  
-// 地理だけ・英語だけ・国語だけ・5教科のどの場合も、テーマのない問題が「新しい知識」として選ばれる。
+// 地理だけ・英語だけ・国語だけ・6教科のどの場合も、テーマのない問題が「新しい知識」として選ばれる。
 {
   const allPool = loaded.flatMap(s => s.questions({ grade: "4" }));
   const selections = [
