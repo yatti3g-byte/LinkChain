@@ -36,7 +36,7 @@ const LinkChain = (() => {
   }
 
   // ---- 記録（読めない・こわれているときは、はじめからにする） ----
-  const fresh = () => ({ v: 1, combo: 0, best: 0, links: 0, attempts: 0, recent: [], recentIds: [], recentBySubject: {}, themeRecent: [], themeCounts: {}, tagStreaks: {}, streakTag: null, tagStreak: 0, due: {}, miss: {}, subjects: null, grade: null, weakEnabled: true, forceTaggedNext: false });
+  const fresh = () => ({ v: 1, combo: 0, best: 0, links: 0, attempts: 0, recent: [], recentIds: [], recentBySubject: {}, themeRecent: [], themeCounts: {}, tagStreaks: {}, streakTag: null, tagStreak: 0, due: {}, miss: {}, subjects: null, grade: null, weakEnabled: true, forceTaggedNext: false, modeRecent: [], recentEnglishWords: [] });
   function load() {
     try {
       const v = JSON.parse(localStorage.getItem(KEY));
@@ -45,8 +45,12 @@ const LinkChain = (() => {
       for (const k of ["combo", "best", "links", "attempts"]) s[k] = Number.isFinite(+s[k]) && +s[k] >= 0 ? Math.floor(+s[k]) : 0;
       if (!Array.isArray(s.recent)) s.recent = [];
       if (!Array.isArray(s.recentIds)) s.recentIds = [];
+      if (!Array.isArray(s.modeRecent)) s.modeRecent = [];
+      s.modeRecent = s.modeRecent.filter(mode => ["link", "related", "weak", "new", "review"].includes(mode)).slice(-20);
+      if (!Array.isArray(s.recentEnglishWords)) s.recentEnglishWords = [];
+      s.recentEnglishWords = s.recentEnglishWords.slice(-50).map(word => typeof word === "string" ? word : null);
       if (!s.recentBySubject || typeof s.recentBySubject !== "object" || Array.isArray(s.recentBySubject)) s.recentBySubject = {};
-      for (const [id, ids] of Object.entries(s.recentBySubject)) if (!Array.isArray(ids)) s.recentBySubject[id] = [];
+      for (const [id, ids] of Object.entries(s.recentBySubject)) s.recentBySubject[id] = Array.isArray(ids) ? ids.filter(value => typeof value === "string").slice(-12) : [];
       if (!Array.isArray(s.themeRecent)) s.themeRecent = [];
       s.themeRecent = s.themeRecent.filter(tags => Array.isArray(tags)).slice(-300)
         .map(tags => [...new Set(tags.filter(tag => typeof tag === "string"))]);
@@ -81,18 +85,17 @@ const LinkChain = (() => {
   function readOther(key) { try { return JSON.parse(localStorage.getItem(key)); } catch (e) { return null; } }
 
   // ---- 次の問題の選び方 ----
-  // 自分でまちがえた問題は3問解いたあとに復習。ほかのアプリの苦手は8問に1回を目安に出す。
+  // 自分でまちがえた問題は、最初は5問後、再度まちがえたら20問後に復習。直近20問の15%を上限にする。
   // テーマのある苦手を優先し、テーマのない苦手の次は必ずテーマのある問題へ戻す。
-  function pickNext({ pool, last, state, weak, rnd, weakEnabled = state.weakEnabled !== false, maxTagStreak = 10, maxThemeShare = 0.5 }) {
+  function pickNext({ pool, last, state, weak, rnd, weakEnabled = state.weakEnabled !== false, maxTagStreak = 10, maxThemeShare = 0.4 }) {
     const recentIds = new Set(state.recentIds || []);
     const recentBySubject = state.recentBySubject || {};
     const subjectSizes = new Map();
     for (const q of pool) if (q.subject) subjectSizes.set(q.subject, (subjectSizes.get(q.subject) || 0) + 1);
-    const smallestSubjectSize = Math.min(...subjectSizes.values());
-    // 問題数が最も少ない教科（同程度に少ない教科も含む）だけ、教科別の直近記録を選び方に使う。
-    const subjectRecent = subject => (subjectSizes.get(subject) || Infinity) <= smallestSubjectSize * 1.2
-      ? recentBySubject[subject] || [] : [];
-    const fresh = q => !recentIds.has(q.id) && (!last || q.id !== last.id);
+    // 全教科で直近12問を避ける。英単語は英→日・日→英を同じ単語として直近50問から除外する。
+    const subjectRecent = subject => recentBySubject[subject] || [];
+    const recentWord = q => q.subject === "english" && q.word && (state.recentEnglishWords || []).includes(q.word);
+    const fresh = q => !recentIds.has(q.id) && !recentWord(q) && (!last || q.id !== last.id);
     const pick = arr => arr[Math.floor(rnd() * arr.length)];
     const themeWindow = (state.themeRecent || []).length;
     const overusedTheme = q => themeWindow > 0 && (q.tags || []).some(tag =>
@@ -101,7 +104,7 @@ const LinkChain = (() => {
     // そのため、問題の入れ替えで教科ごとの出題数が大きく変わらない。
     const pickWithinSubject = (arr, { avoidPreviousTags = false, preferShared = false, preserveTags = false } = {}) => {
       const q = pick(arr);
-      const isAvoided = item => subjectRecent(item.subject).includes(item.id)
+      const isAvoided = item => subjectRecent(item.subject).includes(item.id) || recentWord(item)
         || overusedTheme(item)
         || (avoidPreviousTags && (item.tags || []).some(tag => (last.tags || []).includes(tag)));
       if (!isAvoided(q)) return q;
@@ -125,11 +128,11 @@ const LinkChain = (() => {
     // 同じテーマが続きすぎたら、次はそのテーマと重ならない新しい問題へ切り替える。
     // 教科名・テーマ名に依存せず、タグの連続数だけで判断する。
     const breakThemeChain = state.tagStreak >= maxTagStreak && !!state.streakTag;
-    // 自分でまちがえた問題は、3問解いたあとに優先して出す。
-    // recentIds に入っていても復習対象なら出せるようにし、直前の問題だけは避ける。
+    // 復習の期限は消さずに保留できる。直近20問に復習が3問あれば、ほかの問題を先に出す。
+    const reviewCount = (state.modeRecent || []).slice(-20).filter(mode => mode === "review").length;
     const due = pool.filter(q => (state.miss[q.id] || 0) > 0 && (!last || q.id !== last.id) && state.due[q.id] !== undefined && state.due[q.id] <= state.attempts)
       .sort((a, b) => state.due[a.id] - state.due[b.id]);
-    if (due.length) return { q: due[0], mode: "review" };
+    if (due.length && reviewCount < 3) return { q: due[0], mode: "review" };
 
     // テーマのない苦手を出した直後は、テーマのある問題を選んでつながりに戻す。
     const taggedFresh = pool.filter(q => fresh(q) && q.tags && q.tags.length);
@@ -142,7 +145,7 @@ const LinkChain = (() => {
       }
       // 先に教科を等しい確率で選び、その教科の中だけで直近・テーマ上限を避ける。
       const group = pick([...bySubject.values()]);
-      const avoided = q => subjectRecent(q.subject).includes(q.id) || overusedTheme(q)
+      const avoided = q => subjectRecent(q.subject).includes(q.id) || recentWord(q) || overusedTheme(q)
         || (breakThemeChain && (q.tags || []).some(tag => (last?.tags || []).includes(tag)));
       const alternatives = group.filter(q => !avoided(q));
       return pick(alternatives.length ? alternatives : group);
@@ -156,9 +159,11 @@ const LinkChain = (() => {
         if (!bySubject.has(q.subject)) bySubject.set(q.subject, []);
         bySubject.get(q.subject).push(q);
       }
-      const group = pick([...bySubject.values()]);
-      const recentSafe = items => items.filter(q => !subjectRecent(q.subject).includes(q.id));
-      const eligible = items => items.filter(q => !subjectRecent(q.subject).includes(q.id)
+      // つながりが切れたときは、短い問題を多く解ける英語・国語を2倍の重みで選ぶ。
+      const weightedGroups = [...bySubject.entries()].flatMap(([id, items]) => Array(id === "english" || id === "kokugo" ? 2 : 1).fill(items));
+      const group = pick(weightedGroups);
+      const recentSafe = items => items.filter(q => !subjectRecent(q.subject).includes(q.id) && !recentWord(q));
+      const eligible = items => items.filter(q => !subjectRecent(q.subject).includes(q.id) && !recentWord(q)
         && !overusedTheme(q)
         && !(breakThemeChain && (q.tags || []).some(tag => (last?.tags || []).includes(tag))));
       // 1教科だけなら、テーマの有無やテーマの出題上限で候補をしぼらない。
@@ -222,7 +227,7 @@ const LinkChain = (() => {
     return { q: pickNewKnowledge(cand.length ? cand : pool), mode: "new" };
   }
 
-  // 答えたあとの記録の更新。まちがえた問題は3問解いたあとに復習する。
+  // 答えたあとの記録の更新。最初のまちがいは5問後、復習でもまちがえたら20問後に再度出す。
   // linked は、直前の問題から別の教科へつなぐ問題として出題したときだけ true。つないだ数は正解したときだけ増やす。
   // hinted は、ヒント（まちがいの答えを2つ消す）を使ったとき true。正解でも連続正解には足さない（0 にも戻さない）。
   function record(state, q, ok, linked = false, hinted = false, mode = "new", via = null) {
@@ -235,14 +240,16 @@ const LinkChain = (() => {
     } else {
       state.combo = 0;
       state.miss[q.id] = (state.miss[q.id] || 0) + 1;
-      state.due[q.id] = state.attempts + 3;
+      state.due[q.id] = state.attempts + (state.miss[q.id] === 1 ? 5 : 20);
     }
     state.recent = [...state.recent, q.label].slice(-12);
     state.recentIds = [...(state.recentIds || []), q.id].slice(-8);
     if (q.subject) {
       state.recentBySubject = state.recentBySubject || {};
-      state.recentBySubject[q.subject] = [...(state.recentBySubject[q.subject] || []), q.id].slice(-6);
+      state.recentBySubject[q.subject] = [...(state.recentBySubject[q.subject] || []), q.id].slice(-12);
     }
+    state.modeRecent = [...(state.modeRecent || []), mode].slice(-20);
+    state.recentEnglishWords = [...(state.recentEnglishWords || []), q.subject === "english" ? q.word || null : null].slice(-50);
     state.themeCounts = state.themeCounts || {};
     const currentTags = [...new Set(q.tags || [])];
     if (mode === "weak" && currentTags.length === 0) state.forceTaggedNext = true;
