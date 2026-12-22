@@ -1176,14 +1176,22 @@ for (const grade of ["5", "4", "3"]) {
   LC.record(state, c, true, false, false, "new");
   if (state.tagStreak !== 1 || state.streakTag !== "theme-b") err("別のテーマに移ったとき連続数がリセットされていません");
 }
-// 直近300問でテーマが半分に達したら、そのテーマを含まない問題を優先する。
+// 直近300問でテーマが4割に達したら、そのテーマを含まない問題を優先する。
 {
   const last = { id: "test:last", subject: "geography", tags: ["test-theme"] };
   const over = { id: "test:over", subject: "english", tags: ["test-theme"] };
   const other = { id: "test:other", subject: "english", tags: ["other-theme"] };
   const state = { ...LC.fresh(), attempts: 1, themeRecent: [["test-theme"], ["test-theme"], ["test-theme"], ["test-theme"], [], [], [], [], [], []], themeCounts: { "test-theme": 4 } };
   const next = LC.pickNext({ pool: [over, other], last, state, weak: new Set(), rnd: () => 0 });
-  if (next.q.id !== other.id || next.q.subject !== over.subject) err("出題数が半分に達したテーマを避ける際、同じ教科内の別テーマに差し替えられていません");
+  if (next.q.id !== other.id || next.q.subject !== over.subject) err("出題数が4割に達したテーマを避ける際、同じ教科内の別テーマに差し替えられていません");
+}
+// 出題履歴が短い最初の数問では、まだ一度も出ていないテーマを過剰と判定しない。
+{
+  const last = { id: "test:early-last", subject: "geography", tags: ["early-theme"] };
+  const linked = { id: "test:early-linked", subject: "english", tags: ["early-theme"] };
+  const state = { ...LC.fresh(), themeRecent: [[]], themeCounts: {} };
+  const next = LC.pickNext({ pool: [last, linked], last, state, weak: new Set(), rnd: () => 0 });
+  if (next.mode !== "link" || next.q.id !== linked.id) err("履歴が短いときに未出題テーマまで過剰と判定しています");
 }
 // 教科ごとの直近問題は、候補の教科を変えず同じ教科・同じテーマ内で使う。
 {
