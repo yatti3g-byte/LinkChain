@@ -937,6 +937,107 @@ for (const grade of ["5", "4", "3"]) {
     if (after.maxThemeCount > 150) err(`要復習${count}語のとき、1テーマが300問の半分を超えています（${after.maxThemeCount}問）`);
     if (["geography", "history", "science", "english", "kokugo"].some(id => after.subjects[id].min === 0)) err(`要復習${count}語のシミュレーションで出題されない教科があります`);
   }
+  // 100問×20回。現行main相当（旧50%・復習3問後・旧6問間隔）と修正後を同じ乱数で比較する。
+  {
+    const legacyEnglishTerms = {
+      wind: ["wind", "weather"], rain: ["rain", "weather", "water"],
+      snow: ["snow", "cold", "winter", "ice"], heat: ["hot", "warm", "summer", "sun"],
+      season: ["season", "summer", "winter", "spring"], sea: ["sea", "ocean", "beach", "fish"],
+      river: ["river", "water"], mountain: ["mountain"], island: ["island", "sea"],
+      forest: ["forest", "tree"], farm: ["rice", "bread", "meat", "vegetable", "milk"],
+      people: ["people", "language", "english"], japan: ["japan"],
+    };
+    const beforePool = pool.map(q => {
+      if (q.subject === "english") return { ...q, tags: Object.entries(legacyEnglishTerms).filter(([, words]) => words.includes(q.word)).map(([tag]) => tag) };
+      if (q.subject === "kokugo" && q.label === "さんずい") return { ...q, tags: q.tags.filter(tag => tag !== "river") };
+      return q;
+    });
+    const beforePicker = args => LC.pickNext({ ...args, maxThemeShare: 0.5, reviewLimit: Infinity, subjectRecentForAll: false, recentEnglishWordWindow: 0, newKnowledgeWeights: {} });
+    const afterPicker = args => LC.pickNext(args);
+    const run100 = (seed, weakSet, accuracy, picker, before) => {
+      const state = LC.fresh();
+      let last = null, activeTag = null, streak = 0, maxTagStreak = 0;
+      let links = 0, reviews = 0, newKnowledge = 0, weakCount = 0, repeatedAnswers = 0, untaggedEnglish = 0;
+      const subjectCounts = new Map(), themeCounts = new Map(), englishCounts = new Map(), recentAnswers = [];
+      let selectSeed = seed, answerSeed = seed + 104729;
+      const rnd = () => (selectSeed = (selectSeed * 16807) % 2147483647) / 2147483647;
+      const answerRnd = () => (answerSeed = (answerSeed * 48271) % 2147483647) / 2147483647;
+      const items = before ? beforePool : pool;
+      for (let i = 0; i < 100; i++) {
+        const { q, mode, via } = picker({ pool: items, last, state, weak: weakSet, rnd });
+        subjectCounts.set(q.subject, (subjectCounts.get(q.subject) || 0) + 1);
+        if (mode === "link" || mode === "related") links++;
+        else if (mode === "review") reviews++;
+        else if (mode === "weak") weakCount++;
+        else if (mode === "new") newKnowledge++;
+        if (q.subject === "english") {
+          englishCounts.set(q.word, (englishCounts.get(q.word) || 0) + 1);
+          if (!(q.tags || []).length) untaggedEnglish++;
+        }
+        const answerKey = q.subject === "english" ? `english:${q.word}` : `${q.subject}:${q.label}`;
+        if (recentAnswers.slice(-30).includes(answerKey)) repeatedAnswers++;
+        recentAnswers.push(answerKey);
+        for (const tag of new Set(q.tags || [])) themeCounts.set(tag, (themeCounts.get(tag) || 0) + 1);
+        if ((mode === "link" || mode === "related") && via) {
+          if (activeTag === via) streak++;
+          else { activeTag = via; streak = 2; }
+        } else { activeTag = null; streak = 0; }
+        maxTagStreak = Math.max(maxTagStreak, streak);
+        const ok = answerRnd() < accuracy;
+        LC.record(state, q, ok, mode === "link", false, mode, via);
+        if (before) {
+          if (!ok) state.due[q.id] = state.attempts + 3;
+          if (q.subject) state.recentBySubject[q.subject] = (state.recentBySubject[q.subject] || []).slice(-6);
+        }
+        last = q;
+      }
+      return { subjectCounts, links, reviews, newKnowledge, weakCount, repeatedAnswers, untaggedEnglish, englishCounts, maxTagStreak, maxThemeCount: Math.max(0, ...themeCounts.values()) };
+    };
+    const summarize100 = results => {
+      const total = results.length * 100;
+      const subjectIds = ["geography", "history", "science", "english", "kokugo"];
+      const subjects = Object.fromEntries(subjectIds.map(id => {
+        const values = results.map(r => r.subjectCounts.get(id) || 0);
+        return [id, Math.round(values.reduce((a, b) => a + b, 0) / values.length)];
+      }));
+      const englishCounts = new Map();
+      for (const result of results) for (const [word, count] of result.englishCounts) englishCounts.set(word, (englishCounts.get(word) || 0) + count);
+      const mostCommon = [...englishCounts.entries()].sort((a, b) => b[1] - a[1])[0] || ["なし", 0];
+      return {
+        links: results.reduce((n, r) => n + r.links, 0) / total,
+        reviews: results.reduce((n, r) => n + r.reviews, 0) / total,
+        newKnowledge: results.reduce((n, r) => n + r.newKnowledge, 0) / total,
+        weak: results.reduce((n, r) => n + r.weakCount, 0) / total,
+        repeatedAnswers: results.reduce((n, r) => n + r.repeatedAnswers, 0) / total,
+        untaggedEnglish: results.reduce((n, r) => n + r.untaggedEnglish, 0) / total,
+        englishKinds: englishCounts.size, mostCommon,
+        maxTagStreak: Math.max(...results.map(r => r.maxTagStreak)),
+        maxThemeCount: Math.max(...results.map(r => r.maxThemeCount)), subjects,
+      };
+    };
+    const showPct = n => `${(n * 100).toFixed(1)}%`;
+    const seeds100 = Array.from({ length: 20 }, (_, i) => 2027 + i * 7919);
+    console.log("5教科・英語3級まで・100問×20回（変更前→変更後）");
+    for (const accuracy of [0.8, 0.65]) for (const weakCount of [0, 30]) {
+      const words = englishWords.slice(0, weakCount);
+      const weakSet = new Set(words.flatMap(word => [`en:ja2en:${word}`, `en:en2ja:${word}`]));
+      const before = summarize100(seeds100.map(seed => run100(seed, weakSet, accuracy, beforePicker, true)));
+      const after = summarize100(seeds100.map(seed => run100(seed, weakSet, accuracy, afterPicker, false)));
+      const modes = x => `つながり ${showPct(x.links)}／まちがいの復習 ${showPct(x.reviews)}／新しい知識 ${showPct(x.newKnowledge)}／苦手 ${showPct(x.weak)}`;
+      console.log(`  正答率${Math.round(accuracy * 100)}%・要復習${weakCount}語`);
+      console.log(`    種類：変更前 ${modes(before)} → 変更後 ${modes(after)}`);
+      console.log(`    直近30問以内の同じ答え：${showPct(before.repeatedAnswers)} → ${showPct(after.repeatedAnswers)}`);
+      console.log(`    英単語：${before.englishKinds}種類・最多 ${before.mostCommon[0]} ${before.mostCommon[1]}回 → ${after.englishKinds}種類・最多 ${after.mostCommon[0]} ${after.mostCommon[1]}回`);
+      console.log(`    テーマ：最長連続 ${before.maxTagStreak}→${after.maxTagStreak}問、最多 ${before.maxThemeCount}→${after.maxThemeCount}問`);
+      console.log(`    テーマなし英単語：${showPct(before.untaggedEnglish)} → ${showPct(after.untaggedEnglish)}`);
+      console.log(`    教科平均：${Object.keys(after.subjects).map(id => `${id} ${before.subjects[id]}→${after.subjects[id]}`).join("／")}`);
+      if (accuracy === 0.65 && after.reviews > 0.20) err(`正答率65%・要復習${weakCount}語で、まちがいの復習が20%を超えています（${showPct(after.reviews)}）`);
+      if (accuracy === 0.65 && after.links < 0.55) err(`正答率65%・要復習${weakCount}語で、つながりが55%未満です（${showPct(after.links)}）`);
+      if (after.englishKinds < 100) err(`英単語の出題種類が100語未満です（${after.englishKinds}語）`);
+      if (after.maxTagStreak > 10) err(`同じテーマの link/related 最長が10問を超えています（${after.maxTagStreak}問）`);
+      if (after.maxThemeCount > 50) err(`100問シミュレーションで1テーマが半分を超えています（${after.maxThemeCount}問）`);
+    }
+  }
 }
  
 // 地理だけ・英語だけ・国語だけ・5教科のどの場合も、テーマのない問題が「新しい知識」として選ばれる。
