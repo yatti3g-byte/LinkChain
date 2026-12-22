@@ -474,7 +474,7 @@ const kanjiQuestions = [
     "choices": [
       "氷河",
       "氷山",
-      "表画",
+      "氷結",
       "標語"
     ],
     "answer": "氷河",
@@ -548,9 +548,9 @@ const kanjiQuestions = [
     "question": "降った雨の量を「ウリョウ」と呼ぶ。",
     "choices": [
       "雨量",
-      "雨竜",
-      "雨漁",
-      "雨領"
+      "衣料",
+      "医療",
+      "慰労"
     ],
     "answer": "雨量",
     "point": "雨量は降った雨の量。",
@@ -833,9 +833,9 @@ const kanjiQuestions = [
     "question": "潮が最も引いた状態を「カンチョウ」という。",
     "choices": [
       "干潮",
-      "寒潮",
       "官庁",
-      "完調"
+      "感情",
+      "環状"
     ],
     "answer": "干潮",
     "point": "潮が引いた状態は「干潮」。",
