@@ -583,6 +583,83 @@ for (const [id, tags] of Object.entries(GEO_TAGS)) {
   for (const tag of tags) if (!TAGS[tag]) err(`GEO_TAGS の「${id}」に知らないテーマ「${tag}」があります`);
 }
 
+const japanGeoData = vm.runInContext("typeof japanGeoQuestions !== 'undefined' ? japanGeoQuestions : null", ctx);
+if (!Array.isArray(japanGeoData)) err("data/japan-geography.js の japanGeoQuestions が読み込めません");
+else {
+  const ids = new Set(), pairs = new Set();
+  for (const [i, item] of japanGeoData.entries()) {
+    const where = "data/japan-geography.js の " + (i + 1) + "問目";
+    if (!item || typeof item !== "object" || Array.isArray(item)
+      || Object.keys(item).some(key => !["id", "type", "question", "choices", "answer", "point", "unit", "label"].includes(key))
+      || typeof item.id !== "string" || !/^jp\d{3}$/.test(item.id)
+      || item.type !== "choice" || typeof item.question !== "string" || !item.question.trim()
+      || !Array.isArray(item.choices) || item.choices.length !== 4
+      || item.choices.some(choice => typeof choice !== "string" || !choice.trim())
+      || new Set(item.choices).size !== 4 || typeof item.answer !== "string"
+      || !item.choices.includes(item.answer) || typeof item.point !== "string" || !item.point.trim()
+      || item.question.includes(item.answer)
+      || (item.unit !== undefined && (typeof item.unit !== "string" || !item.unit.trim()))
+      || (item.label !== undefined && (typeof item.label !== "string" || !item.label.trim()))) {
+      err(where + "：問題データの形・選択肢・正解が正しくありません");
+      continue;
+    }
+    if (ids.has(item.id) || geoIds.has(item.id)) err(where + "：GeoDrill または日本地理内で id「" + item.id + "」が重複しています");
+    ids.add(item.id);
+    const pair = item.question + "\u0000" + item.answer;
+    if (pairs.has(pair)) err(where + "：問題文と答えの組み合わせが重複しています");
+    pairs.add(pair);
+  }
+  if (japanGeoData.length < 40 || japanGeoData.length > 50) err("日本地理の問題数が目安の範囲外です（" + japanGeoData.length + "問）");
+  console.log("日本地理データ：" + japanGeoData.length + "問、形式・正解・id・重複を確認");
+  const geography = loaded.find(s => s.id === "geography");
+  if (geography) {
+    const allGeographyQuestions = geography.questions({ grade: "3" });
+    const questions = allGeographyQuestions.filter(q => q.id.startsWith("jgeo:"));
+    const worldPairs = new Set(allGeographyQuestions.filter(q => q.id.startsWith("geo:")).map(q => q.prompt + "\\u0000" + q.choices[q.answer]));
+    for (const q of questions) {
+      const expected = Object.keys(TAGS).filter(tag => (TAGS[tag].terms.geography || []).includes(q.label)).sort();
+      if ([...(q.tags || [])].sort().join("|") !== expected.join("|")) err(q.id + "：日本地理のテーマタグが答えの完全一致と合いません");
+      if (worldPairs.has(q.prompt + "\\u0000" + q.choices[q.answer])) err(q.id + "：GeoDrill の問題と問題文・正解が重複しています");
+    }
+    if (Object.keys(TAGS).some(tag => (TAGS[tag].terms.geography || []).includes("山形県"))) err("山形県が「山」の部分一致でテーマに登録されています");
+    for (const [tag, def] of Object.entries(TAGS)) {
+      const tagged = questions.filter(q => q.tags.includes(tag)).map(q => q.id);
+      if (tagged.length) console.log("  日本地理テーマ「" + def.label + "」：" + tagged.join("・"));
+      const terms = def.terms.geography || [];
+      if (terms.length && tagged.length < 2) err("日本地理の「" + def.label + "」は terms に言葉がありますが、該当問題が2問未満です（" + tagged.length + "問）");
+    }
+  }
+}
+
+// GeoDrill と日本地理のどちらか一方が読めない場合も、地理を続けられることを単体確認。
+{
+  const geographySource = fs.readFileSync(path.join(root, "subjects/geography.js"), "utf8");
+  const makeContext = (worldAvailable, japanAvailable) => {
+    const subjectList = [];
+    const fake = {
+      subjects: subjectList,
+      addSubject: subject => subjectList.push(subject),
+      loadScript: async () => false,
+      validUniqueChoiceItems: items => items.filter(item => item && item.type === "choice" && item.choices?.includes(item.answer)),
+    };
+    const testCtx = { LinkChain: fake, LINK_TAGS: TAGS, GEO_TAGS: {}, console, Function };
+    vm.createContext(testCtx);
+    const sample = Array.from({ length: 10 }, (_, i) => ({ id: "T" + i, type: "choice", question: "世界地理の問題 " + i, choices: ["正解" + i, "誤答A", "誤答B", "誤答C"], answer: "正解" + i, point: "確認用" }));
+    for (const name of ["basics", "asia", "europe", "africa", "northAmerica", "southAmerica", "oceania", "timeProjection"]) {
+      testCtx[name] = worldAvailable && name === "basics" ? sample : [];
+    }
+    if (japanAvailable) testCtx.japanGeoQuestions = sample.map((q, i) => ({ ...q, id: "jp" + String(i + 1).padStart(3, "0") }));
+    testCtx.Function = (...args) => vm.runInContext("(function(){ " + args[args.length - 1] + " })", testCtx);
+    vm.runInContext(geographySource, testCtx);
+    return subjectList[0];
+  };
+  const japanMissing = makeContext(true, false);
+  const worldMissing = makeContext(false, true);
+  if (!await japanMissing.load() || japanMissing.questions().filter(q => q.id.startsWith("geo:")).length !== 10) err("日本地理データが読めないとき、GeoDrill だけで地理を続けられません");
+  if (!await worldMissing.load() || worldMissing.questions().filter(q => q.id.startsWith("jgeo:")).length !== 10) err("GeoDrill が読めないとき、日本地理だけで地理を続けられません");
+  console.log("地理の片方だけ読み込み：日本地理なし／GeoDrillなしの両方で継続を確認");
+}
+
 // つながりの定義を教科共通の形で確認する。
 // terms のキーは登録済みの教科 id、値はその教科でテーマに結びつける言葉。
 const subjectIds = new Set(loaded.map(s => s.id));
@@ -1109,7 +1186,7 @@ for (const grade of ["5", "4", "3"]) {
       const state = LC.fresh();
       let last = null, activeTag = null, streak = 0, maxTagStreak = 0;
       let links = 0, first30Links = 0, reviews = 0, newKnowledge = 0, weakCount = 0, repeatedAnswers = 0, untaggedEnglish = 0;
-      const subjectCounts = new Map(), themeCounts = new Map(), englishCounts = new Map(), englishThemeCounts = new Map(), kokugoThemeCounts = new Map(), recentAnswers = [];
+      const subjectCounts = new Map(), themeCounts = new Map(), englishCounts = new Map(), englishThemeCounts = new Map(), kokugoThemeCounts = new Map(), geographyThemeCounts = new Map(), recentAnswers = [];
       let selectSeed = seed, answerSeed = seed + 104729;
       const rnd = () => (selectSeed = (selectSeed * 16807) % 2147483647) / 2147483647;
       const answerRnd = () => (answerSeed = (answerSeed * 48271) % 2147483647) / 2147483647;
@@ -1122,6 +1199,7 @@ for (const grade of ["5", "4", "3"]) {
         else if (mode === "weak") weakCount++;
         else if (mode === "new") newKnowledge++;
         if (q.subject === "kokugo") for (const tag of new Set(q.tags || [])) kokugoThemeCounts.set(tag, (kokugoThemeCounts.get(tag) || 0) + 1);
+        if (q.subject === "geography") for (const tag of new Set(q.tags || [])) geographyThemeCounts.set(tag, (geographyThemeCounts.get(tag) || 0) + 1);
         if (q.subject === "english") {
           englishCounts.set(q.word, (englishCounts.get(q.word) || 0) + 1);
           if (!(q.tags || []).length) untaggedEnglish++;
@@ -1140,7 +1218,7 @@ for (const grade of ["5", "4", "3"]) {
         LC.record(state, q, ok, mode === "link", false, mode, via);
         last = q;
       }
-      return { subjectCounts, links, first30Links, reviews, newKnowledge, weakCount, repeatedAnswers, untaggedEnglish, englishCounts, englishThemeCounts, kokugoThemeCounts, maxTagStreak, maxThemeCount: Math.max(0, ...themeCounts.values()) };
+      return { subjectCounts, links, first30Links, reviews, newKnowledge, weakCount, repeatedAnswers, untaggedEnglish, englishCounts, englishThemeCounts, kokugoThemeCounts, geographyThemeCounts, maxTagStreak, maxThemeCount: Math.max(0, ...themeCounts.values()) };
     };
     const summarize100 = results => {
       const total = results.length * 100;
@@ -1159,6 +1237,9 @@ for (const grade of ["5", "4", "3"]) {
       const kokugoThemeCounts = new Map();
       for (const result of results) for (const [theme, count] of result.kokugoThemeCounts) kokugoThemeCounts.set(theme, (kokugoThemeCounts.get(theme) || 0) + count);
       const kokugoThemes = Object.fromEntries([...kokugoThemeCounts.entries()].sort((a, b) => b[1] - a[1]).map(([theme, count]) => [theme, Math.round(count / results.length)]));
+      const geographyThemeCounts = new Map();
+      for (const result of results) for (const [theme, count] of result.geographyThemeCounts) geographyThemeCounts.set(theme, (geographyThemeCounts.get(theme) || 0) + count);
+      const geographyThemes = Object.fromEntries([...geographyThemeCounts.entries()].sort((a, b) => b[1] - a[1]).map(([theme, count]) => [theme, Math.round(count / results.length)]));
       return {
         links: results.reduce((n, r) => n + r.links, 0) / total,
         first30Links: results.reduce((n, r) => n + r.first30Links, 0) / (results.length * 30),
@@ -1167,7 +1248,7 @@ for (const grade of ["5", "4", "3"]) {
         weak: results.reduce((n, r) => n + r.weakCount, 0) / total,
         repeatedAnswers: results.reduce((n, r) => n + r.repeatedAnswers, 0) / total,
         untaggedEnglish: results.reduce((n, r) => n + r.untaggedEnglish, 0) / total,
-        englishKinds: englishCounts.size, mostCommon, englishThemes, kokugoThemes, removedForestCounts,
+        englishKinds: englishCounts.size, mostCommon, englishThemes, kokugoThemes, geographyThemes, removedForestCounts,
         maxTagStreak: Math.max(...results.map(r => r.maxTagStreak)),
         maxThemeCount: Math.max(...results.map(r => r.maxThemeCount)), subjects,
       };
@@ -1222,6 +1303,25 @@ for (const grade of ["5", "4", "3"]) {
       if (after.maxTagStreak > 10) err(`同じテーマの link/related 最長が10問を超えています（${after.maxTagStreak}問）`);
       if (after.maxThemeCount > 50) err(`100問シミュレーションで1テーマが半分を超えています（${after.maxThemeCount}問）`);
     }
+     // 日本地理を追加する前（GeoDrillのみ）と後（GeoDrill＋日本地理）を同じ乱数で比較。
+     const worldOnlyPool = pool.filter(q => q.subject !== "geography" || q.id.startsWith("geo:"));
+     console.log("日本地理の追加前後（世界地理のみ→世界地理＋日本地理、100問×20回）");
+     for (const accuracy of [0.8, 0.65]) for (const weakCount of [0, 30]) {
+       const weakSet = new Set(englishWords.slice(0, weakCount).flatMap(word => ["en:ja2en:" + word, "en:en2ja:" + word]));
+       const beforeJapan = summarize100(seeds100.map(seed => run100(seed, weakSet, accuracy, afterPicker, false, worldOnlyPool)));
+       const afterJapan = summarize100(seeds100.map(seed => run100(seed, weakSet, accuracy, afterPicker, false, pool)));
+       const modes = x => "つながり " + showPct(x.links) + "／まちがいの復習 " + showPct(x.reviews) + "／新しい知識 " + showPct(x.newKnowledge) + "／苦手 " + showPct(x.weak);
+       console.log("  正答率" + Math.round(accuracy * 100) + "%・要復習" + weakCount + "語：種類 " + modes(beforeJapan) + " → " + modes(afterJapan));
+       console.log("    教科平均（100問）： " + Object.keys(afterJapan.subjects).map(id => id + " " + beforeJapan.subjects[id] + "→" + afterJapan.subjects[id]).join("／"));
+       console.log("    地理テーマ別（平均/100問）：変更前 " + (Object.entries(beforeJapan.geographyThemes).map(([id,n]) => id + " " + n).join("・") || "なし") + " → 変更後 " + (Object.entries(afterJapan.geographyThemes).map(([id,n]) => id + " " + n).join("・") || "なし"));
+       console.log("    同じテーマの link/related 最長 " + beforeJapan.maxTagStreak + "→" + afterJapan.maxTagStreak + "問、最大テーマ " + beforeJapan.maxThemeCount + "→" + afterJapan.maxThemeCount + "問");
+       console.log("    直近30問以内の同じ答え " + showPct(beforeJapan.repeatedAnswers) + "→" + showPct(afterJapan.repeatedAnswers) + "、テーマのない英単語 " + showPct(beforeJapan.untaggedEnglish) + "→" + showPct(afterJapan.untaggedEnglish));
+       if (accuracy === 0.65 && afterJapan.reviews > 0.20) err("日本地理追加後、正答率65%・要復習" + weakCount + "語で復習が20%を超えています");
+       if (accuracy === 0.65 && afterJapan.links < 0.55) err("日本地理追加後、正答率65%・要復習" + weakCount + "語でつながりが55%未満です");
+       if (afterJapan.repeatedAnswers > 0.15) err("日本地理追加後、直近30問以内の同じ答えが15%を超えています");
+       if (afterJapan.maxTagStreak > 10) err("日本地理追加後、同じテーマの連続が10問を超えています");
+       if (afterJapan.maxThemeCount > 50) err("日本地理追加後、1テーマが100問の半分を超えています");
+     }
   }
 }
  
