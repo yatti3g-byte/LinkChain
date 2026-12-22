@@ -11,7 +11,7 @@
 
 | 教科 | 問題のもと | 復習に使う記録（読むだけ） |
 |---|---|---|
-| 地理 | GeoDrill の `/GeoDrill/data/*.js` と LinkChain の `data/japan-geography.js`（日本地理） | `geoDrillState_v1.wrongIds`（`geo:` の世界地理だけ） |
+| 地理 | GeoDrill の `/GeoDrill/data/*.js`（世界地理）と LinkChain の `data/japan-geography.js`（日本地理。`{id, type:"choice", question, choices[4], answer, point, unit?}`。id は `jgeo:<id>`） | `geoDrillState_v1.wrongIds`（`geo:` の世界地理だけ） |
 | 英語 | StudyDesk の `/ThinkTrace/shared/words.js`（`WORDS`） | `wordCardsV1.words[単語].review`、級は `thinkTraceSharedGrade`（未設定時は3級まで） |
 | 歴史 | LinkChain の `data/history.js`（`historyQuestions`。`{id, type:"choice", question, choices, answer, point, unit?, label?（画面表示用の省略名。タグは answer の完全一致で判定）}`） | なし（LinkChain 内の問題） |
 | 理科 | LinkChain の `data/science.js`（`scienceQuestions`。`{id, type:"choice", question, choices, answer, point, unit?}`） | なし（LinkChain 内の問題） |
