@@ -996,7 +996,7 @@ for (const grade of ["5", "4", "3"]) {
       const state = LC.fresh();
       let last = null, activeTag = null, streak = 0, maxTagStreak = 0;
       let links = 0, first30Links = 0, reviews = 0, newKnowledge = 0, weakCount = 0, repeatedAnswers = 0, untaggedEnglish = 0;
-      const subjectCounts = new Map(), themeCounts = new Map(), englishCounts = new Map(), recentAnswers = [];
+      const subjectCounts = new Map(), themeCounts = new Map(), englishCounts = new Map(), englishThemeCounts = new Map(), recentAnswers = [];
       let selectSeed = seed, answerSeed = seed + 104729;
       const rnd = () => (selectSeed = (selectSeed * 16807) % 2147483647) / 2147483647;
       const answerRnd = () => (answerSeed = (answerSeed * 48271) % 2147483647) / 2147483647;
@@ -1011,6 +1011,7 @@ for (const grade of ["5", "4", "3"]) {
         if (q.subject === "english") {
           englishCounts.set(q.word, (englishCounts.get(q.word) || 0) + 1);
           if (!(q.tags || []).length) untaggedEnglish++;
+          for (const tag of new Set(q.tags || [])) englishThemeCounts.set(tag, (englishThemeCounts.get(tag) || 0) + 1);
         }
         const answerKey = q.subject === "english" ? `english:${q.word}` : `${q.subject}:${q.label}`;
         if (recentAnswers.slice(-30).includes(answerKey)) repeatedAnswers++;
@@ -1029,7 +1030,7 @@ for (const grade of ["5", "4", "3"]) {
         }
         last = q;
       }
-      return { subjectCounts, links, first30Links, reviews, newKnowledge, weakCount, repeatedAnswers, untaggedEnglish, englishCounts, maxTagStreak, maxThemeCount: Math.max(0, ...themeCounts.values()) };
+      return { subjectCounts, links, first30Links, reviews, newKnowledge, weakCount, repeatedAnswers, untaggedEnglish, englishCounts, englishThemeCounts, maxTagStreak, maxThemeCount: Math.max(0, ...themeCounts.values()) };
     };
     const summarize100 = results => {
       const total = results.length * 100;
@@ -1041,6 +1042,9 @@ for (const grade of ["5", "4", "3"]) {
       const englishCounts = new Map();
       for (const result of results) for (const [word, count] of result.englishCounts) englishCounts.set(word, (englishCounts.get(word) || 0) + count);
       const mostCommon = [...englishCounts.entries()].sort((a, b) => b[1] - a[1])[0] || ["なし", 0];
+      const englishThemeCounts = new Map();
+      for (const result of results) for (const [theme, count] of result.englishThemeCounts) englishThemeCounts.set(theme, (englishThemeCounts.get(theme) || 0) + count);
+      const englishThemes = Object.fromEntries([...englishThemeCounts.entries()].sort((a, b) => b[1] - a[1]).map(([theme, count]) => [theme, Math.round(count / results.length)]));
       return {
         links: results.reduce((n, r) => n + r.links, 0) / total,
         first30Links: results.reduce((n, r) => n + r.first30Links, 0) / (results.length * 30),
@@ -1049,7 +1053,7 @@ for (const grade of ["5", "4", "3"]) {
         weak: results.reduce((n, r) => n + r.weakCount, 0) / total,
         repeatedAnswers: results.reduce((n, r) => n + r.repeatedAnswers, 0) / total,
         untaggedEnglish: results.reduce((n, r) => n + r.untaggedEnglish, 0) / total,
-        englishKinds: englishCounts.size, mostCommon,
+        englishKinds: englishCounts.size, mostCommon, englishThemes,
         maxTagStreak: Math.max(...results.map(r => r.maxTagStreak)),
         maxThemeCount: Math.max(...results.map(r => r.maxThemeCount)), subjects,
       };
@@ -1068,6 +1072,7 @@ for (const grade of ["5", "4", "3"]) {
       console.log(`    種類：変更前 ${modes(before)} → 変更後 ${modes(after)}`);
       console.log(`    直近30問以内の同じ答え：${showPct(before.repeatedAnswers)} → ${showPct(after.repeatedAnswers)}`);
       console.log(`    英単語：${before.englishKinds}種類・最多 ${before.mostCommon[0]} ${before.mostCommon[1]}回 → ${after.englishKinds}種類・最多 ${after.mostCommon[0]} ${after.mostCommon[1]}回`);
+      console.log(`    テーマ別の英語出題数（平均/100問）：変更前 ${Object.entries(before.englishThemes).map(([id,n]) => `${id} ${n}`).join("・")} → 変更後 ${Object.entries(after.englishThemes).map(([id,n]) => `${id} ${n}`).join("・")}`);
       console.log(`    テーマ：最長連続 ${before.maxTagStreak}→${after.maxTagStreak}問、最多 ${before.maxThemeCount}→${after.maxThemeCount}問`);
       console.log(`    上限比較（50%／40%）：最大テーマ ${after.maxThemeCount}／${after40.maxThemeCount}問、最初30問のつながり ${showPct(after.first30Links)}／${showPct(after40.first30Links)}`);
       console.log(`    テーマなし英単語：${showPct(before.untaggedEnglish)} → ${showPct(after.untaggedEnglish)}`);
