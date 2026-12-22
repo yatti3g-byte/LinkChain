@@ -484,7 +484,7 @@ for (const [id, t] of Object.entries(TAGS)) {
     if (subjectId === "english") for (const word of terms) {
       if (!wordSet.has(word)) err(`つながり「${id}」の英単語「${word}」が StudyDesk の単語リストにありません`);
     }    if (subjectId === "english") {
-      const minimums = { wind: 3, snow: 6, forest: 7, japan: 5 };
+      const minimums = { wind: 3, snow: 6, forest: 8, japan: 5 };
       if (minimums[id] && terms.length < minimums[id]) err(`つながり「${id}」の英単語が少なすぎます（${terms.length}語、最低${minimums[id]}語）`);
     }
   }
@@ -493,7 +493,7 @@ for (const [id, t] of Object.entries(TAGS)) {
 const expectedEnglishTerms = {
   wind: ["wind", "weather", "windy"],
   snow: ["snow", "cold", "winter", "ice", "weather", "snowy"],
-  forest: ["forest", "tree", "bird", "animal", "bear", "flower", "nature"],
+  forest: ["forest", "tree", "bird", "animal", "bear", "flower", "nature", "environment"],
   japan: ["japan", "history", "culture", "traditional", "tradition"],
 };
 for (const [theme, expected] of Object.entries(expectedEnglishTerms)) {
@@ -989,8 +989,8 @@ for (const grade of ["5", "4", "3"]) {
       return q;
     });
     const beforePicker = args => LC.pickNext({ ...args, maxThemeShare: 0.5, reviewLimit: Infinity, subjectRecentForAll: false, recentEnglishWordWindow: 0, newKnowledgeWeights: {} });
-    const afterPicker = args => LC.pickNext({ ...args, maxThemeShare: 0.4 });
-    const afterPicker50 = args => LC.pickNext({ ...args, maxThemeShare: 0.5 });
+    const afterPicker = args => LC.pickNext({ ...args, maxThemeShare: 0.5 });
+    const afterPicker40 = args => LC.pickNext({ ...args, maxThemeShare: 0.4 });
     const run100 = (seed, weakSet, accuracy, picker, before) => {
       const state = LC.fresh();
       let last = null, activeTag = null, streak = 0, maxTagStreak = 0;
@@ -1061,14 +1061,14 @@ for (const grade of ["5", "4", "3"]) {
       const weakSet = new Set(words.flatMap(word => [`en:ja2en:${word}`, `en:en2ja:${word}`]));
       const before = summarize100(seeds100.map(seed => run100(seed, weakSet, accuracy, beforePicker, true)));
       const after = summarize100(seeds100.map(seed => run100(seed, weakSet, accuracy, afterPicker, false)));
-      const after50 = summarize100(seeds100.map(seed => run100(seed, weakSet, accuracy, afterPicker50, false)));
+      const after40 = summarize100(seeds100.map(seed => run100(seed, weakSet, accuracy, afterPicker40, false)));
       const modes = x => `つながり ${showPct(x.links)}／まちがいの復習 ${showPct(x.reviews)}／新しい知識 ${showPct(x.newKnowledge)}／苦手 ${showPct(x.weak)}`;
       console.log(`  正答率${Math.round(accuracy * 100)}%・要復習${weakCount}語`);
       console.log(`    種類：変更前 ${modes(before)} → 変更後 ${modes(after)}`);
       console.log(`    直近30問以内の同じ答え：${showPct(before.repeatedAnswers)} → ${showPct(after.repeatedAnswers)}`);
       console.log(`    英単語：${before.englishKinds}種類・最多 ${before.mostCommon[0]} ${before.mostCommon[1]}回 → ${after.englishKinds}種類・最多 ${after.mostCommon[0]} ${after.mostCommon[1]}回`);
       console.log(`    テーマ：最長連続 ${before.maxTagStreak}→${after.maxTagStreak}問、最多 ${before.maxThemeCount}→${after.maxThemeCount}問`);
-      console.log(`    上限比較（50%／40%）：最大テーマ ${after50.maxThemeCount}／${after.maxThemeCount}問、最初30問のつながり ${showPct(after50.first30Links)}／${showPct(after.first30Links)}`);
+      console.log(`    上限比較（50%／40%）：最大テーマ ${after.maxThemeCount}／${after40.maxThemeCount}問、最初30問のつながり ${showPct(after.first30Links)}／${showPct(after40.first30Links)}`);
       console.log(`    テーマなし英単語：${showPct(before.untaggedEnglish)} → ${showPct(after.untaggedEnglish)}`);
       console.log(`    教科平均：${Object.keys(after.subjects).map(id => `${id} ${before.subjects[id]}→${after.subjects[id]}`).join("／")}`);
       if (accuracy === 0.65 && after.reviews > 0.20) err(`正答率65%・要復習${weakCount}語で、まちがいの復習が20%を超えています（${showPct(after.reviews)}）`);
@@ -1206,14 +1206,14 @@ for (const grade of ["5", "4", "3"]) {
   LC.record(state, c, true, false, false, "new");
   if (state.tagStreak !== 1 || state.streakTag !== "theme-b") err("別のテーマに移ったとき連続数がリセットされていません");
 }
-// 直近300問でテーマが4割に達したら、そのテーマを含まない問題を優先する。
+// 直近300問でテーマが半分に達したら、そのテーマを含まない問題を優先する。
 {
   const last = { id: "test:last", subject: "geography", tags: ["test-theme"] };
   const over = { id: "test:over", subject: "english", tags: ["test-theme"] };
   const other = { id: "test:other", subject: "english", tags: ["other-theme"] };
-  const state = { ...LC.fresh(), attempts: 1, themeRecent: [["test-theme"], ["test-theme"], ["test-theme"], ["test-theme"], [], [], [], [], [], []], themeCounts: { "test-theme": 4 } };
+  const state = { ...LC.fresh(), attempts: 1, themeRecent: [["test-theme"], ["test-theme"], ["test-theme"], ["test-theme"], ["test-theme"], [], [], [], [], []], themeCounts: { "test-theme": 5 } };
   const next = LC.pickNext({ pool: [over, other], last, state, weak: new Set(), rnd: () => 0 });
-  if (next.q.id !== other.id || next.q.subject !== over.subject) err("出題数が4割に達したテーマを避ける際、同じ教科内の別テーマに差し替えられていません");
+  if (next.q.id !== other.id || next.q.subject !== over.subject) err("出題数が5割に達したテーマを避ける際、同じ教科内の別テーマに差し替えられていません");
 }
 // 出題履歴が短い最初の数問では、まだ一度も出ていないテーマを過剰と判定しない。
 {
