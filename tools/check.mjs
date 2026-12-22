@@ -221,7 +221,7 @@ else {
   if (oceanCurrent?.answer !== "海流" || !oceanCurrent.point.includes("潮流")) err("kj034：海流と潮流の説明が区別されていません");
   if (reviewItems.kj055?.answer !== "岩石" || !reviewItems.kj055.point.includes("岩や石をまとめた言葉")) err("kj055：岩石の説明が正確ではありません");
   if (reviewItems.kj058?.answer !== "畑作" || reviewItems.kj058.choices.includes("農業") || reviewItems.kj058.choices.includes("栽培")) err("kj058：畑作の正解が一つに定まりません");
-  if (reviewItems.kj059?.answer !== "耕作" || reviewItems.kj059.choices.includes("栽培")) err("kj059：耕作の正解が一つに定まりません");
+  if (reviewItems.kj059?.answer !== "形成" || !reviewItems.kj059.choices.includes("形勢") || !reviewItems.kj059.choices.includes("形声")) err("kj059：形成と同音の形勢・形声を文脈で区別できません");
   const readingItems = kanjiData.filter(item => item.unit === "漢字（読み）");
   if (readingItems.some(item => !item.question.includes("読み") || item.choices.some(choice => !/^[ァ-ヶー]+$/.test(choice)))) err("漢字（読み）：熟語の読みをカタカナで問う形式になっていません");
   const radicals = kanjiData.filter(item => item.unit === "漢字（部首）");
