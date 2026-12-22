@@ -23,7 +23,7 @@ const GEO_TAGS = {
 };
 
 const LINK_TAGS = {
-  wind:     { label: "風",       terms: { geography: ["風"],                         english: ["wind", "weather"], science: ["季節風", "偏西風", "海風", "陸風"] } },
+  wind:     { label: "風",       terms: { geography: ["風"],                         english: ["wind", "weather"], science: ["季節風", "偏西風", "海風", "陸風"], kokugo: ["春一番", "木枯らし"] } },
   rain:     { label: "雨",       terms: { geography: ["雨", "降水"],                 english: ["rain", "weather", "water"], science: ["温暖前線", "寒冷前線", "停滞前線", "上昇気流", "水蒸気", "凝結", "雲"], kokugo: ["五月雨", "春雨"] } },
   snow:     { label: "雪・寒さ", terms: { geography: ["雪", "冷帯", "寒帯", "氷河", "北極"], english: ["snow", "cold", "winter", "ice"], science: ["シベリア気団", "雪雲"] } },
   heat:     { label: "暑さ",     terms: { geography: ["熱帯", "赤道"],               english: ["hot", "warm", "summer", "sun"], kokugo: ["夕立", "五月雨"] } },
