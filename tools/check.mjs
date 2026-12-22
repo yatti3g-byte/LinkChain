@@ -65,7 +65,7 @@ for (const s of LC.subjects) { if (await s.load()) loaded.push(s); else err(`教
 const historyData = vm.runInContext("typeof historyQuestions !== 'undefined' ? historyQuestions : null", ctx);
 if (!Array.isArray(historyData)) err("data/history.js の historyQuestions が読み込めません");
 else {
-  const dataIds = new Set();
+  const dataIds = new Set(), historyPairs = new Set();
   for (const [i, item] of historyData.entries()) {
     const where = `data/history.js の ${i + 1}問目`;
     const allowed = new Set(["id", "type", "question", "choices", "answer", "point", "unit", "label"]);
@@ -85,9 +85,12 @@ else {
     }
     if (!item.choices.includes(item.answer)) err(`${where}：choices に answer がありません`);
     if (dataIds.has(item.id)) err(`${where}：id「${item.id}」が重複しています`);
+    const pair = item.question + "\\u0000" + item.answer;
+    if (historyPairs.has(pair)) err(`${where}：問題文と答えの組み合わせが重複しています`);
+    historyPairs.add(pair);
     dataIds.add(item.id);
   }
-  for (const id of ["h038","h039","h040","h041","h042","h043","h044","h045","h046","h047","h048","h049","h050","h051","h052","h053","h054","h055"]) {
+  for (const id of ["h038","h039","h040","h041","h042","h043","h044","h045","h046","h047","h048","h049","h050","h051","h052","h053","h054","h055","h056","h057","h058","h059","h060","h061","h062","h063","h064","h065"]) {
     if (!historyData.some(item => item.id === id)) err(`歴史：追加問題 ${id} がありません`);
   }
   console.log(`歴史データ：${historyData.length}問、形式・正解選択肢・id 重複なし`);
@@ -95,7 +98,7 @@ else {
 const scienceData = vm.runInContext("typeof scienceQuestions !== 'undefined' ? scienceQuestions : null", ctx);
 if (!Array.isArray(scienceData)) err("data/science.js の scienceQuestions が読み込めません");
 else {
-  const dataIds = new Set();
+  const dataIds = new Set(), sciencePairs = new Set();
   for (const [i, item] of scienceData.entries()) {
     const where = `data/science.js の ${i + 1}問目`;
     const allowed = new Set(["id", "type", "question", "choices", "answer", "point", "unit"]);
@@ -115,13 +118,16 @@ else {
     if (!item.choices.includes(item.answer)) err(`${where}：choices に answer がありません`);
     if (item.question.includes(item.answer)) err(`${where}：問題文に答えが含まれています`);
     if (dataIds.has(item.id)) err(`${where}：id「${item.id}」が重複しています`);
+    const pair = item.question + "\\u0000" + item.answer;
+    if (sciencePairs.has(pair)) err(`${where}：問題文と答えの組み合わせが重複しています`);
+    sciencePairs.add(pair);
     dataIds.add(item.id);
   }
-  if (scienceData.length < 45 || scienceData.length > 55) err(`理科の問題数が目安の範囲外です（${scienceData.length}問）`);
+  if (scienceData.length < 45 || scienceData.length > 65) err(`理科の問題数が目安の範囲外です（${scienceData.length}問）`);
   const expectedIds = Array.from({ length: scienceData.length }, (_, i) => `s${String(i + 1).padStart(3, "0")}`);
   if (scienceData.some((item, i) => item.id !== expectedIds[i])) err("理科の id が s001 から順番になっていません");
   console.log(`理科データ：${scienceData.length}問、形式・正解選択肢・id 重複なし`);
-  for (const [id, answer] of [["s039","50％"],["s040","55°"],["s041","5,000Pa"],["s043","6m/s"],["s044","2.7g/cm³"],["s045","12Ω"],["s046","50W"],["s047","中和"],["s048","水素"],["s049","変わらない"],["s050","5Ω"]]) {
+  for (const [id, answer] of [["s039","50％"],["s040","55°"],["s041","5,000Pa"],["s043","6m/s"],["s044","2.7g/cm³"],["s045","12Ω"],["s046","50W"],["s047","中和"],["s048","水素"],["s049","変わらない"],["s050","5Ω"],["s051","小笠原気団"],["s052","蒸し暑い晴天"],["s053","日本列島"],["s054","太平洋プレート"],["s055","P波"],["s056","S波"],["s057","震度"],["s058","マグニチュード"],["s059","火山灰"],["s060","成層火山"]]) {
     if (scienceData.find(item => item.id === id)?.answer !== answer) err(`${id}：計算・基本事項の正解が想定と異なります`);
   }
   const winterQuestion = scienceData.find(item => item.id === "s010");
@@ -1276,6 +1282,22 @@ for (const grade of ["5", "4", "3"]) {
       if (afterKanji.maxTagStreak > 10) err(`漢字追加後、同じテーマの link/related 最長が10問を超えています`);
       if (afterKanji.maxThemeCount > 50) err(`漢字追加後、1テーマが100問の半分を超えています`);
     }
+    console.log("歴史・理科の追加前後（5教科・英語3級まで・100問×20回）");
+    for (const accuracy of [0.8, 0.65]) for (const weakCount of [0, 30]) {
+      const weakSet = new Set(englishWords.slice(0, weakCount).flatMap(word => ["en:ja2en:" + word, "en:en2ja:" + word]));
+      const beforeAdditions = summarize100(seeds100.map(seed => run100(seed, weakSet, accuracy, afterPicker, false, beforeHistorySciencePool)));
+      const afterAdditions = summarize100(seeds100.map(seed => run100(seed, weakSet, accuracy, afterPicker, false, pool)));
+      const modes = x => "つながり " + showPct(x.links) + "／まちがいの復習 " + showPct(x.reviews) + "／新しい知識 " + showPct(x.newKnowledge) + "／苦手 " + showPct(x.weak);
+      console.log("  正答率" + Math.round(accuracy * 100) + "%・要復習" + weakCount + "語：種類 " + modes(beforeAdditions) + " → " + modes(afterAdditions));
+      console.log("    教科平均（100問）：" + Object.keys(afterAdditions.subjects).map(id => id + " " + beforeAdditions.subjects[id] + "→" + afterAdditions.subjects[id]).join("／"));
+      console.log("    同じテーマの link/related 最長 " + beforeAdditions.maxTagStreak + "→" + afterAdditions.maxTagStreak + "問、最大テーマ " + beforeAdditions.maxThemeCount + "→" + afterAdditions.maxThemeCount + "問");
+      console.log("    直近30問以内の同じ答え " + showPct(beforeAdditions.repeatedAnswers) + "→" + showPct(afterAdditions.repeatedAnswers) + "、テーマのない英単語 " + showPct(beforeAdditions.untaggedEnglish) + "→" + showPct(afterAdditions.untaggedEnglish));
+      if (accuracy === 0.65 && afterAdditions.reviews > 0.20) err("歴史・理科追加後、正答率65%・要復習" + weakCount + "語で復習が20%を超えています");
+      if (accuracy === 0.65 && afterAdditions.links < 0.55) err("歴史・理科追加後、正答率65%・要復習" + weakCount + "語でつながりが55%未満です");
+      if (afterAdditions.repeatedAnswers > 0.15) err("歴史・理科追加後、直近30問以内の同じ答えが15%を超えています");
+      if (afterAdditions.maxTagStreak > 10) err("歴史・理科追加後、同じテーマの連続が10問を超えています");
+      if (afterAdditions.maxThemeCount > 50) err("歴史・理科追加後、1テーマが100問の半分を超えています");
+    }
     console.log("5教科・英語3級まで・100問×20回（変更前→変更後）");
     for (const accuracy of [0.8, 0.65]) for (const weakCount of [0, 30]) {
       const words = englishWords.slice(0, weakCount);
@@ -1305,7 +1327,28 @@ for (const grade of ["5", "4", "3"]) {
     }
      // 日本地理を追加する前（GeoDrillのみ）と後（GeoDrill＋日本地理）を同じ乱数で比較。
      const worldOnlyPool = pool.filter(q => q.subject !== "geography" || q.id.startsWith("geo:"));
-     console.log("日本地理の追加前後（世界地理のみ→世界地理＋日本地理、100問×20回）");
+     // 今回追加する歴史・理科問題を除いたmain相当と、追加後のテーマ×教科別問題数を比較する。
+    const addedHistoryIds = new Set(["h056","h057","h058","h059","h060","h061","h062","h063","h064","h065"].map(id => "history:" + id));
+    const addedScienceIds = new Set(["s051","s052","s053","s054","s055","s056","s057","s058","s059","s060"].map(id => "science:" + id));
+    const beforeHistorySciencePool = pool.filter(q => !addedHistoryIds.has(q.id) && !addedScienceIds.has(q.id));
+    const countThemeSubjects = items => {
+      const counts = new Map();
+      for (const q of items) for (const tag of new Set(q.tags || [])) {
+        const key = tag + "|" + q.subject;
+        counts.set(key, (counts.get(key) || 0) + 1);
+      }
+      return counts;
+    };
+    const themeBeforeCounts = countThemeSubjects(beforeHistorySciencePool);
+    const themeAfterCounts = countThemeSubjects(pool);
+    const subjectOrder = ["geography","history","science","english","kokugo"];
+    console.log("テーマ別・教科別の問題数（変更前→変更後）");
+    console.log("テーマ | " + subjectOrder.map(id => id + " 前→後").join(" | "));
+    for (const [tag, def] of Object.entries(TAGS)) {
+      const cells = subjectOrder.map(id => (themeBeforeCounts.get(tag + "|" + id) || 0) + "→" + (themeAfterCounts.get(tag + "|" + id) || 0));
+      console.log(def.label + " | " + cells.join(" | "));
+    }
+    console.log("日本地理の追加前後（世界地理のみ→世界地理＋日本地理、100問×20回）");
      for (const accuracy of [0.8, 0.65]) for (const weakCount of [0, 30]) {
        const weakSet = new Set(englishWords.slice(0, weakCount).flatMap(word => ["en:ja2en:" + word, "en:en2ja:" + word]));
        const beforeJapan = summarize100(seeds100.map(seed => run100(seed, weakSet, accuracy, afterPicker, false, worldOnlyPool)));
