@@ -23,7 +23,7 @@
 | 歴史の問題 | LinkChain `data/history.js` | トップレベルの `const historyQuestions` 配列。`{id, type:"choice", question, choices[4], answer, point, unit?, label?}`（label は画面表示用の省略名。タグは answer の完全一致で判定。LinkChain 専用のタグは含めない） |
 | 理科の問題 | LinkChain `data/science.js` | トップレベルの `const scienceQuestions` 配列。`{id, type:"choice", question, choices[4], answer, point, unit?}`（LinkChain 専用のタグは含めない） |
 | 国語の既存問題 | LinkChain `data/kokugo.js` | トップレベルの `const kokugoQuestions` 配列。`{id, type:"choice", question, choices[4], answer, point, unit?, label?}`（既存問題は変更しない） |
-| 国語の漢字問題 | LinkChain `data/kanji.js` | トップレベルの `const kanjiQuestions` 配列。`{id, type:"choice", question, choices[4], answer, point, unit?, kanji}`（kanji は対象の漢字1字。タグは answer または kanji の完全一致で判定。LinkChain 専用のタグは含めない） |
+| 国語の漢字問題 | LinkChain `data/kanji.js` | トップレベルの `const kanjiQuestions` 配列。`{id, type:"choice", question, choices[4], answer, point, unit?, label?, kanji?}`（kanji? は対象の漢字1字。タグは answer または kanji の完全一致で判定。LinkChain 専用のタグは含めない） |
 | 地理のまちがい | `geoDrillState_v1` | `{wrongIds:[id…]}` |
 | 英単語 | StudyDesk `shared/words.js` | `WORDS = [{word, grade:"5"/"4"/"3", pos, ja}]` |
 | 英単語の要復習 | `wordCardsV1` | `{words:{単語:{review:true}}}` |
