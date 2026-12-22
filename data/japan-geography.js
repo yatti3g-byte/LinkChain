@@ -672,5 +672,7 @@ const japanGeoQuestions = [
     "point": "入り江が多く波が比較的穏やかな場所では、養殖などが行われる地域があります。",
     "unit": "地形"
   }
+  {"id":"jp049","type":"choice","question":"冬に日本海側で雪が特に多く降ることを何という？","choices":["豪雪","少雨","干ばつ","冷害"],"answer":"豪雪","point":"冬の季節風の影響で、日本海側の山沿いなどでは雪が多く降り、豪雪となることがあります。","unit":"気候"},
+  {"id":"jp050","type":"choice","question":"沖縄県や鹿児島県の南に連なる島々を何という？","choices":["南西諸島","伊豆諸島","小笠原諸島","千島列島"],"answer":"南西諸島","point":"南西諸島は九州の南から台湾の北東にかけて連なる島々で、温暖な気候が見られます。","unit":"地方"}
 ];
 if (typeof module !== "undefined") module.exports = japanGeoQuestions;
