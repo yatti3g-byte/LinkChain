@@ -484,7 +484,7 @@ for (const [id, t] of Object.entries(TAGS)) {
     if (subjectId === "english") for (const word of terms) {
       if (!wordSet.has(word)) err(`つながり「${id}」の英単語「${word}」が StudyDesk の単語リストにありません`);
     }    if (subjectId === "english") {
-      const minimums = { wind: 3, snow: 6, heat: 7, forest: 12, japan: 5 };
+      const minimums = { wind: 3, snow: 6, heat: 7, forest: 7, japan: 5 };
       if (minimums[id] && terms.length < minimums[id]) err(`つながり「${id}」の英単語が少なすぎます（${terms.length}語、最低${minimums[id]}語）`);
     }
   }
@@ -494,7 +494,7 @@ const expectedEnglishTerms = {
   wind: ["wind", "weather", "windy"],
   snow: ["snow", "cold", "winter", "ice", "weather", "snowy"],
   heat: ["hot", "warm", "summer", "sun", "weather", "heat", "sunny"],
-  forest: ["forest", "tree", "bird", "animal", "bear", "flower", "nature", "environment", "natural", "protect", "protection", "resource"],
+  forest: ["forest", "tree", "bird", "animal", "bear", "flower", "nature"],
   japan: ["japan", "history", "culture", "traditional", "tradition"],
 };
 for (const [theme, expected] of Object.entries(expectedEnglishTerms)) {
@@ -504,7 +504,7 @@ for (const [theme, expected] of Object.entries(expectedEnglishTerms)) {
 for (const [theme, excluded] of Object.entries({
   wind: ["cold", "warm"],
   snow: ["mountain"],
-  forest: ["lion", "tiger", "monkey", "rabbit", "horse", "zoo"],
+  forest: ["lion", "tiger", "monkey", "rabbit", "horse", "zoo", "environment", "natural", "protect", "protection", "resource"],
   japan: ["country", "city", "town", "village", "international", "local", "foreign", "abroad", "modern", "ancient", "language"],
 })) {
   const actual = TAGS[theme]?.terms?.english || [];
@@ -974,29 +974,23 @@ for (const grade of ["5", "4", "3"]) {
     if (after.maxThemeCount > 150) err(`要復習${count}語のとき、1テーマが300問の半分を超えています（${after.maxThemeCount}問）`);
     if (["geography", "history", "science", "english", "kokugo"].some(id => after.subjects[id].min === 0)) err(`要復習${count}語のシミュレーションで出題されない教科があります`);
   }
-  // 100問×20回。現行main相当（旧50%・復習3問後・旧6問間隔）と修正後を同じ乱数で比較する。
+  // 100問×20回。変更前はmainの森テーマ12語、変更後は5語を外したtermsを、同じエンジン・乱数で比較する。
   {
-    const legacyEnglishTerms = {
-      wind: ["wind", "weather"], rain: ["rain", "weather", "water"],
-      snow: ["snow", "cold", "winter", "ice"], heat: ["hot", "warm", "summer", "sun"],
-      season: ["season", "summer", "winter", "spring"], sea: ["sea", "ocean", "beach", "fish"],
-      river: ["river", "water"], mountain: ["mountain"], island: ["island", "sea"],
-      forest: ["forest", "tree"], farm: ["rice", "bread", "meat", "vegetable", "milk"],
-      people: ["people", "language", "english"], japan: ["japan"],
-    };
+    // 変更前はmainの森テーマ12語（今回削除する5語を含む）、変更後は整理後のtermsを使う。
+    const removedForestWords = new Set(["environment", "natural", "protect", "protection", "resource"]);
     const beforePool = pool.map(q => {
-      if (q.subject === "english") return { ...q, tags: Object.entries(legacyEnglishTerms).filter(([, words]) => words.includes(q.word)).map(([tag]) => tag) };
-      if (q.subject === "kokugo" && q.label === "さんずい") return { ...q, tags: q.tags.filter(tag => tag !== "river") };
-      return q;
+      const tags = [...(q.tags || [])];
+      if (q.subject === "english" && removedForestWords.has(q.word)) tags.push("forest");
+      return { ...q, tags };
     });
-    const beforePicker = args => LC.pickNext({ ...args, maxThemeShare: 0.5, reviewLimit: Infinity, subjectRecentForAll: false, recentEnglishWordWindow: 0, newKnowledgeWeights: {} });
+    const beforePicker = args => LC.pickNext({ ...args, maxThemeShare: 0.5 });
     const afterPicker = args => LC.pickNext({ ...args, maxThemeShare: 0.5 });
     const afterPicker40 = args => LC.pickNext({ ...args, maxThemeShare: 0.4 });
     const run100 = (seed, weakSet, accuracy, picker, before) => {
       const state = LC.fresh();
       let last = null, activeTag = null, streak = 0, maxTagStreak = 0;
       let links = 0, first30Links = 0, reviews = 0, newKnowledge = 0, weakCount = 0, repeatedAnswers = 0, untaggedEnglish = 0;
-      const subjectCounts = new Map(), themeCounts = new Map(), englishCounts = new Map(), recentAnswers = [];
+      const subjectCounts = new Map(), themeCounts = new Map(), englishCounts = new Map(), englishThemeCounts = new Map(), recentAnswers = [];
       let selectSeed = seed, answerSeed = seed + 104729;
       const rnd = () => (selectSeed = (selectSeed * 16807) % 2147483647) / 2147483647;
       const answerRnd = () => (answerSeed = (answerSeed * 48271) % 2147483647) / 2147483647;
@@ -1011,6 +1005,7 @@ for (const grade of ["5", "4", "3"]) {
         if (q.subject === "english") {
           englishCounts.set(q.word, (englishCounts.get(q.word) || 0) + 1);
           if (!(q.tags || []).length) untaggedEnglish++;
+          for (const tag of new Set(q.tags || [])) englishThemeCounts.set(tag, (englishThemeCounts.get(tag) || 0) + 1);
         }
         const answerKey = q.subject === "english" ? `english:${q.word}` : `${q.subject}:${q.label}`;
         if (recentAnswers.slice(-30).includes(answerKey)) repeatedAnswers++;
@@ -1023,13 +1018,9 @@ for (const grade of ["5", "4", "3"]) {
         maxTagStreak = Math.max(maxTagStreak, streak);
         const ok = answerRnd() < accuracy;
         LC.record(state, q, ok, mode === "link", false, mode, via);
-        if (before) {
-          if (!ok) state.due[q.id] = state.attempts + 3;
-          if (q.subject) state.recentBySubject[q.subject] = (state.recentBySubject[q.subject] || []).slice(-6);
-        }
         last = q;
       }
-      return { subjectCounts, links, first30Links, reviews, newKnowledge, weakCount, repeatedAnswers, untaggedEnglish, englishCounts, maxTagStreak, maxThemeCount: Math.max(0, ...themeCounts.values()) };
+      return { subjectCounts, links, first30Links, reviews, newKnowledge, weakCount, repeatedAnswers, untaggedEnglish, englishCounts, englishThemeCounts, maxTagStreak, maxThemeCount: Math.max(0, ...themeCounts.values()) };
     };
     const summarize100 = results => {
       const total = results.length * 100;
@@ -1041,6 +1032,10 @@ for (const grade of ["5", "4", "3"]) {
       const englishCounts = new Map();
       for (const result of results) for (const [word, count] of result.englishCounts) englishCounts.set(word, (englishCounts.get(word) || 0) + count);
       const mostCommon = [...englishCounts.entries()].sort((a, b) => b[1] - a[1])[0] || ["なし", 0];
+      const removedForestCounts = Object.fromEntries(["environment", "natural", "protect", "protection", "resource"].map(word => [word, results.reduce((sum, result) => sum + (result.englishCounts.get(word) || 0), 0)]));
+      const englishThemeCounts = new Map();
+      for (const result of results) for (const [theme, count] of result.englishThemeCounts) englishThemeCounts.set(theme, (englishThemeCounts.get(theme) || 0) + count);
+      const englishThemes = Object.fromEntries([...englishThemeCounts.entries()].sort((a, b) => b[1] - a[1]).map(([theme, count]) => [theme, Math.round(count / results.length)]));
       return {
         links: results.reduce((n, r) => n + r.links, 0) / total,
         first30Links: results.reduce((n, r) => n + r.first30Links, 0) / (results.length * 30),
@@ -1049,7 +1044,7 @@ for (const grade of ["5", "4", "3"]) {
         weak: results.reduce((n, r) => n + r.weakCount, 0) / total,
         repeatedAnswers: results.reduce((n, r) => n + r.repeatedAnswers, 0) / total,
         untaggedEnglish: results.reduce((n, r) => n + r.untaggedEnglish, 0) / total,
-        englishKinds: englishCounts.size, mostCommon,
+        englishKinds: englishCounts.size, mostCommon, englishThemes, removedForestCounts,
         maxTagStreak: Math.max(...results.map(r => r.maxTagStreak)),
         maxThemeCount: Math.max(...results.map(r => r.maxThemeCount)), subjects,
       };
@@ -1068,6 +1063,8 @@ for (const grade of ["5", "4", "3"]) {
       console.log(`    種類：変更前 ${modes(before)} → 変更後 ${modes(after)}`);
       console.log(`    直近30問以内の同じ答え：${showPct(before.repeatedAnswers)} → ${showPct(after.repeatedAnswers)}`);
       console.log(`    英単語：${before.englishKinds}種類・最多 ${before.mostCommon[0]} ${before.mostCommon[1]}回 → ${after.englishKinds}種類・最多 ${after.mostCommon[0]} ${after.mostCommon[1]}回`);
+      console.log(`    テーマ別の英語出題数（平均/100問）：変更前 ${Object.entries(before.englishThemes).map(([id,n]) => `${id} ${n}`).join("・")} → 変更後 ${Object.entries(after.englishThemes).map(([id,n]) => `${id} ${n}`).join("・")}`);
+      console.log(`    今回外す森テーマ語の出題数（20回合計）：${Object.entries(before.removedForestCounts).map(([word,count]) => `${word} ${count}`).join("・")} → ${Object.entries(after.removedForestCounts).map(([word,count]) => `${word} ${count}`).join("・")}`);
       console.log(`    テーマ：最長連続 ${before.maxTagStreak}→${after.maxTagStreak}問、最多 ${before.maxThemeCount}→${after.maxThemeCount}問`);
       console.log(`    上限比較（50%／40%）：最大テーマ ${after.maxThemeCount}／${after40.maxThemeCount}問、最初30問のつながり ${showPct(after.first30Links)}／${showPct(after40.first30Links)}`);
       console.log(`    テーマなし英単語：${showPct(before.untaggedEnglish)} → ${showPct(after.untaggedEnglish)}`);
