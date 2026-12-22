@@ -1419,9 +1419,9 @@ for (const grade of ["5", "4", "3"]) {
     const beforeReviewCivicsPool = afterCivicsPool.map(q => {
       if (q.subject !== "civics") return q;
       const addedTerms = {
-        people: new Set(["消費者"]),
-        japan: new Set(["国会", "日本銀行"]),
-        society: new Set(["普通選挙", "参政権"]),
+        people: new Set(["公共の福祉", "消費者"]),
+        japan: new Set(["三権分立", "立法権", "行政権", "司法権", "国会", "二院制", "内閣総理大臣", "議院内閣制", "国政調査権", "違憲審査権", "最高裁判所", "日本銀行"]),
+        society: new Set(["直接請求", "地方議会", "安全保障理事会", "普通選挙", "参政権", "秘密選挙", "小選挙区制", "比例代表制"]),
       };
       return { ...q, tags: (q.tags || []).filter(tag =>
         !Object.entries(addedTerms).some(([id, terms]) => tag === id && terms.has(q.label))
