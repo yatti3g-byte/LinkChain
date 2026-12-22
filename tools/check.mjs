@@ -567,6 +567,12 @@ for (const grade of ["5", "4", "3"]) {
   LC.record(state, q, false, true);
   if (state.links !== 0) err("教科をまたいだ問題をまちがえたのに「つないだ数」に加算されています");
   if (state.due[q.id] !== 22) err("2回目のまちがいの復習予定が20問後になっていません");
+  const many = LC.fresh();
+  for (let i = 0; i < 405; i++) {
+    const item = { id: `test:pending:${i}`, label: `未復習${i}` };
+    LC.record(many, item, false);
+  }
+  if (Object.keys(many.due).length !== 405 || !Object.prototype.hasOwnProperty.call(many.due, "test:pending:0")) err("未復習のまちがいが400件を超えたときに古い記録が削除されています");
   LC.record(state, q, true, true);
   if (state.links !== 1) err("教科をまたいだ問題が「つないだ数」に加算されていません");
 }
@@ -1182,7 +1188,7 @@ for (const grade of ["5", "4", "3"]) {
   const next = LC.pickNext({ pool: [recent, alternative], last, state, weak: new Set(), rnd: () => 0 });
   if (next.mode !== "link" || next.q.id !== alternative.id) err("教科ごとの直近記録が、同じ教科・同じテーマの別問題を選べていません");
   for (let i = 0; i < 12; i++) LC.record(state, { id: `test:record:${i}`, subject: "history", label: "記録" }, true);
-  if (state.recentBySubject.history.length !== 6) err("教科ごとの直近問題が6問分記録されていません");
+  if (state.recentBySubject.history.length !== 12) err("教科ごとの直近問題が12問分記録されていません");
 }
 
 if (notes.length) console.log(`\n注意 ${notes.length}件\n` + notes.map(s => "  - " + s).join("\n"));
