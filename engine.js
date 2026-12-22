@@ -92,6 +92,7 @@ const LinkChain = (() => {
     const recentBySubject = state.recentBySubject || {};
     const subjectSizes = new Map();
     for (const q of pool) if (q.subject) subjectSizes.set(q.subject, (subjectSizes.get(q.subject) || 0) + 1);
+    const smallestSubjectSize = Math.min(...subjectSizes.values());
     // 全教科で直近12問を避ける。英単語は英→日・日→英を同じ単語として直近50問から除外する。
     const subjectRecent = subject => {
       if (subjectRecentForAll) return (recentBySubject[subject] || []).slice(-subjectRecentLimit);
