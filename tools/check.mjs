@@ -85,7 +85,7 @@ else {
     }
     if (!item.choices.includes(item.answer)) err(`${where}：choices に answer がありません`);
     if (dataIds.has(item.id)) err(`${where}：id「${item.id}」が重複しています`);
-    const pair = item.question + "\\u0000" + item.answer;
+    const pair = item.question + "\u0000" + item.answer;
     if (historyPairs.has(pair)) err(`${where}：問題文と答えの組み合わせが重複しています`);
     historyPairs.add(pair);
     dataIds.add(item.id);
@@ -1221,18 +1221,19 @@ for (const grade of ["5", "4", "3"]) {
   const fmt = n => `${(n * 100).toFixed(1)}%`;
   // 国語追加前（4教科）と追加後（5教科）を、同じ乱数・同じ出題ロジックで比較する。
   {
-    const fourSubjectPool = pool.filter(q => q.subject !== "kokugo");
+    const legacyFiveSubjectPool = pool.filter(q => q.subject !== "civics");
+    const fourSubjectPool = legacyFiveSubjectPool.filter(q => q.subject !== "kokugo");
     const beforeKokugo = summarize(seeds.map(seed => run(seed, weakSets[1], args => LC.pickNext({ ...args, weakEnabled: true }), fourSubjectPool)));
-    const afterKokugo = summarize(seeds.map(seed => run(seed, weakSets[1], args => LC.pickNext({ ...args, weakEnabled: true }), pool)));
+    const afterKokugo = summarize(seeds.map(seed => run(seed, weakSets[1], args => LC.pickNext({ ...args, weakEnabled: true }), legacyFiveSubjectPool)));
     const maxKokugoPerQuestion = Math.max(0, ...seeds.flatMap(seed => {
-      const result = run(seed, weakSets[1], args => LC.pickNext({ ...args, weakEnabled: true }), pool);
+      const result = run(seed, weakSets[1], args => LC.pickNext({ ...args, weakEnabled: true }), legacyFiveSubjectPool);
       return [...result.questionCounts].filter(([id]) => id.startsWith("kokugo:")).map(([, count]) => count);
     }));
     console.log("国語追加前後（4級・要復習30語、各300問×20回）");
     console.log(`  同じテーマの link/related 最長：${beforeKokugo.maxTagStreak}問 → ${afterKokugo.maxTagStreak}問`);
     console.log(`  最大テーマの問題数：${beforeKokugo.maxThemeCount}問 → ${afterKokugo.maxThemeCount}問`);
     console.log(`  国語の1問あたり最大出題回数：対象外 → ${maxKokugoPerQuestion}回`);
-    for (const id of ["geography", "history", "science", "civics", "english", "kokugo"]) {
+    for (const id of ["geography", "history", "science", "english", "kokugo"]) {
       const a = beforeKokugo.subjects[id], b = afterKokugo.subjects[id];
       console.log(`  ${id}：追加前 平均${a ? a.average : "—"} → 追加後 平均${b.average}問（${b.min}〜${b.max}）`);
     }
