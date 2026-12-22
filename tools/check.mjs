@@ -630,6 +630,12 @@ for (const grade of ["5", "4", "3"]) {
   const state = { ...LC.fresh(), recentEnglishWords: ["meat", ...Array(49).fill(null)] };
   const next = LC.pickNext({ pool: [word, reverse, otherWord], last: null, state, weak: new Set(), rnd: () => 0 });
   if (next.q.word !== "rice") err("直近50問に出た英単語が、逆向き問題でも再出題されています");
+  const dueEnglish = { ...LC.fresh(), attempts: 10, miss: { "en:ja2en:meat": 1 }, due: { "en:ja2en:meat": 1 }, recentEnglishWords: ["meat"] };
+  const heldEnglish = LC.pickNext({ pool: [word, otherWord], last: null, state: dueEnglish, weak: new Set(), rnd: () => 0 });
+  if (heldEnglish.q.word !== "rice" || !Object.prototype.hasOwnProperty.call(dueEnglish.due, word.id)) err("英単語の復習でも直近50問の同じ単語を避け、予定を保留できません");
+  dueEnglish.recentEnglishWords = [];
+  const resumedEnglish = LC.pickNext({ pool: [word, otherWord], last: otherWord, state: dueEnglish, weak: new Set(), rnd: () => 0 });
+  if (resumedEnglish.q.id !== word.id || resumedEnglish.mode !== "review") err("英単語の期限切れ復習が50問の間隔後に再開されません");
 
   const recent = { id: "history:h001", subject: "history", label: "最近の歴史問題", tags: [] };
   const alternative = { id: "history:h002", subject: "history", label: "別の歴史問題", tags: [] };
