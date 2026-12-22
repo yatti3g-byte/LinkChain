@@ -785,16 +785,17 @@ for (const grade of ["5", "4", "3"]) {
     return { q: within(from, { avoidPreviousTags: breakChain, preserveTags: !breakChain }), mode: "new" };
   };
 
-  const run = (seed, weakSet, picker) => {
+  const run = (seed, weakSet, picker, items = pool) => {
     const state = LC.fresh();
     let last = null, activeTag = null, streak = 0, maxTagStreak = 0, links = 0, weakCount = 0, untaggedEnglish = 0;
-    const subjectCounts = new Map(), themeCounts = new Map(), questionIds = new Set(), untaggedQuestionIds = new Set();
+    const subjectCounts = new Map(), themeCounts = new Map(), questionIds = new Set(), untaggedQuestionIds = new Set(), questionCounts = new Map();
     let value = seed;
     const rnd = () => (value = (value * 16807) % 2147483647) / 2147483647;
     for (let i = 0; i < 300; i++) {
-      const { q, mode, via } = picker({ pool, last, state, weak: weakSet, rnd });
+      const { q, mode, via } = picker({ pool: items, last, state, weak: weakSet, rnd });
       subjectCounts.set(q.subject, (subjectCounts.get(q.subject) || 0) + 1);
       questionIds.add(q.id);
+      questionCounts.set(q.id, (questionCounts.get(q.id) || 0) + 1);
       if (!(q.tags || []).length) untaggedQuestionIds.add(q.id);
       if (q.subject === "english" && !(q.tags || []).length) untaggedEnglish++;
       for (const tag of new Set(q.tags || [])) themeCounts.set(tag, (themeCounts.get(tag) || 0) + 1);
@@ -809,11 +810,11 @@ for (const grade of ["5", "4", "3"]) {
       if (picker === legacyPickNext) state.forceTaggedNext = false; // 変更前の出題には、この復帰ルールはなかった。
       last = q;
     }
-    return { subjectCounts, untaggedEnglish, questionIds, untaggedQuestionIds, links, weakCount, maxTagStreak, maxThemeCount: Math.max(0, ...themeCounts.values()) };
+    return { subjectCounts, untaggedEnglish, questionIds, untaggedQuestionIds, questionCounts, links, weakCount, maxTagStreak, maxThemeCount: Math.max(0, ...themeCounts.values()) };
   };
   const seeds = Array.from({ length: 20 }, (_, i) => 1009 + i * 7919);
   const summarize = results => {
-    const subjectIds = ["geography", "history", "science", "english"];
+    const subjectIds = ["geography", "history", "science", "english", "kokugo"];
     const subjects = Object.fromEntries(subjectIds.map(id => {
       const values = results.map(r => r.subjectCounts.get(id) || 0);
       return [id, { average: Math.round(values.reduce((a, b) => a + b, 0) / values.length), min: Math.min(...values), max: Math.max(...values) }];
@@ -830,6 +831,26 @@ for (const grade of ["5", "4", "3"]) {
     };
   };
   const fmt = n => `${(n * 100).toFixed(1)}%`;
+  // 国語追加前（4教科）と追加後（5教科）を、同じ乱数・同じ出題ロジックで比較する。
+  {
+    const fourSubjectPool = pool.filter(q => q.subject !== "kokugo");
+    const beforeKokugo = summarize(seeds.map(seed => run(seed, weakSets[1], args => LC.pickNext({ ...args, weakEnabled: true }), fourSubjectPool)));
+    const afterKokugo = summarize(seeds.map(seed => run(seed, weakSets[1], args => LC.pickNext({ ...args, weakEnabled: true }), pool)));
+    const maxKokugoPerQuestion = Math.max(0, ...seeds.flatMap(seed => {
+      const result = run(seed, weakSets[1], args => LC.pickNext({ ...args, weakEnabled: true }), pool);
+      return [...result.questionCounts].filter(([id]) => id.startsWith("kokugo:")).map(([, count]) => count);
+    }));
+    console.log("国語追加前後（4級・要復習30語、各300問×20回）");
+    console.log(`  同じテーマの link/related 最長：${beforeKokugo.maxTagStreak}問 → ${afterKokugo.maxTagStreak}問`);
+    console.log(`  最大テーマの問題数：${beforeKokugo.maxThemeCount}問 → ${afterKokugo.maxThemeCount}問`);
+    console.log(`  国語の1問あたり最大出題回数：対象外 → ${maxKokugoPerQuestion}回`);
+    for (const id of ["geography", "history", "science", "english", "kokugo"]) {
+      const a = beforeKokugo.subjects[id], b = afterKokugo.subjects[id];
+      console.log(`  ${id}：追加前 平均${a ? a.average : "—"} → 追加後 平均${b.average}問（${b.min}〜${b.max}）`);
+    }
+    console.log(`  要復習30語のつながりのない英単語：追加前 ${fmt(beforeKokugo.untaggedEnglish)} → 追加後 ${fmt(afterKokugo.untaggedEnglish)}`);
+    if (afterKokugo.untaggedEnglish > 0.15) err(`国語追加後、要復習30語のテーマのない英単語が15%を超えています（${fmt(afterKokugo.untaggedEnglish)}）`);
+  }
   for (const [index, count] of [0, 30, 100].entries()) {
     const weakSet = weakSets[index];
     const before = summarize(seeds.map(seed => run(seed, weakSet, legacyPickNext)));
