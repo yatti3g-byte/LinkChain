@@ -240,7 +240,13 @@ else {
     const expected = Object.keys(TAGS).filter(tag => (TAGS[tag].terms.kokugo || []).includes(q.choices[q.answer])).sort();
     if ([...q.tags].sort().join("|") !== expected.join("|")) err(`国語「${q.label}」のテーマが答えの完全一致と合っていません`);
   }
-  if (questions.filter(q => q.tags.includes("japan")).length < 2) err("国語の日本テーマが2問未満です");
+  for (const [themeId, theme] of Object.entries(TAGS)) {
+    const terms = theme.terms && theme.terms.kokugo;
+    if (Array.isArray(terms) && terms.length) {
+      const count = questions.filter(q => q.tags.includes(themeId)).length;
+      if (count < 2) err("国語の「" + theme.label + "」テーマは terms に言葉がありますが、該当問題が2問未満です（" + count + "問）");
+    }
+  }
 }
 // 国語データが読めない環境では、load() が false を返して教科を休む。
 {
