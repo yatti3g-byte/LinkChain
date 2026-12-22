@@ -613,7 +613,15 @@ else {
   console.log("日本地理データ：" + japanGeoData.length + "問、形式・正解・id・重複を確認");
   const geography = loaded.find(s => s.id === "geography");
   if (geography) {
-    const questions = geography.questions({ grade: "3" }).filter(q => q.id.startsWith("jgeo:"));
+    const allGeographyQuestions = geography.questions({ grade: "3" });
+    const questions = allGeographyQuestions.filter(q => q.id.startsWith("jgeo:"));
+    const worldPairs = new Set(allGeographyQuestions.filter(q => q.id.startsWith("geo:")).map(q => q.prompt + "\\u0000" + q.choices[q.answer]));
+    for (const q of questions) {
+      const expected = Object.keys(TAGS).filter(tag => (TAGS[tag].terms.geography || []).includes(q.label)).sort();
+      if ([...(q.tags || [])].sort().join("|") !== expected.join("|")) err(q.id + "：日本地理のテーマタグが答えの完全一致と合いません");
+      if (worldPairs.has(q.prompt + "\\u0000" + q.choices[q.answer])) err(q.id + "：GeoDrill の問題と問題文・正解が重複しています");
+    }
+    if (Object.keys(TAGS).some(tag => (TAGS[tag].terms.geography || []).includes("山形県"))) err("山形県が「山」の部分一致でテーマに登録されています");
     for (const [tag, def] of Object.entries(TAGS)) {
       const tagged = questions.filter(q => q.tags.includes(tag)).map(q => q.id);
       if (tagged.length) console.log("  日本地理テーマ「" + def.label + "」：" + tagged.join("・"));
