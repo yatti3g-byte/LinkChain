@@ -484,7 +484,7 @@ for (const [id, t] of Object.entries(TAGS)) {
     if (subjectId === "english") for (const word of terms) {
       if (!wordSet.has(word)) err(`つながり「${id}」の英単語「${word}」が StudyDesk の単語リストにありません`);
     }    if (subjectId === "english") {
-      const minimums = { wind: 3, snow: 6, heat: 7, forest: 10, japan: 5 };
+      const minimums = { wind: 3, snow: 6, heat: 7, forest: 12, japan: 5 };
       if (minimums[id] && terms.length < minimums[id]) err(`つながり「${id}」の英単語が少なすぎます（${terms.length}語、最低${minimums[id]}語）`);
     }
   }
@@ -494,7 +494,7 @@ const expectedEnglishTerms = {
   wind: ["wind", "weather", "windy"],
   snow: ["snow", "cold", "winter", "ice", "weather", "snowy"],
   heat: ["hot", "warm", "summer", "sun", "weather", "heat", "sunny"],
-  forest: ["forest", "tree", "bird", "animal", "bear", "flower", "nature", "environment", "natural", "protect"],
+  forest: ["forest", "tree", "bird", "animal", "bear", "flower", "nature", "environment", "natural", "protect", "protection", "resource"],
   japan: ["japan", "history", "culture", "traditional", "tradition"],
 };
 for (const [theme, expected] of Object.entries(expectedEnglishTerms)) {
