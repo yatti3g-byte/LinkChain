@@ -1,6 +1,6 @@
 # LinkChain
 
-中学の世界地理・日本地理を同じ「地理」にまとめ、日本史・理科・国語と英単語を、1問ずつ「つながり」でつなげて覚える無料の学習アプリです。
+中学の世界地理・日本地理を同じ「地理」にまとめ、日本史・理科・公民・国語と英単語を、1問ずつ「つながり」でつなげて覚える無料の学習アプリです。
 公開 URL：https://yatti3g-byte.github.io/LinkChain/
 
 偏西風（地理）→ wind（英語）→ 季節風（理科）、遣唐使（歴史）→ sea（英語）のように、前の問題と同じテーマ（風・海・山など）の問題を別の教科から出します。
@@ -9,7 +9,7 @@
 
 ## しくみ
 
-世界地理は GeoDrill、日本地理は LinkChain 内の独立した問題データを使います。英語は同じアドレス（`yatti3g-byte.github.io`）にある別のアプリのデータを読み込み、歴史・理科・国語は `data/history.js`・`data/science.js`・`data/kokugo.js` の独立した問題データを読み込みます。漢字問題は `data/kanji.js` に分け、画面では国語としてまとめて出します。`subjects/history.js`・`subjects/science.js`・`subjects/kokugo.js` は、データを LinkChain の出題形式に変換します。
+世界地理は GeoDrill、日本地理は LinkChain 内の独立した問題データを使います。英語は同じアドレス（`yatti3g-byte.github.io`）にある別のアプリのデータを読み込み、歴史・理科・公民・国語は `data/history.js`・`data/science.js`・`data/civics.js`・`data/kokugo.js` の独立した問題データを読み込みます。漢字問題は `data/kanji.js` に分け、画面では国語としてまとめて出します。`subjects/history.js`・`subjects/science.js`・`subjects/civics.js`・`subjects/kokugo.js` は、データを LinkChain の出題形式に変換します。
 
 | 教科 | 問題のもと | 復習に使う記録（読むだけ） |
 |---|---|---|
@@ -17,15 +17,15 @@
 | 英語 | StudyDesk の `/ThinkTrace/shared/words.js`（`WORDS`） | `wordCardsV1.words[単語].review`、級は `thinkTraceSharedGrade`（未設定時は3級まで） |
 | 歴史 | LinkChain の `data/history.js`（`historyQuestions`。`{id, type:"choice", question, choices, answer, point, unit?, label?（画面表示用の省略名。タグは answer の完全一致で判定）}`） | なし（LinkChain 内の問題） |
 | 理科 | LinkChain の `data/science.js`（`scienceQuestions`。`{id, type:"choice", question, choices, answer, point, unit?}`） | なし（LinkChain 内の問題） |
-| 国語 | LinkChain の `data/kokugo.js`（`kokugoQuestions`）と `data/kanji.js`（`kanjiQuestions`）。漢字問題は `{id, type:"choice", question, choices, answer, point, unit?, label?, kanji?}`（kanji は対象の漢字1字） | なし（LinkChain 内の問題） |
+| 公民 | LinkChain の `data/civics.js`（`civicsQuestions`。`{id, type:"choice", question, choices[4], answer, point, unit?, label?}`。LinkChain 専用タグは含めない） | なし（LinkChain 内の問題） |\n| 国語 | LinkChain の `data/kokugo.js`（`kokugoQuestions`）と `data/kanji.js`（`kanjiQuestions`）。漢字問題は `{id, type:"choice", question, choices, answer, point, unit?, label?, kanji?}`（kanji は対象の漢字1字） | なし（LinkChain 内の問題） |
 
 | ファイル | 内容 |
 |---|---|
 | `index.html` | 画面 |
 | `engine.js` | 教科の登録・次の問題の選び方・記録（`linkChainV1`） |
 | `links.js` | つながり（テーマ）と、各教科のどの言葉がそのテーマに入るか（`terms` の教科 id ごとに定義） |
-| `subjects/geography.js`・`subjects/english.js`・`subjects/history.js`・`subjects/science.js`・`subjects/kokugo.js` | 教科ごとの読み込みと LinkChain 用の問題の作り方 |
-| `data/japan-geography.js`・`data/history.js`・`data/science.js`・`data/kokugo.js`・`data/kanji.js` | 独立して使える日本地理・歴史・理科・国語・漢字の問題データ（LinkChain のタグは含めない） |
+| `subjects/geography.js`・`subjects/english.js`・`subjects/history.js`・`subjects/science.js`・`subjects/civics.js`・`subjects/kokugo.js` | 教科ごとの読み込みと LinkChain 用の問題の作り方 |
+| `data/japan-geography.js`・`data/history.js`・`data/science.js`・`data/civics.js`・`data/kokugo.js`・`data/kanji.js` | 独立して使える日本地理・歴史・理科・公民・国語・漢字の問題データ（LinkChain のタグは含めない） |
 | `tools/check.mjs` | チェック |
 
 ### 次の問題の選び方
@@ -42,9 +42,9 @@
 
 ### 教科を足すとき
 
-1. `data/<教科>.js` に LinkChain 専用情報を含まない問題データを置き、`subjects/<教科>.js` を作り、`LinkChain.addSubject({ id, name, color, load, questions, weak, bridge })` を呼ぶ（形は `engine.js` の説明）。問題データは教科の独立したファイルに置き、読み込み側で LinkChain 用に変換する。日本地理・歴史・理科・国語の問題 id は `jgeo:<id>`・`history:<id>`・`science:<id>`・`kokugo:<id>`。
+1. `data/<教科>.js` に LinkChain 専用情報を含まない問題データを置き、`subjects/<教科>.js` を作り、`LinkChain.addSubject({ id, name, color, load, questions, weak, bridge })` を呼ぶ（形は `engine.js` の説明）。問題データは教科の独立したファイルに置き、読み込み側で LinkChain 用に変換する。日本地理・歴史・理科・公民・国語の問題 id は `jgeo:<id>`・`history:<id>`・`science:<id>`・`civics:<id>`・`kokugo:<id>`。
 2. `links.js` の各つながりの `terms` に、その教科 id で言葉を足す。国語の漢字問題は、答えまたは `kanji` の完全一致でテーマに結びつける。
-3. `index.html` で読み込み、`tools/check.mjs` にその教科のデータ読み込み・問題形式の確認を追加する。テーマの横断数や問題数の確認は教科共通で行う。外部リポジトリのデータを使う場合だけ、CI にそのリポジトリを追加する。
+3. `index.html` で読み込み、`tools/check.mjs` にその教科のデータ読み込み・問題形式の確認を追加する。公民は中立を守り、意見が分かれる政策評価や政党・政治家の評価は扱わない。税率・議員定数・選挙権年齢など変わる数字は原則として避け、必要な場合は解説に基準年と資料の年を書く。テーマの横断数や問題数の確認は教科共通で行う。外部リポジトリのデータを使う場合だけ、CI にそのリポジトリを追加する。
 
 ## 確かめ方
 
