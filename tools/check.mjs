@@ -974,10 +974,10 @@ for (const grade of ["5", "4", "3"]) {
     if (after.maxThemeCount > 150) err(`要復習${count}語のとき、1テーマが300問の半分を超えています（${after.maxThemeCount}問）`);
     if (["geography", "history", "science", "english", "kokugo"].some(id => after.subjects[id].min === 0)) err(`要復習${count}語のシミュレーションで出題されない教科があります`);
   }
-  // 100問×20回。変更前はmainの森テーマ語、変更後は3語を外したtermsを、同じエンジン・乱数で比較する。
+  // 100問×20回。変更前はmainの森テーマ12語、変更後は5語を外したtermsを、同じエンジン・乱数で比較する。
   {
-    // 変更前はmainの森テーマ語（今回削除する3語を含む）、変更後は整理後のtermsを使う。
-    const removedForestWords = new Set(["protect", "protection", "resource"]);
+    // 変更前はmainの森テーマ12語（今回削除する5語を含む）、変更後は整理後のtermsを使う。
+    const removedForestWords = new Set(["environment", "natural", "protect", "protection", "resource"]);
     const beforePool = pool.map(q => {
       const tags = [...(q.tags || [])];
       if (q.subject === "english" && removedForestWords.has(q.word)) tags.push("forest");
@@ -1032,7 +1032,7 @@ for (const grade of ["5", "4", "3"]) {
       const englishCounts = new Map();
       for (const result of results) for (const [word, count] of result.englishCounts) englishCounts.set(word, (englishCounts.get(word) || 0) + count);
       const mostCommon = [...englishCounts.entries()].sort((a, b) => b[1] - a[1])[0] || ["なし", 0];
-      const removedForestCounts = Object.fromEntries(["protect", "protection", "resource"].map(word => [word, results.reduce((sum, result) => sum + (result.englishCounts.get(word) || 0), 0)]));
+      const removedForestCounts = Object.fromEntries(["environment", "natural", "protect", "protection", "resource"].map(word => [word, results.reduce((sum, result) => sum + (result.englishCounts.get(word) || 0), 0)]));
       const englishThemeCounts = new Map();
       for (const result of results) for (const [theme, count] of result.englishThemeCounts) englishThemeCounts.set(theme, (englishThemeCounts.get(theme) || 0) + count);
       const englishThemes = Object.fromEntries([...englishThemeCounts.entries()].sort((a, b) => b[1] - a[1]).map(([theme, count]) => [theme, Math.round(count / results.length)]));
