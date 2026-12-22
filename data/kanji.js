@@ -855,7 +855,7 @@ const kanjiQuestions = [
     "answer": "崩壊",
     "point": "崩壊は、まとまったものがくずれてこわれること。",
     "unit": "漢字（書き）",
-    "kanji": "川"
+    "kanji": "壊"
   },
   {
     "id": "kj058",
@@ -900,7 +900,7 @@ const kanjiQuestions = [
     "answer": "橋",
     "point": "川にかかり、人や車が渡るものは「橋」。",
     "unit": "漢字（書き）",
-    "kanji": "川"
+    "kanji": "橋"
   },
   {
     "id": "kj061",
