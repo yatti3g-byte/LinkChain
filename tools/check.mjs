@@ -192,7 +192,7 @@ else {
     const allowed = new Set(["id", "type", "question", "choices", "answer", "point", "unit", "label", "kanji"]);
     if (!item || typeof item !== "object" || Array.isArray(item)
       || Object.keys(item).some(key => !allowed.has(key))
-      || typeof item.id !== "string" || !/^kj\\d{3}$/.test(item.id)
+      || typeof item.id !== "string" || !/^kj\d{3}$/.test(item.id)
       || item.type !== "choice"
       || typeof item.question !== "string" || !item.question.trim()
       || !Array.isArray(item.choices) || item.choices.length !== 4
