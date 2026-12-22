@@ -171,6 +171,13 @@ else {
   }
   if (kokugoData.length < 40 || kokugoData.length > 60) err(`国語の問題数が目安の範囲外です（${kokugoData.length}問）`);
   if (kokugoData.some((item, i) => item.id !== expectedIds[i])) err("国語の id が k001 から順番になっていません");
+  const k012 = kokugoData.find(item => item.id === "k012");
+  if (!k012 || k012.choices.includes("ころも") || k012.choices.includes("ねへん")) err("k012：補の部首の選択肢に、誤答として不適切な「ころも」「ねへん」が残っています");
+  const seasonalAnswers = new Map([["k052", "冬"], ["k053", "夏"], ["k054", "春"], ["k055", "夏"]]);
+  for (const [id, answer] of seasonalAnswers) {
+    const item = kokugoData.find(q => q.id === id);
+    if (!item || item.answer !== answer || item.choices.join("|") !== "春|夏|秋|冬" || item.question.includes(answer)) err(`${id}：季語の季節を四季から選ぶ問題になっていません`);
+  }
   console.log(`国語データ：${kokugoData.length}問、形式・正解選択肢・id 重複なし`);
 }
 const historySubject = LC.subjects.find(s => s.id === "history");
