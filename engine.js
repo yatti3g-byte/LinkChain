@@ -281,9 +281,7 @@ const LinkChain = (() => {
     const longestTag = Object.entries(nextTagStreaks).sort((a, b) => b[1] - a[1])[0];
     state.streakTag = longestTag ? longestTag[0] : null;
     state.tagStreak = longestTag ? longestTag[1] : 0;
-    // due は古いものから消して、記録が大きくなりすぎないようにする（最大400問ぶん）
-    const ids = Object.keys(state.due);
-    if (ids.length > 400) ids.sort((a, b) => state.due[a] - state.due[b]).slice(0, ids.length - 400).forEach(id => delete state.due[id]);
+    // 未復習のまちがいは削除しない。正解したときだけ miss/due を消す。
     return state;
   }
 
