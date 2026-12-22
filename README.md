@@ -12,8 +12,8 @@
 | 教科 | 問題のもと | 復習に使う記録（読むだけ） |
 |---|---|---|
 | 地理 | GeoDrill の `/GeoDrill/data/*.js`（`type: "choice"` で、図がいらない問題） | `geoDrillState_v1.wrongIds` |
-| 英語 | StudyDesk の `/ThinkTrace/shared/words.js`（`WORDS`） | `wordCardsV1.words[単語].review`、級は `thinkTraceSharedGrade` |
-| 歴史 | LinkChain の `data/history.js`（`historyQuestions`。`{id, type:"choice", question, choices, answer, point, unit?}`） | なし（LinkChain 内の問題） |
+| 英語 | StudyDesk の `/ThinkTrace/shared/words.js`（`WORDS`） | `wordCardsV1.words[単語].review`、級は `thinkTraceSharedGrade`（未設定時は3級まで） |
+| 歴史 | LinkChain の `data/history.js`（`historyQuestions`。`{id, type:"choice", question, choices, answer, point, unit?, label?（歴史のみ・画面表示用）}`） | なし（LinkChain 内の問題） |
 | 理科 | LinkChain の `data/science.js`（`scienceQuestions`。`{id, type:"choice", question, choices, answer, point, unit?}`） | なし（LinkChain 内の問題） |
 
 | ファイル | 内容 |

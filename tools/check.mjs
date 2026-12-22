@@ -23,6 +23,10 @@ const err = m => errors.push(m), note = m => notes.push(m);
     catch (e) { err(`index.html のインライン script ${i + 1} に構文エラーがあります（${e.message}）`); }
   }
   if (scripts.length) console.log(`index.html：インライン script ${scripts.length}個の構文を確認`);
+  if (!/const grade = \(\) => state\.grade \|\| \(\(LinkChain\.readOther\("thinkTraceSharedGrade"\) \|\| \{\}\)\.grade\) \|\| "3"/.test(html)
+      || !/const validGrade = g => \(GRADES\.has\(g\) \? g : "3"\)/.test(html)) {
+    err("StudyDesk に級がないとき、英語の初期値が「3級まで」になっていません");
+  }
   const renderSettings = html.match(/function renderSettings\(\)\s*\{([\s\S]*?)\n  \}/);
   if (!renderSettings
       || !renderSettings[1].includes('$("weakOn").setAttribute("aria-pressed", String(state.weakEnabled))')
@@ -64,7 +68,7 @@ else {
   const dataIds = new Set();
   for (const [i, item] of historyData.entries()) {
     const where = `data/history.js の ${i + 1}問目`;
-    const allowed = new Set(["id", "type", "question", "choices", "answer", "point", "unit"]);
+    const allowed = new Set(["id", "type", "question", "choices", "answer", "point", "unit", "label"]);
     if (!item || typeof item !== "object" || Array.isArray(item)
       || Object.keys(item).some(key => !allowed.has(key))
       || typeof item.id !== "string" || !item.id
@@ -72,13 +76,19 @@ else {
       || typeof item.question !== "string" || !item.question
       || !Array.isArray(item.choices) || item.choices.length !== 4 || item.choices.some(c => typeof c !== "string")
       || typeof item.answer !== "string" || typeof item.point !== "string" || !item.point
-      || (item.unit !== undefined && (typeof item.unit !== "string" || !item.unit))) {
+      || new Set(item.choices).size !== 4
+      || item.question.includes(item.answer)
+      || (item.unit !== undefined && (typeof item.unit !== "string" || !item.unit))
+      || (item.label !== undefined && (typeof item.label !== "string" || !item.label.trim()))) {
       err(`${where}：{ id, type:"choice", question, choices, answer, point, unit? } の形ではありません`);
       continue;
     }
     if (!item.choices.includes(item.answer)) err(`${where}：choices に answer がありません`);
     if (dataIds.has(item.id)) err(`${where}：id「${item.id}」が重複しています`);
     dataIds.add(item.id);
+  }
+  for (const id of ["h038","h039","h040","h041","h042","h043","h044","h045","h046","h047","h048","h049","h050","h051","h052","h053","h054","h055"]) {
+    if (!historyData.some(item => item.id === id)) err(`歴史：追加問題 ${id} がありません`);
   }
   console.log(`歴史データ：${historyData.length}問、形式・正解選択肢・id 重複なし`);
 }
@@ -107,14 +117,30 @@ else {
     if (dataIds.has(item.id)) err(`${where}：id「${item.id}」が重複しています`);
     dataIds.add(item.id);
   }
-  if (scienceData.length < 35 || scienceData.length > 40) err(`理科の問題数が目安の範囲外です（${scienceData.length}問）`);
+  if (scienceData.length < 45 || scienceData.length > 55) err(`理科の問題数が目安の範囲外です（${scienceData.length}問）`);
   const expectedIds = Array.from({ length: scienceData.length }, (_, i) => `s${String(i + 1).padStart(3, "0")}`);
   if (scienceData.some((item, i) => item.id !== expectedIds[i])) err("理科の id が s001 から順番になっていません");
   console.log(`理科データ：${scienceData.length}問、形式・正解選択肢・id 重複なし`);
+  for (const [id, answer] of [["s039","50％"],["s040","55°"],["s041","5,000Pa"],["s043","6m/s"],["s044","2.7g/cm³"],["s045","12Ω"],["s046","50W"],["s047","中和"],["s048","水素"],["s049","変わらない"],["s050","5Ω"]]) {
+    if (scienceData.find(item => item.id === id)?.answer !== answer) err(`${id}：計算・基本事項の正解が想定と異なります`);
+  }
   const winterQuestion = scienceData.find(item => item.id === "s010");
   if (!winterQuestion || winterQuestion.answer !== "雪雲" || winterQuestion.choices.includes("積乱雲")) {
     err("s010：正解が「雪雲」であり、選択肢に「積乱雲」が含まれないことを確認できません");
   } else console.log("s010：正解は雪雲、積乱雲は選択肢に含まれません");
+  const strengthened = new Map([
+    ["s008", ["水蒸気", "水滴", "氷晶", "霧"]],
+    ["s012", ["雲", "霧", "露", "霜"]],
+    ["s017", ["公転", "自転", "日周運動", "年周運動"]],
+    ["s021", ["海流", "潮流", "潮汐", "波"]],
+  ]);
+  for (const [id, choices] of strengthened) {
+    const item = scienceData.find(q => q.id === id);
+    if (!item || choices.some(choice => !item.choices.includes(choice))) err(`${id}：同じ単元の紛らわしい選択肢がそろっていません`);
+  }
+  for (const id of ["s039","s040","s041","s042","s043","s044","s045","s046","s047","s048","s049","s050"]) {
+    if (!scienceData.some(q => q.id === id)) err(`${id}：追加した入試標準問題がありません`);
+  }
 }
 const historySubject = LC.subjects.find(s => s.id === "history");
 if (!historySubject) err("歴史の教科が登録されていません");
@@ -128,9 +154,50 @@ else {
   if (historyByAnswer("安土城")?.tags.includes("mountain")) err("「安土城」に山テーマが付いています");
   if (historyByAnswer("屯田兵")?.tags.includes("people")) err("「屯田兵」に人々・言葉テーマが付いています");
   if (!historyByAnswer("屯田兵")?.tags.includes("farm")) err("「屯田兵」に農業・食べ物テーマが付いていません");
-  if (!historyByAnswer("厳島の戦い")?.tags.includes("island")) err("「厳島の戦い」に島テーマが付いていません");
+  if (!historyByAnswer("元寇")?.tags.includes("sea")) err("「元寇」に海テーマが付いていません");
+  if (TAGS.island.terms.history.includes("厳島の戦い") || TAGS.island.terms.history.includes("対馬")) err("島テーマに、差し替え後の歴史問題で使われない古い用語が残っています");
+  if (TAGS.people.terms.history.includes("尚巴志")) err("人々・言葉テーマに、差し替え後の歴史問題で使われない尚巴志が残っています");
+  if (historyByAnswer("日清戦争")?.tags.includes("island")) err("「日清戦争」に島テーマが付いています");
+  if (historyByAnswer("三大改革")?.tags.includes("farm")) err("「三大改革」に農業テーマが付いています");
   if (!historyByAnswer("佐渡島")?.explain.includes("佐渡は")) err("佐渡島の解説で、直轄地となった対象が正しく書かれていません");
   if (!historyByAnswer("安土城")?.choices.includes("大坂城") || historyByAnswer("安土城")?.choices.includes("大阪城")) err("安土城の誤答選択肢が当時の表記「大坂城」になっていません");
+}
+// label を付けても、答え「遣唐使」による既存の海テーマは変わらない。
+{
+  const source = Array.isArray(historyData) && historyData.find(item => item.id === "h001");
+  if (source) {
+    const previous = source.label;
+    source.label = "唐への使節";
+    await historySubject.load();
+    const q = historySubject.questions({ rnd: () => 0 }).find(item => item.id === "history:h001");
+    const expected = Object.keys(TAGS).filter(tag => (TAGS[tag].terms.history || []).includes(source.answer)).sort();
+    if (!q || q.label !== source.label || [...q.tags].sort().join("|") !== expected.join("|") || !expected.length) {
+      err("歴史の label が answer による完全一致タグ判定を変えています");
+    }
+    if (previous === undefined) delete source.label; else source.label = previous;
+    await historySubject.load();
+  } else {
+    err("label とタグの検査対象 h001 がありません");
+  }
+}
+// s012 は雲と霧を区別する「上空」の語を含み、正解・解説とも矛盾しない。
+{
+  const s012 = Array.isArray(scienceData) && scienceData.find(item => item.id === "s012");
+  if (!s012 || !/上空/.test(s012.question) || s012.answer !== "雲"
+    || !s012.point.includes("上空") || !s012.point.includes("地表付近")) {
+    err("s012 は雲と霧の違い（上空・地表付近）が問題文と解説で区別されていません");
+  }
+}
+// 表示用 label は任意。タグは label ではなく正解の完全一致で決める。
+{
+  const h040 = historySubject && historySubject.questions({ rnd: () => 0 }).find(q => q.id === "history:h040");
+  const source = Array.isArray(historyData) && historyData.find(item => item.id === "h040");
+  if (!h040 || !source || h040.label !== source.label || h040.label === source.answer) {
+    err("歴史の短い表示名 label が画面用の label に反映されていません");
+  } else {
+    const expected = Object.keys(TAGS).filter(tag => (TAGS[tag].terms.history || []).includes(source.answer)).sort();
+    if ([...h040.tags].sort().join("|") !== expected.join("|")) err("歴史の短い表示名が答えの完全一致によるタグ判定に影響しています");
+  }
 }
 const scienceSubject = LC.subjects.find(s => s.id === "science");
 if (!scienceSubject) err("理科の教科が登録されていません");
@@ -194,7 +261,125 @@ if (historySubject && Array.isArray(historyData) && historyData.length) {
   await historySubject.load();
 }
 const WORDS = vm.runInContext("typeof WORDS !== 'undefined' ? WORDS : []", ctx);
+const validWords = WORDS.filter(w => w && /^[a-z]+$/.test(w.word) && w.ja);
 const wordSet = new Set(WORDS.map(w => w.word));
+{
+  const englishSubject = loaded.find(s => s.id === "english");
+  const display = w => w.proper ? w.word[0].toUpperCase() + w.word.slice(1) : w.word;
+  const posParts = value => value.split("・");
+  const shortJa = ja => ja.replace(/：.*/, "").trim();
+  const meaningParts = ja => shortJa(ja).split(/[、,，・;；/／]/).map(part => part.trim()).filter(Boolean);
+  const samePos = (a, b) => posParts(a.pos).some(pos => posParts(b.pos).includes(pos));
+  const sharesMeaning = (a, b) => {
+    const left = new Set(meaningParts(a.ja));
+    return meaningParts(b.ja).some(part => left.has(part));
+  };
+  // 候補全体から、意味が重ならない単語を最大3語選べる数を求める。
+  // 候補の並び順で3語を先に選んで打ち切ると、実際のランダム抽選と比較できない。
+  const maxDisjointCount = candidates => {
+    const meanings = candidates.map(candidate => new Set(meaningParts(candidate.ja)));
+    const compatible = Array(candidates.length).fill(0n);
+    let hasPair = false;
+    // compatible[i] は、i より後ろにある「意味が重ならない候補」のビット集合。
+    for (let i = 0; i < candidates.length; i++) {
+      for (let j = i + 1; j < candidates.length; j++) {
+        if ([...meanings[i]].some(part => meanings[j].has(part))) continue;
+        compatible[i] |= 1n << BigInt(j);
+        hasPair = true;
+      }
+    }
+    if (!hasPair) return candidates.length ? 1 : 0;
+    // 互いに重ならない候補 i・j の両方と重ならない k があれば、最大3語。
+    for (let i = 0; i < candidates.length; i++) {
+      for (let j = i + 1; j < candidates.length; j++) {
+        const jBit = 1n << BigInt(j);
+        if ((compatible[i] & jBit) !== 0n && (compatible[i] & compatible[j]) !== 0n) return 3;
+      }
+    }
+    return 2;
+  };
+  const scopes = [
+    { label: "5級", grade: "5", grades: ["5"] },
+    { label: "4級まで", grade: "4", grades: ["5", "4"] },
+    { label: "3級まで", grade: "3", grades: ["5", "4", "3"] },
+  ];
+  for (const scope of scopes) {
+    const scopeWords = validWords.filter(w => scope.grades.includes(w.grade));
+    // 固定乱数を渡し、検査結果が実行ごとのランダム抽選に左右されないようにする。
+    const questions = englishSubject ? englishSubject.questions({ grade: scope.grade, rnd: () => 0.37 }) : [];
+    const byWord = new Map();
+    for (const q of questions) {
+      if (!byWord.has(q.word)) byWord.set(q.word, []);
+      byWord.get(q.word).push(q);
+    }
+    const missingWords = scopeWords.filter(w => {
+      const items = byWord.get(w.word) || [];
+      return !items.some(q => q.id === "en:ja2en:" + w.word) || !items.some(q => q.id === "en:en2ja:" + w.word);
+    });
+    console.log("英語 " + scope.label + "：" + questions.length + "問／対象単語" + scopeWords.length + "語／4択不足" + missingWords.length + "語");
+    if (missingWords.length) err("英語 " + scope.label + "：4択を作れない単語があります（" + missingWords.map(w => w.word).join("・") + "）");
+
+    for (const q of questions) {
+      const correct = scopeWords.find(w => w.word === q.word);
+      if (!correct) {
+        err("英語 " + scope.label + "「" + q.word + "」：選んだ級の範囲外の単語が問題に含まれています");
+        continue;
+      }
+      const tags = Object.keys(TAGS).filter(tag => (TAGS[tag].terms.english || []).includes(correct.word));
+      // 候補全体を級の範囲内で作る。意味が正解と重なる候補は対象外。
+      const themedCandidates = scopeWords.filter(w => w.word !== correct.word
+        && tags.some(tag => (TAGS[tag].terms.english || []).includes(w.word))
+        && !sharesMeaning(correct, w));
+      const themedSamePos = themedCandidates.filter(w => samePos(w, correct));
+      const wrongChoices = q.choices.filter((_, i) => i !== q.answer);
+      const wrongWords = q.id.startsWith("en:ja2en:")
+        ? wrongChoices.map(choice => scopeWords.find(w => display(w) === choice)).filter(Boolean)
+        : wrongChoices.map(meaning => scopeWords.find(w => shortJa(w.ja) === meaning)).filter(Boolean);
+
+      if (wrongChoices.length !== 3 || wrongWords.length !== 3
+        || new Set(wrongChoices).size !== 3
+        || wrongWords.some(w => !scopeWords.includes(w))) {
+        err("英語「" + correct.word + "」：誤答に同じ意味または重複した選択肢があります");
+        continue;
+      }
+      const allOptions = [correct, ...wrongWords];
+      let overlaps = false;
+      for (let i = 0; i < allOptions.length; i++) {
+        for (let j = i + 1; j < allOptions.length; j++) {
+          if (sharesMeaning(allOptions[i], allOptions[j])) overlaps = true;
+        }
+      }
+      if (overlaps) {
+        err("英語「" + correct.word + "」：正解・誤答の意味が重なっています");
+        continue;
+      }
+
+      const expectedSamePos = maxDisjointCount(themedSamePos);
+      const actualSamePos = wrongWords.filter(word => themedSamePos.some(candidate => candidate.word === word.word)).length;
+      if (actualSamePos < expectedSamePos) err("英語「" + correct.word + "」：同じテーマ・同じ品詞の誤答候補が先に使われていません");
+
+      const expectedAnyTheme = maxDisjointCount(themedCandidates);
+      const actualAnyTheme = wrongWords.filter(word => themedCandidates.some(candidate => candidate.word === word.word)).length;
+      if (actualAnyTheme < expectedAnyTheme) err("英語「" + correct.word + "」：同じテーマの不足分を同テーマ語で補えていません");
+    }
+
+    if (scope.grade === "3") {
+      for (const word of ["sea", "ocean", "quickly", "slow"]) {
+        const ja2en = questions.find(item => item.id === "en:ja2en:" + word);
+        const en2ja = questions.find(item => item.id === "en:en2ja:" + word);
+        if (!ja2en || !en2ja) { err("英語「" + word + "」の修正例題がありません"); continue; }
+        console.log("英語 " + word + "（英→日）の選択肢：" + en2ja.choices.join("・"));
+        console.log("英語 " + word + "（日→英）の選択肢：" + ja2en.choices.join("・"));
+      }
+      for (const word of ["snow", "river", "rain"]) {
+        const q = questions.find(item => item.id === "en:ja2en:" + word);
+        if (!q) { err("英語「" + word + "」の例題がありません"); continue; }
+        console.log("英語 " + word + " の誤答例：" + q.choices.filter((_, i) => i !== q.answer).join("・"));
+      }
+    }
+  }
+  console.log("英語：5級・4級まで・3級までの各範囲で、同じ級のテーマ候補・品詞優先・意味の重なり・4択不足を検査");
+}
 // 地理の問題 id ごとのテーマ表が、実際の GeoDrill の問題と合っているか。
 const geoIds = new Set();
 for (const file of ["basics.js", "asia.js", "europe.js", "africa.js", "northAmerica.js", "southAmerica.js", "oceania.js", "timeProjection.js"]) {
@@ -227,8 +412,39 @@ for (const [id, t] of Object.entries(TAGS)) {
   }
 }
 
+const englishMeaningParts = ja => String(ja || "").replace(/：.*/, "").split(/[、,，・;；/／]/).map(part => part.trim()).filter(Boolean);
+const englishMeaningsOverlap = (a, b) => {
+  const parts = new Set(englishMeaningParts(a));
+  return englishMeaningParts(b).some(part => parts.has(part));
+};
+const englishDisplay = w => w.proper ? w.word[0].toUpperCase() + w.word.slice(1) : w.word;
+
 for (const grade of ["5", "4", "3"]) {
   const pool = loaded.flatMap(s => s.questions({ grade }));
+  const englishQuestions = pool.filter(q => q.subject === "english");
+  let overlappingChoices = 0;
+  for (const q of englishQuestions) {
+    const meanings = q.id.startsWith("en:ja2en:")
+      ? q.choices.map(choice => WORDS.find(w => englishDisplay(w) === choice)?.ja)
+      : q.choices;
+    if (meanings.length !== 4 || meanings.some(meaning => !meaning)) {
+      err(`${q.id}（${grade}級まで）：英語の選択肢から意味を取り出せません`);
+      continue;
+    }
+    for (let i = 0; i < meanings.length; i++) {
+      for (let j = i + 1; j < meanings.length; j++) {
+        if (englishMeaningsOverlap(meanings[i], meanings[j])) {
+          overlappingChoices++;
+          err(`${q.id}（${grade}級まで）：選択肢「${meanings[i]}」と「${meanings[j]}」の意味が重なっています`);
+        }
+      }
+    }
+  }
+  const eligibleGrades = grade === "5" ? ["5"] : grade === "4" ? ["5", "4"] : ["5", "4", "3"];
+  const eligibleWords = WORDS.filter(w => eligibleGrades.includes(w.grade));
+  const includedWords = new Set(englishQuestions.map(q => q.word));
+  const insufficientWords = eligibleWords.filter(w => !includedWords.has(w.word));
+  console.log(`英語・${grade}級まで：${englishQuestions.length}/${eligibleWords.length * 2}問、4択を作れない単語 ${insufficientWords.length}語、意味の重なり ${overlappingChoices}件`);
   const ids = new Set();
   for (const q of pool) {
     const where = `${q.id}（${grade}級の設定）`;

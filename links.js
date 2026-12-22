@@ -28,13 +28,13 @@ const LINK_TAGS = {
   snow:     { label: "雪・寒さ", terms: { geography: ["雪", "冷帯", "寒帯", "氷河", "北極"], english: ["snow", "cold", "winter", "ice"], science: ["シベリア気団", "雪雲"] } },
   heat:     { label: "暑さ",     terms: { geography: ["熱帯", "赤道"],               english: ["hot", "warm", "summer", "sun"] } },
   season:   { label: "季節",     terms: { geography: ["季節", "夏", "冬"],            english: ["season", "summer", "winter", "spring"], science: ["地軸", "公転", "南中高度"] } },
-  sea:      { label: "海",       terms: { geography: ["太平洋", "大西洋", "インド洋", "北極海", "湾"], english: ["sea", "ocean", "beach", "fish"], history: ["遣唐使", "勘合貿易", "朱印船貿易", "南蛮貿易", "倭寇", "長崎"], science: ["黒潮", "親潮", "海流"] } },
+  sea:      { label: "海",       terms: { geography: ["太平洋", "大西洋", "インド洋", "北極海", "湾"], english: ["sea", "ocean", "beach", "fish"], history: ["遣唐使", "勘合貿易", "朱印船貿易", "南蛮貿易", "倭寇", "長崎", "元寇"], science: ["黒潮", "親潮", "海流"] } },
   river:    { label: "川",       terms: { geography: ["川", "河川"],                 english: ["river", "water"], science: ["侵食", "運搬", "堆積", "扇状地"] } },
   mountain: { label: "山",       terms: { geography: ["山脈", "山", "高原"],          english: ["mountain"], history: ["比叡山", "高野山", "富士山"], science: ["火山灰", "成層火山", "溶岩ドーム"] } },
-  island:   { label: "島",       terms: { geography: ["島"],                         english: ["island", "sea"], history: ["出島", "佐渡島", "種子島", "厳島の戦い", "対馬"] } },
+  island:   { label: "島",       terms: { geography: ["島"],                         english: ["island", "sea"], history: ["出島", "佐渡島", "種子島"] } },
   forest:   { label: "森",       terms: { geography: ["森林", "熱帯雨林", "森林帯"],   english: ["forest", "tree"], science: ["光合成", "蒸散", "分解者", "生産者", "食物連鎖"] } },
-  farm:     { label: "農業・食べ物", terms: { geography: ["稲作", "農業", "栽培", "放牧", "小麦", "農作物"], english: ["rice", "bread", "meat", "vegetable", "milk"], history: ["稲作", "二毛作", "荘園", "太閤検地", "新田開発", "石高", "備中ぐわ", "屯田兵"], science: ["光合成", "デンプン", "受粉"] } },
-  people:   { label: "人々・言葉", terms: { geography: ["人口", "人々", "言語"],       english: ["people", "language", "english"], history: ["アイヌ民族", "琉球王国", "朝鮮通信使", "尚巴志"] } },
+  farm:     { label: "農業・食べ物", terms: { geography: ["稲作", "農業", "栽培", "放牧", "小麦", "農作物"], english: ["rice", "bread", "meat", "vegetable", "milk"], history: ["稲作", "二毛作", "荘園", "太閤検地", "新田開発", "石高", "備中ぐわ", "屯田兵", "農地改革"], science: ["光合成", "デンプン", "受粉"] } },
+  people:   { label: "人々・言葉", terms: { geography: ["人口", "人々", "言語"],       english: ["people", "language", "english"], history: ["アイヌ民族", "琉球王国", "朝鮮通信使"] } },
   japan:    { label: "日本",     terms: { geography: [],                              english: ["japan"], history: ["大日本帝国憲法", "日本国憲法", "廃藩置県", "学制", "五箇条の御誓文", "版籍奉還", "大化の改新"] } },
 };
 if (typeof module !== "undefined") module.exports = LINK_TAGS;
