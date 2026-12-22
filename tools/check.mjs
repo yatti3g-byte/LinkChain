@@ -974,11 +974,16 @@ for (const grade of ["5", "4", "3"]) {
     if (after.maxThemeCount > 150) err(`要復習${count}語のとき、1テーマが300問の半分を超えています（${after.maxThemeCount}問）`);
     if (["geography", "history", "science", "english", "kokugo"].some(id => after.subjects[id].min === 0)) err(`要復習${count}語のシミュレーションで出題されない教科があります`);
   }
-  // 100問×20回。変更前は現在のmain、変更後はこのPRのtermsを同じ乱数で比較する。
+  // 100問×20回。変更前はmainの森テーマ語、変更後は3語を外したtermsを、同じエンジン・乱数で比較する。
   {
-    // 変更前はこのブランチの親（main）にある現行termsをそのまま使う。
-    const beforePool = pool.map(q => ({ ...q, tags: [...(q.tags || [])] }));
-    const beforePicker = args => LC.pickNext({ ...args, maxThemeShare: 0.5, reviewLimit: Infinity, subjectRecentForAll: false, recentEnglishWordWindow: 0, newKnowledgeWeights: {} });
+    // 変更前はmainの森テーマ語（今回削除する3語を含む）、変更後は整理後のtermsを使う。
+    const removedForestWords = new Set(["protect", "protection", "resource"]);
+    const beforePool = pool.map(q => {
+      const tags = [...(q.tags || [])];
+      if (q.subject === "english" && removedForestWords.has(q.word)) tags.push("forest");
+      return { ...q, tags };
+    });
+    const beforePicker = args => LC.pickNext({ ...args, maxThemeShare: 0.5 });
     const afterPicker = args => LC.pickNext({ ...args, maxThemeShare: 0.5 });
     const afterPicker40 = args => LC.pickNext({ ...args, maxThemeShare: 0.4 });
     const run100 = (seed, weakSet, accuracy, picker, before) => {
@@ -1013,10 +1018,6 @@ for (const grade of ["5", "4", "3"]) {
         maxTagStreak = Math.max(maxTagStreak, streak);
         const ok = answerRnd() < accuracy;
         LC.record(state, q, ok, mode === "link", false, mode, via);
-        if (before) {
-          if (!ok) state.due[q.id] = state.attempts + 3;
-          if (q.subject) state.recentBySubject[q.subject] = (state.recentBySubject[q.subject] || []).slice(-6);
-        }
         last = q;
       }
       return { subjectCounts, links, first30Links, reviews, newKnowledge, weakCount, repeatedAnswers, untaggedEnglish, englishCounts, englishThemeCounts, maxTagStreak, maxThemeCount: Math.max(0, ...themeCounts.values()) };
