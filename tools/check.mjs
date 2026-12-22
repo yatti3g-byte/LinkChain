@@ -189,7 +189,7 @@ else {
   const unitCounts = new Map();
   for (const [i, item] of kanjiData.entries()) {
     const where = `data/kanji.js の ${i + 1}問目`;
-    const allowed = new Set(["id", "type", "question", "choices", "answer", "point", "unit", "kanji"]);
+    const allowed = new Set(["id", "type", "question", "choices", "answer", "point", "unit", "label", "kanji"]);
     if (!item || typeof item !== "object" || Array.isArray(item)
       || Object.keys(item).some(key => !allowed.has(key))
       || typeof item.id !== "string" || !/^kj\\d{3}$/.test(item.id)
@@ -201,7 +201,8 @@ else {
       || typeof item.answer !== "string" || !item.answer.trim() || !item.choices.includes(item.answer)
       || typeof item.point !== "string" || !item.point.trim()
       || item.question.includes(item.answer)
-      || typeof item.kanji !== "string" || [...item.kanji].length !== 1
+      || (item.kanji !== undefined && (typeof item.kanji !== "string" || [...item.kanji].length !== 1))
+      || (item.label !== undefined && (typeof item.label !== "string" || !item.label.trim()))
       || !["漢字（読み）", "漢字（書き）", "漢字（部首）"].includes(item.unit)) {
       err(`${where}：問題の形・正解・kanji 1字・unit が正しくありません`);
       continue;
