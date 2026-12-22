@@ -874,13 +874,14 @@ for (const grade of ["5", "4", "3"]) {
   }
 }
  
-// 地理だけ・英語だけ・4教科のどの場合も、テーマのない問題が「新しい知識」として選ばれる。
+// 地理だけ・英語だけ・国語だけ・5教科のどの場合も、テーマのない問題が「新しい知識」として選ばれる。
 {
   const allPool = loaded.flatMap(s => s.questions({ grade: "4" }));
   const selections = [
     ["地理だけ", allPool.filter(q => q.subject === "geography")],
     ["英語だけ", allPool.filter(q => q.subject === "english")],
-    ["4教科", allPool],
+    ["国語だけ", allPool.filter(q => q.subject === "kokugo")],
+    ["5教科", allPool],
   ];
   const seeds = Array.from({ length:  20 }, (_, i) => 1907 + i * 7919);
   for (const [name, pool] of selections) {
@@ -899,7 +900,7 @@ for (const grade of ["5", "4", "3"]) {
       }
     }
     const coverage = untagged.size ? seenAsNew.size / untagged.size : 1;
-    const minimumCoverage = name === "4教科" ? 0.1 : 0.5;
+    const minimumCoverage = name === "5教科" ? 0.1 : 0.5;
     console.log(`${name}：テーマのない問題 ${seenAsNew.size}/${untagged.size}種類（${(coverage * 100).toFixed(1)}%）を新しい知識として出題、全問題 ${seen.size}/${pool.length}種類`);
     if (untagged.size && coverage < minimumCoverage) err(`${name}でテーマのない問題の出題種類が基準を下回っています（${(coverage * 100).toFixed(1)}%、基準${(minimumCoverage * 100).toFixed(0)}%）`);
     if (untagged.size && !seenAsNew.size) err(`${name}でテーマのない問題が新しい知識として出題されていません`);
