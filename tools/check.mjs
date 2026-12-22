@@ -133,9 +133,9 @@ else {
   console.log(`理科データ：${scienceData.length}問、形式・正解選択肢・id 重複なし`);
   for (const [id, answer] of [["s039","50％"],["s040","55°"],["s041","5,000Pa"],["s043","6m/s"],["s044","2.7g/cm³"],["s045","12Ω"],["s046","50W"],["s047","中和"],["s048","水素"],["s049","変わらない"],["s050","5Ω"],["s051","小笠原気団"],["s052","蒸し暑い晴天"],["s053","日本列島"],["s054","太平洋プレート"],["s055","P波"],["s056","S波"],["s057","震度"],["s058","マグニチュード"]]) {
     if (scienceData.find(item => item.id === id)?.answer !== answer) err(`${id}：計算・基本事項の正解が想定と異なります`);
+  }
   const s053 = scienceData.find(item => item.id === "s053");
   if (!s053 || s053.answer !== "日本列島" || !["日本海溝", "南西諸島", "朝鮮半島"].every(choice => s053.choices.includes(choice))) err("s053：日本周辺の地形を使った紛らわしい選択肢になっていません");
-  }
   const winterQuestion = scienceData.find(item => item.id === "s010");
   if (!winterQuestion || winterQuestion.answer !== "雪雲" || winterQuestion.choices.includes("積乱雲")) {
     err("s010：正解が「雪雲」であり、選択肢に「積乱雲」が含まれないことを確認できません");
