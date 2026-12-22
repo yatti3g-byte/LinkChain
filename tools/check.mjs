@@ -1046,6 +1046,8 @@ for (const grade of ["5", "4", "3"]) {
       if (accuracy === 0.65 && after.reviews > 0.20) err(`正答率65%・要復習${weakCount}語で、まちがいの復習が20%を超えています（${showPct(after.reviews)}）`);
       if (accuracy === 0.65 && after.links < 0.55) err(`正答率65%・要復習${weakCount}語で、つながりが55%未満です（${showPct(after.links)}）`);
       if (after.englishKinds < 100) err(`英単語の出題種類が100語未満です（${after.englishKinds}語）`);
+      if (after.repeatedAnswers > 0.15) err(`直近30問以内の同じ答えの再出題が15%を超えています（${showPct(after.repeatedAnswers)}）`);
+      if (after.mostCommon[1] > 35) err(`最も多く出た英単語が35回を超えています（${after.mostCommon[0]} ${after.mostCommon[1]}回）`);
       if (after.maxTagStreak > 10) err(`同じテーマの link/related 最長が10問を超えています（${after.maxTagStreak}問）`);
       if (after.maxThemeCount > 50) err(`100問シミュレーションで1テーマが半分を超えています（${after.maxThemeCount}問）`);
     }
