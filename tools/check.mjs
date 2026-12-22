@@ -54,7 +54,7 @@ const ctx = {
   setTimeout,
 };
 vm.createContext(ctx);
-for (const f of ["engine.js", "links.js", "subjects/geography.js", "subjects/english.js", "subjects/history.js", "subjects/science.js"]) vm.runInContext(fs.readFileSync(path.join(root, f), "utf8"), ctx, { filename: f });
+for (const f of ["engine.js", "links.js", "subjects/geography.js", "subjects/english.js", "subjects/history.js", "subjects/science.js", "subjects/kokugo.js"]) vm.runInContext(fs.readFileSync(path.join(root, f), "utf8"), ctx, { filename: f });
 // geography.js は Function(...) で変数を探すので、同じ文脈で動くようにする
 ctx.Function = (...a) => vm.runInContext(`(function(){ ${a[a.length - 1]} })`, ctx);
 
@@ -142,6 +142,37 @@ else {
     if (!scienceData.some(q => q.id === id)) err(`${id}：追加した入試標準問題がありません`);
   }
 }
+const kokugoData = vm.runInContext("typeof kokugoQuestions !== 'undefined' ? kokugoQuestions : null", ctx);
+if (!Array.isArray(kokugoData)) err("data/kokugo.js の kokugoQuestions が読み込めません");
+else {
+  const dataIds = new Set();
+  const expectedIds = Array.from({ length: kokugoData.length }, (_, i) => `k${String(i + 1).padStart(3, "0")}`);
+  for (const [i, item] of kokugoData.entries()) {
+    const where = `data/kokugo.js の ${i + 1}問目`;
+    const allowed = new Set(["id", "type", "question", "choices", "answer", "point", "unit", "label"]);
+    if (!item || typeof item !== "object" || Array.isArray(item)
+      || Object.keys(item).some(key => !allowed.has(key))
+      || typeof item.id !== "string" || !/^k\d{3}$/.test(item.id)
+      || item.type !== "choice"
+      || typeof item.question !== "string" || !item.question.trim()
+      || !Array.isArray(item.choices) || item.choices.length !== 4
+      || item.choices.some(choice => typeof choice !== "string" || !choice.trim())
+      || new Set(item.choices).size !== 4
+      || typeof item.answer !== "string" || typeof item.point !== "string" || !item.point.trim()
+      || item.question.includes(item.answer)
+      || (item.unit !== undefined && (typeof item.unit !== "string" || !item.unit.trim()))
+      || (item.label !== undefined && (typeof item.label !== "string" || !item.label.trim()))) {
+      err(`${where}：問題データの形・選択肢・label が正しくありません`);
+      continue;
+    }
+    if (!item.choices.includes(item.answer)) err(`${where}：choices に answer がありません`);
+    if (dataIds.has(item.id)) err(`${where}：id「${item.id}」が重複しています`);
+    dataIds.add(item.id);
+  }
+  if (kokugoData.length < 40 || kokugoData.length > 60) err(`国語の問題数が目安の範囲外です（${kokugoData.length}問）`);
+  if (kokugoData.some((item, i) => item.id !== expectedIds[i])) err("国語の id が k001 から順番になっていません");
+  console.log(`国語データ：${kokugoData.length}問、形式・正解選択肢・id 重複なし`);
+}
 const historySubject = LC.subjects.find(s => s.id === "history");
 if (!historySubject) err("歴史の教科が登録されていません");
 else {
@@ -198,6 +229,32 @@ else {
     const expected = Object.keys(TAGS).filter(tag => (TAGS[tag].terms.history || []).includes(source.answer)).sort();
     if ([...h040.tags].sort().join("|") !== expected.join("|")) err("歴史の短い表示名が答えの完全一致によるタグ判定に影響しています");
   }
+}
+const kokugoSubject = LC.subjects.find(s => s.id === "kokugo");
+if (!kokugoSubject) err("国語の教科が登録されていません");
+else {
+  const questions = kokugoSubject.questions({ grade: "3" });
+  if (questions.length < 40) err(`国語の問題が少なすぎます（${questions.length}問）`);
+  for (const q of questions) if (!/^kokugo:k\d{3}$/.test(q.id)) err(`国語の問題 id が正しくありません（${q.id}）`);
+  for (const q of questions) {
+    const expected = Object.keys(TAGS).filter(tag => (TAGS[tag].terms.kokugo || []).includes(q.choices[q.answer])).sort();
+    if ([...q.tags].sort().join("|") !== expected.join("|")) err(`国語「${q.label}」のテーマが答えの完全一致と合っていません`);
+  }
+  if (questions.filter(q => q.tags.includes("japan")).length < 2) err("国語の日本テーマが2問未満です");
+}
+// 国語データが読めない環境では、load() が false を返して教科を休む。
+{
+  const missingCtx = {
+    console, Math, JSON, Set, Map, Promise, Function, setTimeout,
+    document: { head: { appendChild(script) { setTimeout(script.onerror); } }, createElement: () => ({}) },
+  };
+  vm.createContext(missingCtx);
+  for (const file of ["engine.js", "links.js", "subjects/kokugo.js"]) {
+    vm.runInContext(fs.readFileSync(path.join(root, file), "utf8"), missingCtx, { filename: file });
+  }
+  const missingSubject = vm.runInContext("LinkChain", missingCtx).subjects[0];
+  if (await missingSubject.load()) err("国語データが読み込めないときに、国語が休みになりません");
+  else console.log("国語データが読めない場合：教科は休止");
 }
 const scienceSubject = LC.subjects.find(s => s.id === "science");
 if (!scienceSubject) err("理科の教科が登録されていません");
@@ -785,14 +842,14 @@ for (const grade of ["5", "4", "3"]) {
     console.log(`  ほかのアプリの苦手：変更前 平均${before.weakAverage.toFixed(1)}問 → 変更後 平均${after.weakAverage.toFixed(1)}問`);
     console.log(`  同じテーマの link/related 最長：変更前 ${before.maxTagStreak}問 → 変更後 ${after.maxTagStreak}問`);
     console.log(`  いちばん多いテーマ：変更前 ${before.maxThemeCount}問 → 変更後 ${after.maxThemeCount}問`);
-    for (const id of ["geography", "history", "science", "english"]) {
+    for (const id of ["geography", "history", "science", "english", "kokugo"]) {
       const a = before.subjects[id], b = after.subjects[id];
       console.log(`  ${id}：変更前 平均${a.average}（${a.min}〜${a.max}）→ 変更後 平均${b.average}（${b.min}〜${b.max}）`);
     }
     if (count === 30 && after.untaggedEnglish > 0.15) err(`要復習30語のとき、テーマのない英単語が15%を超えています（${fmt(after.untaggedEnglish)}）`);
     if (after.maxTagStreak > 10) err(`要復習${count}語のとき、同じテーマの連続が10問を超えています（${after.maxTagStreak}問）`);
     if (after.maxThemeCount > 150) err(`要復習${count}語のとき、1テーマが300問の半分を超えています（${after.maxThemeCount}問）`);
-    if (["geography", "history", "science", "english"].some(id => after.subjects[id].min === 0)) err(`要復習${count}語のシミュレーションで出題されない教科があります`);
+    if (["geography", "history", "science", "english", "kokugo"].some(id => after.subjects[id].min === 0)) err(`要復習${count}語のシミュレーションで出題されない教科があります`);
   }
 }
  
