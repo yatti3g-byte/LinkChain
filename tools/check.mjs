@@ -583,6 +583,75 @@ for (const [id, tags] of Object.entries(GEO_TAGS)) {
   for (const tag of tags) if (!TAGS[tag]) err(`GEO_TAGS の「${id}」に知らないテーマ「${tag}」があります`);
 }
 
+const japanGeoData = vm.runInContext("typeof japanGeoQuestions !== 'undefined' ? japanGeoQuestions : null", ctx);
+if (!Array.isArray(japanGeoData)) err("data/japan-geography.js の japanGeoQuestions が読み込めません");
+else {
+  const ids = new Set(), pairs = new Set();
+  for (const [i, item] of japanGeoData.entries()) {
+    const where = "data/japan-geography.js の " + (i + 1) + "問目";
+    if (!item || typeof item !== "object" || Array.isArray(item)
+      || Object.keys(item).some(key => !["id", "type", "question", "choices", "answer", "point", "unit", "label"].includes(key))
+      || typeof item.id !== "string" || !/^jp\\d{3}$/.test(item.id)
+      || item.type !== "choice" || typeof item.question !== "string" || !item.question.trim()
+      || !Array.isArray(item.choices) || item.choices.length !== 4
+      || item.choices.some(choice => typeof choice !== "string" || !choice.trim())
+      || new Set(item.choices).size !== 4 || typeof item.answer !== "string"
+      || !item.choices.includes(item.answer) || typeof item.point !== "string" || !item.point.trim()
+      || item.question.includes(item.answer)
+      || (item.unit !== undefined && (typeof item.unit !== "string" || !item.unit.trim()))
+      || (item.label !== undefined && (typeof item.label !== "string" || !item.label.trim()))) {
+      err(where + "：問題データの形・選択肢・正解が正しくありません");
+      continue;
+    }
+    if (ids.has(item.id) || geoIds.has(item.id)) err(where + "：GeoDrill または日本地理内で id「" + item.id + "」が重複しています");
+    ids.add(item.id);
+    const pair = item.question + "\\u0000" + item.answer;
+    if (pairs.has(pair)) err(where + "：問題文と答えの組み合わせが重複しています");
+    pairs.add(pair);
+  }
+  if (japanGeoData.length < 40 || japanGeoData.length > 50) err("日本地理の問題数が目安の範囲外です（" + japanGeoData.length + "問）");
+  console.log("日本地理データ：" + japanGeoData.length + "問、形式・正解・id・重複を確認");
+  const geography = loaded.find(s => s.id === "geography");
+  if (geography) {
+    const questions = geography.questions({ grade: "3" }).filter(q => q.id.startsWith("jgeo:"));
+    for (const [tag, def] of Object.entries(TAGS)) {
+      const tagged = questions.filter(q => q.tags.includes(tag)).map(q => q.id);
+      if (tagged.length) console.log("  日本地理テーマ「" + def.label + "」：" + tagged.join("・"));
+      const terms = def.terms.geography || [];
+      if (terms.length && tagged.length < 2) err("日本地理の「" + def.label + "」は terms に言葉がありますが、該当問題が2問未満です（" + tagged.length + "問）");
+    }
+  }
+}
+
+// GeoDrill と日本地理のどちらか一方が読めない場合も、地理を続けられることを単体確認。
+{
+  const geographySource = fs.readFileSync(path.join(root, "subjects/geography.js"), "utf8");
+  const makeContext = (worldAvailable, japanAvailable) => {
+    const subjectList = [];
+    const fake = {
+      subjects: subjectList,
+      addSubject: subject => subjectList.push(subject),
+      loadScript: async () => false,
+      validUniqueChoiceItems: items => items.filter(item => item && item.type === "choice" && item.choices?.includes(item.answer)),
+    };
+    const testCtx = { LinkChain: fake, LINK_TAGS: TAGS, GEO_TAGS: {}, console, Function };
+    vm.createContext(testCtx);
+    const sample = Array.from({ length: 10 }, (_, i) => ({ id: "T" + i, type: "choice", question: "世界地理の問題 " + i, choices: ["正解" + i, "誤答A", "誤答B", "誤答C"], answer: "正解" + i, point: "確認用" }));
+    for (const name of ["basics", "asia", "europe", "africa", "northAmerica", "southAmerica", "oceania", "timeProjection"]) {
+      testCtx[name] = worldAvailable && name === "basics" ? sample : [];
+    }
+    if (japanAvailable) testCtx.japanGeoQuestions = sample.map((q, i) => ({ ...q, id: "jp" + String(i + 1).padStart(3, "0") }));
+    testCtx.Function = (...args) => vm.runInContext("(function(){ " + args[args.length - 1] + " })", testCtx);
+    vm.runInContext(geographySource, testCtx);
+    return subjectList[0];
+  };
+  const japanMissing = makeContext(true, false);
+  const worldMissing = makeContext(false, true);
+  if (!await japanMissing.load() || japanMissing.questions().filter(q => q.id.startsWith("geo:")).length !== 10) err("日本地理データが読めないとき、GeoDrill だけで地理を続けられません");
+  if (!await worldMissing.load() || worldMissing.questions().filter(q => q.id.startsWith("jgeo:")).length !== 10) err("GeoDrill が読めないとき、日本地理だけで地理を続けられません");
+  console.log("地理の片方だけ読み込み：日本地理なし／GeoDrillなしの両方で継続を確認");
+}
+
 // つながりの定義を教科共通の形で確認する。
 // terms のキーは登録済みの教科 id、値はその教科でテーマに結びつける言葉。
 const subjectIds = new Set(loaded.map(s => s.id));
