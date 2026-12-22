@@ -17,7 +17,8 @@
 | 英語 | StudyDesk の `/ThinkTrace/shared/words.js`（`WORDS`） | `wordCardsV1.words[単語].review`、級は `thinkTraceSharedGrade`（未設定時は3級まで） |
 | 歴史 | LinkChain の `data/history.js`（`historyQuestions`。`{id, type:"choice", question, choices, answer, point, unit?, label?（画面表示用の省略名。タグは answer の完全一致で判定）}`） | なし（LinkChain 内の問題） |
 | 理科 | LinkChain の `data/science.js`（`scienceQuestions`。`{id, type:"choice", question, choices, answer, point, unit?}`） | なし（LinkChain 内の問題） |
-| 公民 | LinkChain の `data/civics.js`（`civicsQuestions`。`{id, type:"choice", question, choices[4], answer, point, unit?, label?}`。LinkChain 専用タグは含めない） | なし（LinkChain 内の問題） |\n| 国語 | LinkChain の `data/kokugo.js`（`kokugoQuestions`）と `data/kanji.js`（`kanjiQuestions`）。漢字問題は `{id, type:"choice", question, choices, answer, point, unit?, label?, kanji?}`（kanji は対象の漢字1字） | なし（LinkChain 内の問題） |
+| 公民 | LinkChain の `data/civics.js`（`civicsQuestions`。`{id, type:"choice", question, choices[4], answer, point, unit?, label?}`。LinkChain 専用タグは含めない） | なし（LinkChain 内の問題） |
+| 国語 | LinkChain の `data/kokugo.js`（`kokugoQuestions`）と `data/kanji.js`（`kanjiQuestions`）。漢字問題は `{id, type:"choice", question, choices, answer, point, unit?, label?, kanji?}`（kanji は対象の漢字1字） | なし（LinkChain 内の問題） |
 
 | ファイル | 内容 |
 |---|---|
