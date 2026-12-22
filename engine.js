@@ -87,14 +87,19 @@ const LinkChain = (() => {
   // ---- 次の問題の選び方 ----
   // 自分でまちがえた問題は、最初は5問後、再度まちがえたら20問後に復習。直近20問の15%を上限にする。
   // テーマのある苦手を優先し、テーマのない苦手の次は必ずテーマのある問題へ戻す。
-  function pickNext({ pool, last, state, weak, rnd, weakEnabled = state.weakEnabled !== false, maxTagStreak = 10, maxThemeShare = 0.4 }) {
+  function pickNext({ pool, last, state, weak, rnd, weakEnabled = state.weakEnabled !== false, maxTagStreak = 10, maxThemeShare = 0.4, reviewLimit = 3, reviewWindow = 20, subjectRecentLimit = 12, subjectRecentForAll = true, recentEnglishWordWindow = 50, newKnowledgeWeights = { english: 2, kokugo: 2 } }) {
     const recentIds = new Set(state.recentIds || []);
     const recentBySubject = state.recentBySubject || {};
     const subjectSizes = new Map();
     for (const q of pool) if (q.subject) subjectSizes.set(q.subject, (subjectSizes.get(q.subject) || 0) + 1);
     // 全教科で直近12問を避ける。英単語は英→日・日→英を同じ単語として直近50問から除外する。
-    const subjectRecent = subject => recentBySubject[subject] || [];
-    const recentWord = q => q.subject === "english" && q.word && (state.recentEnglishWords || []).includes(q.word);
+    const subjectRecent = subject => {
+      if (subjectRecentForAll) return (recentBySubject[subject] || []).slice(-subjectRecentLimit);
+      return (subjectSizes.get(subject) || Infinity) <= smallestSubjectSize * 1.2
+        ? (recentBySubject[subject] || []).slice(-6) : [];
+    };
+    const recentWord = q => recentEnglishWordWindow > 0 && q.subject === "english" && q.word
+      && (state.recentEnglishWords || []).slice(-recentEnglishWordWindow).includes(q.word);
     const fresh = q => !recentIds.has(q.id) && !recentWord(q) && (!last || q.id !== last.id);
     const pick = arr => arr[Math.floor(rnd() * arr.length)];
     const themeWindow = (state.themeRecent || []).length;
@@ -129,10 +134,10 @@ const LinkChain = (() => {
     // 教科名・テーマ名に依存せず、タグの連続数だけで判断する。
     const breakThemeChain = state.tagStreak >= maxTagStreak && !!state.streakTag;
     // 復習の期限は消さずに保留できる。直近20問に復習が3問あれば、ほかの問題を先に出す。
-    const reviewCount = (state.modeRecent || []).slice(-20).filter(mode => mode === "review").length;
+    const reviewCount = (state.modeRecent || []).slice(-reviewWindow).filter(mode => mode === "review").length;
     const due = pool.filter(q => (state.miss[q.id] || 0) > 0 && (!last || q.id !== last.id) && state.due[q.id] !== undefined && state.due[q.id] <= state.attempts)
       .sort((a, b) => state.due[a.id] - state.due[b.id]);
-    if (due.length && reviewCount < 3) return { q: due[0], mode: "review" };
+    if (due.length && reviewCount < reviewLimit) return { q: due[0], mode: "review" };
 
     // テーマのない苦手を出した直後は、テーマのある問題を選んでつながりに戻す。
     const taggedFresh = pool.filter(q => fresh(q) && q.tags && q.tags.length);
@@ -160,7 +165,7 @@ const LinkChain = (() => {
         bySubject.get(q.subject).push(q);
       }
       // つながりが切れたときは、短い問題を多く解ける英語・国語を2倍の重みで選ぶ。
-      const weightedGroups = [...bySubject.entries()].flatMap(([id, items]) => Array(id === "english" || id === "kokugo" ? 2 : 1).fill(items));
+      const weightedGroups = [...bySubject.entries()].flatMap(([id, items]) => Array(Math.max(1, newKnowledgeWeights[id] || 1)).fill(items));
       const group = pick(weightedGroups);
       const recentSafe = items => items.filter(q => !subjectRecent(q.subject).includes(q.id) && !recentWord(q));
       const eligible = items => items.filter(q => !subjectRecent(q.subject).includes(q.id) && !recentWord(q)
