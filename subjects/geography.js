@@ -37,7 +37,7 @@
       if (typeof japanGeoQuestions === "undefined") await LinkChain.loadScript("data/japan-geography.js");
       japanItems = typeof japanGeoQuestions !== "undefined" && Array.isArray(japanGeoQuestions)
         ? LinkChain.validUniqueChoiceItems(japanGeoQuestions) : [];
-      return items.length + japanItems.length >= 10;
+      return items.length + japanItems.length > 0;
     },
     questions() {
       const world = items.map(q => {
