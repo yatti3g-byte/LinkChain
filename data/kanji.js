@@ -485,7 +485,7 @@ const kanjiQuestions = [
   {
     "id": "kj033",
     "type": "choice",
-    "question": "川が流れ込む地域を「リュウイキ」という。",
+    "question": "雨水が集まって川に流れこむ範囲を「リュウイキ」という。",
     "choices": [
       "流域",
       "領域",
