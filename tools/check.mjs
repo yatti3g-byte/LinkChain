@@ -1229,6 +1229,9 @@ for (const grade of ["5", "4", "3"]) {
       const kokugoThemeCounts = new Map();
       for (const result of results) for (const [theme, count] of result.kokugoThemeCounts) kokugoThemeCounts.set(theme, (kokugoThemeCounts.get(theme) || 0) + count);
       const kokugoThemes = Object.fromEntries([...kokugoThemeCounts.entries()].sort((a, b) => b[1] - a[1]).map(([theme, count]) => [theme, Math.round(count / results.length)]));
+      const geographyThemeCounts = new Map();
+      for (const result of results) for (const [theme, count] of result.geographyThemeCounts) geographyThemeCounts.set(theme, (geographyThemeCounts.get(theme) || 0) + count);
+      const geographyThemes = Object.fromEntries([...geographyThemeCounts.entries()].sort((a, b) => b[1] - a[1]).map(([theme, count]) => [theme, Math.round(count / results.length)]));
       return {
         links: results.reduce((n, r) => n + r.links, 0) / total,
         first30Links: results.reduce((n, r) => n + r.first30Links, 0) / (results.length * 30),
@@ -1237,7 +1240,7 @@ for (const grade of ["5", "4", "3"]) {
         weak: results.reduce((n, r) => n + r.weakCount, 0) / total,
         repeatedAnswers: results.reduce((n, r) => n + r.repeatedAnswers, 0) / total,
         untaggedEnglish: results.reduce((n, r) => n + r.untaggedEnglish, 0) / total,
-        englishKinds: englishCounts.size, mostCommon, englishThemes, kokugoThemes, removedForestCounts,
+        englishKinds: englishCounts.size, mostCommon, englishThemes, kokugoThemes, geographyThemes, removedForestCounts,
         maxTagStreak: Math.max(...results.map(r => r.maxTagStreak)),
         maxThemeCount: Math.max(...results.map(r => r.maxThemeCount)), subjects,
       };
