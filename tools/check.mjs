@@ -1285,7 +1285,9 @@ for (const grade of ["5", "4", "3"]) {
     // 今回追加する歴史・理科問題を除いたmain相当と、追加後のテーマ×教科別問題数を比較する。
     const addedHistoryIds = new Set(["h056","h057","h058","h059","h060","h061","h062","h063","h064","h065"].map(id => "history:" + id));
     const addedScienceIds = new Set(["s051","s052","s053","s054","s055","s056","s057","s058"].map(id => "science:" + id));
-    const beforeHistorySciencePool = pool.filter(q => !addedHistoryIds.has(q.id) && !addedScienceIds.has(q.id)).map(q => ({ ...q, tags: (q.tags || []).filter(tag => tag !== "earthquakeVolcano") }));
+    const historySciencePool = loaded.flatMap(s => s.questions({ grade: "3" }));
+    const englishWordsFor100 = [...new Set(historySciencePool.filter(q => q.subject === "english").map(q => q.word))];
+    const beforeHistorySciencePool = historySciencePool.filter(q => !addedHistoryIds.has(q.id) && !addedScienceIds.has(q.id)).map(q => ({ ...q, tags: (q.tags || []).filter(tag => tag !== "earthquakeVolcano") }));
     const countThemeSubjects = items => {
       const counts = new Map();
       for (const q of items) for (const tag of new Set(q.tags || [])) {
@@ -1295,7 +1297,7 @@ for (const grade of ["5", "4", "3"]) {
       return counts;
     };
     const themeBeforeCounts = countThemeSubjects(beforeHistorySciencePool);
-    const themeAfterCounts = countThemeSubjects(pool);
+    const themeAfterCounts = countThemeSubjects(historySciencePool);
     const subjectOrder = ["geography","history","science","english","kokugo"];
     console.log("テーマ別・教科別の問題数（変更前→変更後）");
     console.log("テーマ | " + subjectOrder.map(id => id + " 前→後").join(" | "));
@@ -1305,9 +1307,9 @@ for (const grade of ["5", "4", "3"]) {
     }
     console.log("歴史・理科の追加前後（5教科・英語3級まで・100問×20回）");
     for (const accuracy of [0.8, 0.65]) for (const weakCount of [0, 30]) {
-      const weakSet = new Set(englishWords.slice(0, weakCount).flatMap(word => ["en:ja2en:" + word, "en:en2ja:" + word]));
+      const weakSet = new Set(englishWordsFor100.slice(0, weakCount).flatMap(word => ["en:ja2en:" + word, "en:en2ja:" + word]));
       const beforeAdditions = summarize100(seeds100.map(seed => run100(seed, weakSet, accuracy, afterPicker, false, beforeHistorySciencePool)));
-      const afterAdditions = summarize100(seeds100.map(seed => run100(seed, weakSet, accuracy, afterPicker, false, pool)));
+      const afterAdditions = summarize100(seeds100.map(seed => run100(seed, weakSet, accuracy, afterPicker, false, historySciencePool)));
       const modes = x => "つながり " + showPct(x.links) + "／まちがいの復習 " + showPct(x.reviews) + "／新しい知識 " + showPct(x.newKnowledge) + "／苦手 " + showPct(x.weak);
       console.log("  正答率" + Math.round(accuracy * 100) + "%・要復習" + weakCount + "語：種類 " + modes(beforeAdditions) + " → " + modes(afterAdditions));
       console.log("    教科平均（100問）：" + Object.keys(afterAdditions.subjects).map(id => id + " " + beforeAdditions.subjects[id] + "→" + afterAdditions.subjects[id]).join("／"));
