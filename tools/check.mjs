@@ -483,9 +483,33 @@ for (const [id, t] of Object.entries(TAGS)) {
     }
     if (subjectId === "english") for (const word of terms) {
       if (!wordSet.has(word)) err(`つながり「${id}」の英単語「${word}」が StudyDesk の単語リストにありません`);
+    }    if (subjectId === "english") {
+      const minimums = { wind: 3, snow: 6, forest: 7, japan: 5 };
+      if (minimums[id] && terms.length < minimums[id]) err(`つながり「${id}」の英単語が少なすぎます（${terms.length}語、最低${minimums[id]}語）`);
     }
   }
 }
+
+const expectedEnglishTerms = {
+  wind: ["wind", "weather", "windy"],
+  snow: ["snow", "cold", "winter", "ice", "weather", "snowy"],
+  forest: ["forest", "tree", "bird", "animal", "bear", "flower", "nature"],
+  japan: ["japan", "history", "culture", "traditional", "tradition"],
+};
+for (const [theme, expected] of Object.entries(expectedEnglishTerms)) {
+  const actual = TAGS[theme]?.terms?.english || [];
+  if (actual.join("|") !== expected.join("|")) err(`英語の「${theme}」テーマは関連語だけを正しい順で登録してください`);
+}
+for (const [theme, excluded] of Object.entries({
+  wind: ["cold", "warm"],
+  snow: ["mountain"],
+  forest: ["lion", "tiger", "monkey", "rabbit", "horse", "zoo"],
+  japan: ["country", "city", "town", "village", "international", "local", "foreign", "abroad", "modern", "ancient", "language"],
+})) {
+  const actual = TAGS[theme]?.terms?.english || [];
+  for (const word of excluded) if (actual.includes(word)) err(`英語の「${theme}」テーマに関係の薄い「${word}」が残っています`);
+}
+if (!(TAGS.people?.terms?.english || []).includes("language")) err("language は「人々・言葉」テーマに移してください");
 
 const englishMeaningParts = ja => String(ja || "").replace(/：.*/, "").split(/[、,，・;；/／]/).map(part => part.trim()).filter(Boolean);
 const englishMeaningsOverlap = (a, b) => {
@@ -965,11 +989,12 @@ for (const grade of ["5", "4", "3"]) {
       return q;
     });
     const beforePicker = args => LC.pickNext({ ...args, maxThemeShare: 0.5, reviewLimit: Infinity, subjectRecentForAll: false, recentEnglishWordWindow: 0, newKnowledgeWeights: {} });
-    const afterPicker = args => LC.pickNext(args);
+    const afterPicker = args => LC.pickNext({ ...args, maxThemeShare: 0.4 });
+    const afterPicker50 = args => LC.pickNext({ ...args, maxThemeShare: 0.5 });
     const run100 = (seed, weakSet, accuracy, picker, before) => {
       const state = LC.fresh();
       let last = null, activeTag = null, streak = 0, maxTagStreak = 0;
-      let links = 0, reviews = 0, newKnowledge = 0, weakCount = 0, repeatedAnswers = 0, untaggedEnglish = 0;
+      let links = 0, first30Links = 0, reviews = 0, newKnowledge = 0, weakCount = 0, repeatedAnswers = 0, untaggedEnglish = 0;
       const subjectCounts = new Map(), themeCounts = new Map(), englishCounts = new Map(), recentAnswers = [];
       let selectSeed = seed, answerSeed = seed + 104729;
       const rnd = () => (selectSeed = (selectSeed * 16807) % 2147483647) / 2147483647;
@@ -978,7 +1003,7 @@ for (const grade of ["5", "4", "3"]) {
       for (let i = 0; i < 100; i++) {
         const { q, mode, via } = picker({ pool: items, last, state, weak: weakSet, rnd });
         subjectCounts.set(q.subject, (subjectCounts.get(q.subject) || 0) + 1);
-        if (mode === "link" || mode === "related") links++;
+        if (mode === "link" || mode === "related") { links++; if (i < 30) first30Links++; }
         else if (mode === "review") reviews++;
         else if (mode === "weak") weakCount++;
         else if (mode === "new") newKnowledge++;
@@ -1003,7 +1028,7 @@ for (const grade of ["5", "4", "3"]) {
         }
         last = q;
       }
-      return { subjectCounts, links, reviews, newKnowledge, weakCount, repeatedAnswers, untaggedEnglish, englishCounts, maxTagStreak, maxThemeCount: Math.max(0, ...themeCounts.values()) };
+      return { subjectCounts, links, first30Links, reviews, newKnowledge, weakCount, repeatedAnswers, untaggedEnglish, englishCounts, maxTagStreak, maxThemeCount: Math.max(0, ...themeCounts.values()) };
     };
     const summarize100 = results => {
       const total = results.length * 100;
@@ -1017,6 +1042,7 @@ for (const grade of ["5", "4", "3"]) {
       const mostCommon = [...englishCounts.entries()].sort((a, b) => b[1] - a[1])[0] || ["なし", 0];
       return {
         links: results.reduce((n, r) => n + r.links, 0) / total,
+        first30Links: results.reduce((n, r) => n + r.first30Links, 0) / (results.length * 30),
         reviews: results.reduce((n, r) => n + r.reviews, 0) / total,
         newKnowledge: results.reduce((n, r) => n + r.newKnowledge, 0) / total,
         weak: results.reduce((n, r) => n + r.weakCount, 0) / total,
@@ -1035,12 +1061,14 @@ for (const grade of ["5", "4", "3"]) {
       const weakSet = new Set(words.flatMap(word => [`en:ja2en:${word}`, `en:en2ja:${word}`]));
       const before = summarize100(seeds100.map(seed => run100(seed, weakSet, accuracy, beforePicker, true)));
       const after = summarize100(seeds100.map(seed => run100(seed, weakSet, accuracy, afterPicker, false)));
+      const after50 = summarize100(seeds100.map(seed => run100(seed, weakSet, accuracy, afterPicker50, false)));
       const modes = x => `つながり ${showPct(x.links)}／まちがいの復習 ${showPct(x.reviews)}／新しい知識 ${showPct(x.newKnowledge)}／苦手 ${showPct(x.weak)}`;
       console.log(`  正答率${Math.round(accuracy * 100)}%・要復習${weakCount}語`);
       console.log(`    種類：変更前 ${modes(before)} → 変更後 ${modes(after)}`);
       console.log(`    直近30問以内の同じ答え：${showPct(before.repeatedAnswers)} → ${showPct(after.repeatedAnswers)}`);
       console.log(`    英単語：${before.englishKinds}種類・最多 ${before.mostCommon[0]} ${before.mostCommon[1]}回 → ${after.englishKinds}種類・最多 ${after.mostCommon[0]} ${after.mostCommon[1]}回`);
       console.log(`    テーマ：最長連続 ${before.maxTagStreak}→${after.maxTagStreak}問、最多 ${before.maxThemeCount}→${after.maxThemeCount}問`);
+      console.log(`    上限比較（50%／40%）：最大テーマ ${after50.maxThemeCount}／${after.maxThemeCount}問、最初30問のつながり ${showPct(after50.first30Links)}／${showPct(after.first30Links)}`);
       console.log(`    テーマなし英単語：${showPct(before.untaggedEnglish)} → ${showPct(after.untaggedEnglish)}`);
       console.log(`    教科平均：${Object.keys(after.subjects).map(id => `${id} ${before.subjects[id]}→${after.subjects[id]}`).join("／")}`);
       if (accuracy === 0.65 && after.reviews > 0.20) err(`正答率65%・要復習${weakCount}語で、まちがいの復習が20%を超えています（${showPct(after.reviews)}）`);
