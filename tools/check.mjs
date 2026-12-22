@@ -1343,7 +1343,12 @@ for (const grade of ["5", "4", "3"]) {
         untaggedEnglish: results.reduce((n, r) => n + r.untaggedEnglish, 0) / total,
         englishKinds: englishCounts.size, mostCommon, englishThemes, kokugoThemes, geographyThemes, removedForestCounts,
         maxTagStreak: Math.max(...results.map(r => r.maxTagStreak)),
-        maxThemeCount: Math.max(...results.map(r => r.maxThemeCount)), subjects,
+        maxThemeCount: Math.max(...results.map(r => r.maxThemeCount)),
+        civicsAverage: Math.round(results.reduce((n, r) => n + (r.subjectCounts.get("civics") || 0), 0) / results.length),
+        civicsMin: Math.min(...results.map(r => r.subjectCounts.get("civics") || 0)),
+        civicsMax: Math.max(...results.map(r => r.subjectCounts.get("civics") || 0)),
+        civicsZeroRuns: results.filter(r => !(r.subjectCounts.get("civics") || 0)).length,
+        subjects,
       };
     };
     const showPct = n => `${(n * 100).toFixed(1)}%`;
@@ -1411,6 +1416,18 @@ for (const grade of ["5", "4", "3"]) {
     // 公民を加える前（5教科）と後（6教科）を同じ乱数で比較する。
     const beforeCivicsCounts = countThemeSubjects(historySciencePool);
     const afterCivicsPool = loaded.flatMap(s => s.questions({ grade: "3" }));
+    // レビュー修正前の6教科を再現し、今回追加する公民タグだけを取り除く。
+    const beforeReviewCivicsPool = afterCivicsPool.map(q => {
+      if (q.subject !== "civics") return q;
+      const addedTerms = {
+        people: new Set(["消費者"]),
+        japan: new Set(["国会", "日本銀行"]),
+        society: new Set(["普通選挙", "参政権"]),
+      };
+      return { ...q, tags: (q.tags || []).filter(tag =>
+        !Object.entries(addedTerms).some(([id, terms]) => tag === id && terms.has(q.label))
+      ) };
+    });
     const afterCivicsCounts = countThemeSubjects(afterCivicsPool);
     const civicsSubjectOrder = ["geography","history","science","english","kokugo","civics"];
     console.log("公民追加前後のテーマ別・教科別問題数（変更前→変更後）");
@@ -1422,11 +1439,12 @@ for (const grade of ["5", "4", "3"]) {
     console.log("公民追加前後（5教科→6教科・英語3級まで・100問×20回）");
     for (const accuracy of [0.8, 0.65]) for (const weakCount of [0, 30]) {
       const weakSet = new Set(englishWordsFor100.slice(0, weakCount).flatMap(word => ["en:ja2en:" + word, "en:en2ja:" + word]));
-      const beforeCivics = summarize100(seeds100.map(seed => run100(seed, weakSet, accuracy, afterPicker, false, historySciencePool)));
+      const beforeCivics = summarize100(seeds100.map(seed => run100(seed, weakSet, accuracy, afterPicker, false, beforeReviewCivicsPool)));
       const afterCivics = summarize100(seeds100.map(seed => run100(seed, weakSet, accuracy, afterPicker, false, afterCivicsPool)));
       const modes = x => "つながり " + showPct(x.links) + "／まちがいの復習 " + showPct(x.reviews) + "／新しい知識 " + showPct(x.newKnowledge) + "／苦手 " + showPct(x.weak);
       console.log("  正答率" + Math.round(accuracy * 100) + "%・要復習" + weakCount + "語：種類 " + modes(beforeCivics) + " → " + modes(afterCivics));
       console.log("    教科平均（100問）：" + Object.keys(afterCivics.subjects).map(id => id + " " + beforeCivics.subjects[id] + "→" + afterCivics.subjects[id]).join("／"));
+      console.log("    公民（平均・最少〜最多/100問）：変更前 " + beforeCivics.civicsAverage + "・" + beforeCivics.civicsMin + "〜" + beforeCivics.civicsMax + "（0問の回 " + beforeCivics.civicsZeroRuns + "/20）→ 変更後 " + afterCivics.civicsAverage + "・" + afterCivics.civicsMin + "〜" + afterCivics.civicsMax + "（0問の回 " + afterCivics.civicsZeroRuns + "/20）");
       console.log("    同じテーマの link/related 最長 " + beforeCivics.maxTagStreak + "→" + afterCivics.maxTagStreak + "問、最大テーマ " + beforeCivics.maxThemeCount + "→" + afterCivics.maxThemeCount + "問");
       console.log("    直近30問以内の同じ答え " + showPct(beforeCivics.repeatedAnswers) + "→" + showPct(afterCivics.repeatedAnswers) + "、テーマのない英単語 " + showPct(beforeCivics.untaggedEnglish) + "→" + showPct(afterCivics.untaggedEnglish));
       if (accuracy === 0.65 && afterCivics.reviews > 0.20) err("公民追加後、正答率65%・要復習" + weakCount + "語で復習が20%を超えています");
