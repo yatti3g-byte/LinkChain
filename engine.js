@@ -87,7 +87,7 @@ const LinkChain = (() => {
   // ---- 次の問題の選び方 ----
   // 自分でまちがえた問題は、最初は5問後、再度まちがえたら20問後に復習。直近20問の15%を上限にする。
   // テーマのある苦手を優先し、テーマのない苦手の次は必ずテーマのある問題へ戻す。
-  function pickNext({ pool, last, state, weak, rnd, weakEnabled = state.weakEnabled !== false, maxTagStreak = 10, maxThemeShare = 0.5, reviewLimit = 3, reviewWindow = 20, subjectRecentLimit = 12, subjectRecentForAll = true, recentEnglishWordWindow = 50, newKnowledgeWeights = { english: 2, kokugo: 2 } }) {
+  function pickNext({ pool, last, state, weak, rnd, weakEnabled = state.weakEnabled !== false, maxTagStreak = 10, maxThemeShare = 0.5, reviewLimit = 3, reviewWindow = 20, subjectRecentLimit = 12, subjectRecentForAll = true, recentEnglishWordWindow = 50, newKnowledgeWeights = { english: 2, kokugo: 1 } }) {
     const recentIds = new Set(state.recentIds || []);
     const recentBySubject = state.recentBySubject || {};
     const subjectSizes = new Map();
@@ -167,7 +167,7 @@ const LinkChain = (() => {
         if (!bySubject.has(q.subject)) bySubject.set(q.subject, []);
         bySubject.get(q.subject).push(q);
       }
-      // つながりが切れたときは、短い問題を多く解ける英語・国語を2倍の重みで選ぶ。
+      // つながりが切れたときは、短い問題を多く解ける英語は2倍、国語は標準（1倍）の重みで選ぶ。
       const weightedGroups = [...bySubject.entries()].flatMap(([id, items]) => Array(Math.max(1, newKnowledgeWeights[id] || 1)).fill(items));
       const group = pick(weightedGroups);
       const recentSafe = items => items.filter(q => !subjectRecent(q.subject).includes(q.id) && !recentWord(q));

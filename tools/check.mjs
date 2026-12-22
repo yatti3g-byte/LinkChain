@@ -180,6 +180,116 @@ else {
   }
   console.log(`国語データ：${kokugoData.length}問、形式・正解選択肢・id 重複なし`);
 }
+
+const kanjiData = vm.runInContext("typeof kanjiQuestions !== 'undefined' ? kanjiQuestions : null", ctx);
+if (!Array.isArray(kanjiData)) err("data/kanji.js の kanjiQuestions が読み込めません");
+else {
+  const dataIds = new Set();
+  const expectedIds = Array.from({ length: kanjiData.length }, (_, i) => `kj${String(i + 1).padStart(3, "0")}`);
+  const unitCounts = new Map();
+  for (const [i, item] of kanjiData.entries()) {
+    const where = `data/kanji.js の ${i + 1}問目`;
+    const allowed = new Set(["id", "type", "question", "choices", "answer", "point", "unit", "label", "kanji"]);
+    if (!item || typeof item !== "object" || Array.isArray(item)
+      || Object.keys(item).some(key => !allowed.has(key))
+      || typeof item.id !== "string" || !/^kj\d{3}$/.test(item.id)
+      || item.type !== "choice"
+      || typeof item.question !== "string" || !item.question.trim()
+      || !Array.isArray(item.choices) || item.choices.length !== 4
+      || item.choices.some(choice => typeof choice !== "string" || !choice.trim())
+      || new Set(item.choices).size !== 4
+      || typeof item.answer !== "string" || !item.answer.trim() || !item.choices.includes(item.answer)
+      || typeof item.point !== "string" || !item.point.trim()
+      || item.question.includes(item.answer)
+      || (item.kanji !== undefined && (typeof item.kanji !== "string" || [...item.kanji].length !== 1))
+      || (item.label !== undefined && (typeof item.label !== "string" || !item.label.trim()))
+      || !["漢字（読み）", "漢字（書き）", "漢字（部首）"].includes(item.unit)) {
+      err(`${where}：問題の形・正解・kanji 1字・unit が正しくありません`);
+      continue;
+    }
+    if (dataIds.has(item.id)) err(`${where}：id「${item.id}」が重複しています`);
+    dataIds.add(item.id);
+    unitCounts.set(item.unit, (unitCounts.get(item.unit) || 0) + 1);
+  }
+  if (kanjiData.length < 80 || kanjiData.length > 120) err(`漢字問題の数が目安の範囲外です（${kanjiData.length}問）`);
+  if (kanjiData.some((item, i) => item.id !== expectedIds[i])) err("漢字問題の id が kj001 から順番になっていません");
+  for (const unit of ["漢字（読み）", "漢字（書き）", "漢字（部首）"]) if ((unitCounts.get(unit) || 0) < 20) err(`${unit}の問題が20問未満です`);
+  console.log(`漢字データ：${kanjiData.length}問、${[...unitCounts].map(([unit,count]) => `${unit} ${count}問`).join("・")}`);
+  const reviewItems = Object.fromEntries(["kj043","kj055","kj058","kj059"].map(id => [id, kanjiData.find(item => item.id === id)]));
+  if (reviewItems.kj043?.answer !== "潮流" || !reviewItems.kj043.question.includes("潮の満ち引き") || !reviewItems.kj043.point.includes("海流")) err("kj043：潮流と海流の説明が区別されていません");
+  const oceanCurrent = kanjiData.find(item => item.id === "kj034");
+  if (oceanCurrent?.answer !== "海流" || !oceanCurrent.point.includes("潮流")) err("kj034：海流と潮流の説明が区別されていません");
+  if (reviewItems.kj055?.answer !== "岩石" || !reviewItems.kj055.point.includes("岩や石をまとめた言葉")) err("kj055：岩石の説明が正確ではありません");
+  if (reviewItems.kj058?.answer !== "畑作" || reviewItems.kj058.choices.includes("農業") || reviewItems.kj058.choices.includes("栽培")) err("kj058：畑作の正解が一つに定まりません");
+  if (reviewItems.kj059?.answer !== "形成" || !reviewItems.kj059.choices.includes("形勢") || !reviewItems.kj059.choices.includes("形声")) err("kj059：形成と同音の形勢・形声を文脈で区別できません");
+  const readingItems = kanjiData.filter(item => item.unit === "漢字（読み）");
+  if (readingItems.some(item => !item.question.includes("読み") || item.choices.some(choice => !/^[ァ-ヶー]+$/.test(choice)))) err("漢字（読み）：熟語の読みをカタカナで問う形式になっていません");
+  const radicals = kanjiData.filter(item => item.unit === "漢字（部首）");
+  let sameRadicalRun = 0, previousRadical = null, longestRadicalRun = 0;
+  for (const item of radicals) {
+    sameRadicalRun = item.answer === previousRadical ? sameRadicalRun + 1 : 1;
+    previousRadical = item.answer;
+    longestRadicalRun = Math.max(longestRadicalRun, sameRadicalRun);
+  }
+  if (longestRadicalRun > 2) err("漢字（部首）：同じ部首の正解が3問以上続いています");
+  const expectedRadicals = {
+    kj063: "雨かんむり", kj064: "水（みず）", kj065: "さんずい（氵）",
+    kj066: "きへん", kj067: "しめすへん（礻）", kj068: "すきへん（耒）",
+    kj069: "雨かんむり", kj070: "にすい（冫）", kj071: "のぎへん",
+    kj072: "刀（かたな）", kj073: "田（た）", kj074: "さんずい（氵）",
+    kj075: "山（やま）", kj076: "雨かんむり", kj077: "のぎへん",
+    kj078: "しめすへん（礻）", kj079: "さんずい（氵）", kj080: "ひへん（日）",
+    kj081: "見（みる）", kj082: "雨かんむり", kj083: "ごんべん",
+    kj084: "さんずい（氵）", kj085: "きへん", kj086: "かねへん",
+    kj087: "さんずい（氵）", kj088: "のぎへん", kj089: "さんずい（氵）",
+    kj090: "しょくへん（飠）", kj091: "きへん", kj092: "たけかんむり（竹）",
+    kj093: "さんずい（氵）",
+  };
+  for (const [id, answer] of Object.entries(expectedRadicals)) {
+    const item = kanjiData.find(q => q.id === id);
+    if (!item || item.unit !== "漢字（部首）" || item.answer !== answer || !item.choices.includes(answer)) {
+      err(`${id}：漢字ペディア等で確認した部首「${answer}」と一致しません`);
+    }
+  }
+  const kanjiByQuestionAnswer = new Map();
+  for (const item of [...(kokugoData || []), ...kanjiData]) {
+    const key = `${item.question}\\u0000${item.answer}`;
+    if (kanjiByQuestionAnswer.has(key)) {
+      err(`問題文と答えが同じ問題が重複しています（${kanjiByQuestionAnswer.get(key)} / ${item.id}）`);
+    } else kanjiByQuestionAnswer.set(key, item.id);
+  }
+  const kj012 = kanjiData.find(item => item.id === "kj012");
+  if (kj012?.kanji !== "穫") err("kj012：収穫の読み問題の kanji が「穫」ではありません");
+  const radicalPairs = [
+    ["kj064", ["にすい（冫）", "さんずい（氵）"]],
+    ["kj066", ["きへん", "のぎへん"]],
+    ["kj067", ["しめすへん（礻）", "ころもへん（衤）"]],
+  ];
+  for (const [id, pair] of radicalPairs) {
+    const item = kanjiData.find(q => q.id === id);
+    if (!item || pair.some(choice => !item.choices.includes(choice))) err(`${id}：まちがえやすい部首の比較選択肢がありません`);
+  }
+}
+
+const kokugoSubjectForKanji = LC.subjects.find(s => s.id === "kokugo");
+if (kokugoSubjectForKanji) {
+  const taggedKokugo = kokugoSubjectForKanji.questions({ grade: "3" });
+  const staleRiverLinks = taggedKokugo.filter(q => ["kokugo:kj057", "kokugo:kj060"].includes(q.id) && (q.tags || []).includes("river"));
+  const harvestReading = taggedKokugo.find(q => q.id === "kokugo:kj012");
+  const expectedHarvestTags = Object.keys(TAGS).filter(tag =>
+    (TAGS[tag].terms.kokugo || []).includes("穫") || (TAGS[tag].terms.kokugo || []).includes("シュウカク")
+  ).sort();
+  if (!harvestReading || [...(harvestReading.tags || [])].sort().join("|") !== expectedHarvestTags.join("|")) {
+    err("kj012：kanji を「穀」から「穫」に直した後のテーマタグが想定と一致しません");
+  } else {
+    console.log(`  kj012「収穫」のタグ：${expectedHarvestTags.join("・") || "なし"}（kanji=穫）`);
+  }
+  if (staleRiverLinks.length) err("漢字の書き問題に、対象外の川テーマが付いています");
+  for (const [tag, def] of Object.entries(TAGS)) {
+    const ids = taggedKokugo.filter(q => (q.tags || []).includes(tag)).map(q => q.id.replace(/^kokugo:/, ""));
+    if (ids.length) console.log(`  国語テーマ「${def.label}」：${ids.join("・")}`);
+  }
+}
 const historySubject = LC.subjects.find(s => s.id === "history");
 if (!historySubject) err("歴史の教科が登録されていません");
 else {
@@ -242,9 +352,16 @@ if (!kokugoSubject) err("国語の教科が登録されていません");
 else {
   const questions = kokugoSubject.questions({ grade: "3" });
   if (questions.length < 40) err(`国語の問題が少なすぎます（${questions.length}問）`);
-  for (const q of questions) if (!/^kokugo:k\d{3}$/.test(q.id)) err(`国語の問題 id が正しくありません（${q.id}）`);
+  for (const q of questions) if (!/^kokugo:(?:k\d{3}|kj\d{3})$/.test(q.id)) err(`国語の問題 id が正しくありません（${q.id}）`);
   for (const q of questions) {
-    const expected = Object.keys(TAGS).filter(tag => (TAGS[tag].terms.kokugo || []).includes(q.choices[q.answer])).sort();
+    const sourceItem = q.id.startsWith("kokugo:kj")
+      ? (Array.isArray(kanjiData) ? kanjiData.find(item => `kokugo:${item.id}` === q.id) : null)
+      : (Array.isArray(kokugoData) ? kokugoData.find(item => `kokugo:${item.id}` === q.id) : null);
+    const answer = q.choices[q.answer];
+    const expected = Object.keys(TAGS).filter(tag => {
+      const terms = TAGS[tag].terms.kokugo || [];
+      return terms.includes(answer) || (sourceItem?.kanji && terms.includes(sourceItem.kanji));
+    }).sort();
     if ([...q.tags].sort().join("|") !== expected.join("|")) err(`国語「${q.label}」のテーマが答えの完全一致と合っていません`);
   }
   const seasonIds = questions.filter(q => q.tags.includes("season")).map(q => q.id).sort();
@@ -984,17 +1101,19 @@ for (const grade of ["5", "4", "3"]) {
       return { ...q, tags };
     });
     const beforePicker = args => LC.pickNext({ ...args, maxThemeShare: 0.5 });
-    const afterPicker = args => LC.pickNext({ ...args, maxThemeShare: 0.5 });
+    const afterPicker = args => LC.pickNext({ ...args, maxThemeShare: 0.5, newKnowledgeWeights: { english: 2, kokugo: 1 } });
+    const afterPicker2 = args => LC.pickNext({ ...args, maxThemeShare: 0.5, newKnowledgeWeights: { english: 2, kokugo: 2 } });
     const afterPicker40 = args => LC.pickNext({ ...args, maxThemeShare: 0.4 });
-    const run100 = (seed, weakSet, accuracy, picker, before) => {
+    const kanjiBeforePool = pool.filter(q => !(q.subject === "kokugo" && q.id.startsWith("kokugo:kj")));
+    const run100 = (seed, weakSet, accuracy, picker, before, poolOverride = null) => {
       const state = LC.fresh();
       let last = null, activeTag = null, streak = 0, maxTagStreak = 0;
       let links = 0, first30Links = 0, reviews = 0, newKnowledge = 0, weakCount = 0, repeatedAnswers = 0, untaggedEnglish = 0;
-      const subjectCounts = new Map(), themeCounts = new Map(), englishCounts = new Map(), englishThemeCounts = new Map(), recentAnswers = [];
+      const subjectCounts = new Map(), themeCounts = new Map(), englishCounts = new Map(), englishThemeCounts = new Map(), kokugoThemeCounts = new Map(), recentAnswers = [];
       let selectSeed = seed, answerSeed = seed + 104729;
       const rnd = () => (selectSeed = (selectSeed * 16807) % 2147483647) / 2147483647;
       const answerRnd = () => (answerSeed = (answerSeed * 48271) % 2147483647) / 2147483647;
-      const items = before ? beforePool : pool;
+      const items = poolOverride || (before ? beforePool : pool);
       for (let i = 0; i < 100; i++) {
         const { q, mode, via } = picker({ pool: items, last, state, weak: weakSet, rnd });
         subjectCounts.set(q.subject, (subjectCounts.get(q.subject) || 0) + 1);
@@ -1002,6 +1121,7 @@ for (const grade of ["5", "4", "3"]) {
         else if (mode === "review") reviews++;
         else if (mode === "weak") weakCount++;
         else if (mode === "new") newKnowledge++;
+        if (q.subject === "kokugo") for (const tag of new Set(q.tags || [])) kokugoThemeCounts.set(tag, (kokugoThemeCounts.get(tag) || 0) + 1);
         if (q.subject === "english") {
           englishCounts.set(q.word, (englishCounts.get(q.word) || 0) + 1);
           if (!(q.tags || []).length) untaggedEnglish++;
@@ -1020,7 +1140,7 @@ for (const grade of ["5", "4", "3"]) {
         LC.record(state, q, ok, mode === "link", false, mode, via);
         last = q;
       }
-      return { subjectCounts, links, first30Links, reviews, newKnowledge, weakCount, repeatedAnswers, untaggedEnglish, englishCounts, englishThemeCounts, maxTagStreak, maxThemeCount: Math.max(0, ...themeCounts.values()) };
+      return { subjectCounts, links, first30Links, reviews, newKnowledge, weakCount, repeatedAnswers, untaggedEnglish, englishCounts, englishThemeCounts, kokugoThemeCounts, maxTagStreak, maxThemeCount: Math.max(0, ...themeCounts.values()) };
     };
     const summarize100 = results => {
       const total = results.length * 100;
@@ -1036,6 +1156,9 @@ for (const grade of ["5", "4", "3"]) {
       const englishThemeCounts = new Map();
       for (const result of results) for (const [theme, count] of result.englishThemeCounts) englishThemeCounts.set(theme, (englishThemeCounts.get(theme) || 0) + count);
       const englishThemes = Object.fromEntries([...englishThemeCounts.entries()].sort((a, b) => b[1] - a[1]).map(([theme, count]) => [theme, Math.round(count / results.length)]));
+      const kokugoThemeCounts = new Map();
+      for (const result of results) for (const [theme, count] of result.kokugoThemeCounts) kokugoThemeCounts.set(theme, (kokugoThemeCounts.get(theme) || 0) + count);
+      const kokugoThemes = Object.fromEntries([...kokugoThemeCounts.entries()].sort((a, b) => b[1] - a[1]).map(([theme, count]) => [theme, Math.round(count / results.length)]));
       return {
         links: results.reduce((n, r) => n + r.links, 0) / total,
         first30Links: results.reduce((n, r) => n + r.first30Links, 0) / (results.length * 30),
@@ -1044,13 +1167,34 @@ for (const grade of ["5", "4", "3"]) {
         weak: results.reduce((n, r) => n + r.weakCount, 0) / total,
         repeatedAnswers: results.reduce((n, r) => n + r.repeatedAnswers, 0) / total,
         untaggedEnglish: results.reduce((n, r) => n + r.untaggedEnglish, 0) / total,
-        englishKinds: englishCounts.size, mostCommon, englishThemes, removedForestCounts,
+        englishKinds: englishCounts.size, mostCommon, englishThemes, kokugoThemes, removedForestCounts,
         maxTagStreak: Math.max(...results.map(r => r.maxTagStreak)),
         maxThemeCount: Math.max(...results.map(r => r.maxThemeCount)), subjects,
       };
     };
     const showPct = n => `${(n * 100).toFixed(1)}%`;
     const seeds100 = Array.from({ length: 20 }, (_, i) => 2027 + i * 7919);
+
+    console.log("漢字問題の追加前後（5教科・英語3級まで・100問×20回）");
+    for (const accuracy of [0.8, 0.65]) for (const weakCount of [0, 30]) {
+      const words = englishWords.slice(0, weakCount);
+      const weakSet = new Set(words.flatMap(word => [`en:ja2en:${word}`, `en:en2ja:${word}`]));
+      const beforeKanji = summarize100(seeds100.map(seed => run100(seed, weakSet, accuracy, afterPicker, false, kanjiBeforePool)));
+      const afterKanji = summarize100(seeds100.map(seed => run100(seed, weakSet, accuracy, afterPicker, false, pool)));
+      const afterKanji2 = summarize100(seeds100.map(seed => run100(seed, weakSet, accuracy, afterPicker2, false, pool)));
+      const modes = x => `つながり ${showPct(x.links)}／まちがいの復習 ${showPct(x.reviews)}／新しい知識 ${showPct(x.newKnowledge)}／苦手 ${showPct(x.weak)}`;
+      console.log(`  正答率${Math.round(accuracy*100)}%・要復習${weakCount}語：種類 ${modes(beforeKanji)} → ${modes(afterKanji)}`);
+      console.log(`    教科平均（国語1倍）：${Object.keys(afterKanji.subjects).map(id => `${id} ${beforeKanji.subjects[id]}→${afterKanji.subjects[id]}`).join("／")}`);
+      console.log(`    教科平均（国語2倍）：${Object.keys(afterKanji2.subjects).map(id => `${id} ${afterKanji2.subjects[id]}`).join("／")}`);
+      console.log(`    国語のテーマ別出題数（平均/100問）：変更前 ${Object.entries(beforeKanji.kokugoThemes).map(([id,n])=>`${id} ${n}`).join("・") || "なし"} → 変更後 ${Object.entries(afterKanji.kokugoThemes).map(([id,n])=>`${id} ${n}`).join("・") || "なし"}`);
+      console.log(`    同じテーマの link/related 最長 ${beforeKanji.maxTagStreak}→${afterKanji.maxTagStreak}問、最大テーマ ${beforeKanji.maxThemeCount}→${afterKanji.maxThemeCount}問`);
+      console.log(`    直近30問以内の同じ答え ${showPct(beforeKanji.repeatedAnswers)}→${showPct(afterKanji.repeatedAnswers)}、テーマのない英単語 ${showPct(beforeKanji.untaggedEnglish)}→${showPct(afterKanji.untaggedEnglish)}`);
+      if (accuracy === 0.65 && afterKanji.reviews > 0.20) err(`漢字追加後、正答率65%・要復習${weakCount}語で復習が20%を超えています`);
+      if (accuracy === 0.65 && afterKanji.links < 0.55) err(`漢字追加後、正答率65%・要復習${weakCount}語でつながりが55%未満です`);
+      if (afterKanji.repeatedAnswers > 0.15) err(`漢字追加後、直近30問以内の同じ答えが15%を超えています`);
+      if (afterKanji.maxTagStreak > 10) err(`漢字追加後、同じテーマの link/related 最長が10問を超えています`);
+      if (afterKanji.maxThemeCount > 50) err(`漢字追加後、1テーマが100問の半分を超えています`);
+    }
     console.log("5教科・英語3級まで・100問×20回（変更前→変更後）");
     for (const accuracy of [0.8, 0.65]) for (const weakCount of [0, 30]) {
       const words = englishWords.slice(0, weakCount);

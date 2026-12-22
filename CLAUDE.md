@@ -8,10 +8,10 @@
 - **利用者は中学生。** 画面の文言は中学生が読みやすい日本語にする。むずかしい言葉・大人向けの言い回しは使わない。
 - **ほかのアプリのデータと記録は読むだけ。** `geoDrillState_v1`・`wordCardsV1`・`thinkTraceSharedGrade` などは `LinkChain.readOther()` で読むだけにし、書きかえない。全アプリが同じアドレスなので、書くと GeoDrill・StudyDesk の記録をこわす。
 - **LinkChain の保存は `linkChainV1` だけ。** キー名は変えない。形を変えるときは、`engine.js` の `load()` で古い形を直す。
-- **問題の id** は `geo:<GeoDrill の id>`・`en:ja2en:<単語>`・`en:en2ja:<単語>`・`history:<data/history.js 内の id>`・`science:<data/science.js 内の id>`・`kokugo:<data/kokugo.js 内の id>`。復習の記録のキーなので既存の形を変えない。歴史・理科・国語の問題 id は、それぞれのデータファイル内で重ならないようにする。
+- **問題の id** は `geo:<GeoDrill の id>`・`en:ja2en:<単語>`・`en:en2ja:<単語>`・`history:<data/history.js 内の id>`・`science:<data/science.js 内の id>`・`kokugo:<data/kokugo.js または data/kanji.js 内の id>`。復習の記録のキーなので既存の形を変えない。歴史・理科・国語の問題 id は、国語の2ファイルを合わせて重ならないようにする。漢字問題は `kj001` から別ファイルで管理する。
 - **教科をまたぐ「つながり」** は `links.js` の `LINK_TAGS` に定義し、各テーマの `terms` に教科 id ごとの言葉を入れる。教科追加時に `tools/check.mjs` のテーマ検証を特定の2教科だけに固定しない。
 - **復習の間隔と上限**：自分でまちがえた問題は最初5問後、再度まちがえたら20問後。直近20問のうち復習は最大3問（15%）とし、上限中も復習予定は消さずに保留する。
-- **再出題の間隔**：通常出題では同じ教科の同じ問題を直近12問避ける。期限が来た復習はこの間隔より優先するが、英単語は英→日・日→英をまとめて直近50問を避け、後で復習する。新しい知識では英語・国語を2倍の重みで選ぶ。
+- **再出題の間隔**：通常出題では同じ教科の同じ問題を直近12問避ける。期限が来た復習はこの間隔より優先するが、英単語は英→日・日→英をまとめて直近50問を避け、後で復習する。新しい知識では英語を2倍、国語を標準（1倍）の重みで選ぶ。漢字問題追加後の出題数を比較し、変更するときはシミュレーション結果を PR に記録する。
 - **ダイアログは `<dialog>`**。`alert`・`confirm` は使わない。
 - 「英検」はアプリ名に入れない。ページに「英検®は公益財団法人 日本英語検定協会の登録商標です。」と書く。
 
@@ -22,7 +22,8 @@
 | 地理の問題 | GeoDrill `data/{basics,asia,europe,africa,northAmerica,southAmerica,oceania,timeProjection}.js` | トップレベルの `const` 配列。`{id, type:"choice", question, choices[4], answer, point}` |
 | 歴史の問題 | LinkChain `data/history.js` | トップレベルの `const historyQuestions` 配列。`{id, type:"choice", question, choices[4], answer, point, unit?, label?}`（label は画面表示用の省略名。タグは answer の完全一致で判定。LinkChain 専用のタグは含めない） |
 | 理科の問題 | LinkChain `data/science.js` | トップレベルの `const scienceQuestions` 配列。`{id, type:"choice", question, choices[4], answer, point, unit?}`（LinkChain 専用のタグは含めない） |
-| 国語の問題 | LinkChain `data/kokugo.js` | トップレベルの `const kokugoQuestions` 配列。`{id, type:"choice", question, choices[4], answer, point, unit?, label?}`（label は画面表示用の省略名。タグは answer の完全一致で判定。LinkChain 専用のタグは含めない） |
+| 国語の既存問題 | LinkChain `data/kokugo.js` | トップレベルの `const kokugoQuestions` 配列。`{id, type:"choice", question, choices[4], answer, point, unit?, label?}`（既存問題は変更しない） |
+| 国語の漢字問題 | LinkChain `data/kanji.js` | トップレベルの `const kanjiQuestions` 配列。`{id, type:"choice", question, choices[4], answer, point, unit?, label?, kanji?}`（kanji? は対象の漢字1字。タグは answer または kanji の完全一致で判定。LinkChain 専用のタグは含めない） |
 | 地理のまちがい | `geoDrillState_v1` | `{wrongIds:[id…]}` |
 | 英単語 | StudyDesk `shared/words.js` | `WORDS = [{word, grade:"5"/"4"/"3", pos, ja}]` |
 | 英単語の要復習 | `wordCardsV1` | `{words:{単語:{review:true}}}` |
