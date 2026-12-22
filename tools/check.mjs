@@ -1294,6 +1294,25 @@ for (const grade of ["5", "4", "3"]) {
       if (after.mostCommon[1] > 35) err(`最も多く出た英単語が35回を超えています（${after.mostCommon[0]} ${after.mostCommon[1]}回）`);
       if (after.maxTagStreak > 10) err(`同じテーマの link/related 最長が10問を超えています（${after.maxTagStreak}問）`);
       if (after.maxThemeCount > 50) err(`100問シミュレーションで1テーマが半分を超えています（${after.maxThemeCount}問）`);
+     // 日本地理を追加する前（GeoDrillのみ）と後（GeoDrill＋日本地理）を同じ乱数で比較。
+     const worldOnlyPool = pool.filter(q => q.subject !== "geography" || q.id.startsWith("geo:"));
+     console.log("日本地理の追加前後（世界地理のみ→世界地理＋日本地理、100問×20回）");
+     for (const accuracy of [0.8, 0.65]) for (const weakCount of [0, 30]) {
+       const weakSet = new Set(englishWords.slice(0, weakCount).flatMap(word => ["en:ja2en:" + word, "en:en2ja:" + word]));
+       const beforeJapan = summarize100(seeds100.map(seed => run100(seed, weakSet, accuracy, afterPicker, false, worldOnlyPool)));
+       const afterJapan = summarize100(seeds100.map(seed => run100(seed, weakSet, accuracy, afterPicker, false, pool)));
+       const modes = x => "つながり " + showPct(x.links) + "／まちがいの復習 " + showPct(x.reviews) + "／新しい知識 " + showPct(x.newKnowledge) + "／苦手 " + showPct(x.weak);
+       console.log("  正答率" + Math.round(accuracy * 100) + "%・要復習" + weakCount + "語：種類 " + modes(beforeJapan) + " → " + modes(afterJapan));
+       console.log("    教科平均（100問）： " + Object.keys(afterJapan.subjects).map(id => id + " " + beforeJapan.subjects[id] + "→" + afterJapan.subjects[id]).join("／"));
+       console.log("    地理テーマ別（平均/100問）：変更前 " + (Object.entries(beforeJapan.geographyThemes).map(([id,n]) => id + " " + n).join("・") || "なし") + " → 変更後 " + (Object.entries(afterJapan.geographyThemes).map(([id,n]) => id + " " + n).join("・") || "なし"));
+       console.log("    同じテーマの link/related 最長 " + beforeJapan.maxTagStreak + "→" + afterJapan.maxTagStreak + "問、最大テーマ " + beforeJapan.maxThemeCount + "→" + afterJapan.maxThemeCount + "問");
+       console.log("    直近30問以内の同じ答え " + showPct(beforeJapan.repeatedAnswers) + "→" + showPct(afterJapan.repeatedAnswers) + "、テーマのない英単語 " + showPct(beforeJapan.untaggedEnglish) + "→" + showPct(afterJapan.untaggedEnglish));
+       if (accuracy === 0.65 && afterJapan.reviews > 0.20) err("日本地理追加後、正答率65%・要復習" + weakCount + "語で復習が20%を超えています");
+       if (accuracy === 0.65 && afterJapan.links < 0.55) err("日本地理追加後、正答率65%・要復習" + weakCount + "語でつながりが55%未満です");
+       if (afterJapan.repeatedAnswers > 0.15) err("日本地理追加後、直近30問以内の同じ答えが15%を超えています");
+       if (afterJapan.maxTagStreak > 10) err("日本地理追加後、同じテーマの連続が10問を超えています");
+       if (afterJapan.maxThemeCount > 50) err("日本地理追加後、1テーマが100問の半分を超えています");
+     }
     }
   }
 }
