@@ -138,7 +138,7 @@ const LinkChain = (() => {
     // 教科名・テーマ名に依存せず、タグの連続数だけで判断する。
     const breakThemeChain = state.tagStreak >= maxTagStreak && !!state.streakTag;
     // 復習の期限は消さずに保留できる。直近20問に復習が3問あれば、ほかの問題を先に出す。
-    const due = pool.filter(q => (state.miss[q.id] || 0) > 0 && (!last || q.id !== last.id) && !recentWord(q) && !subjectRecent(q.subject).includes(q.id) && state.due[q.id] !== undefined && state.due[q.id] <= state.attempts)
+    const due = pool.filter(q => (state.miss[q.id] || 0) > 0 && (!last || q.id !== last.id) && !recentWord(q) && state.due[q.id] !== undefined && state.due[q.id] <= state.attempts)
       .sort((a, b) => state.due[a.id] - state.due[b.id]);
     if (due.length && reviewCount < reviewLimit) return { q: due[0], mode: "review" };
 
