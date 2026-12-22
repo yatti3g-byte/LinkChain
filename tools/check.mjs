@@ -1272,7 +1272,7 @@ for (const grade of ["5", "4", "3"]) {
     });
     const beforePicker = args => LC.pickNext({ ...args, maxThemeShare: 0.5 });
     const afterPicker = args => LC.pickNext({ ...args, maxThemeShare: 0.5, newKnowledgeWeights: { english: 2, civics: 2, kokugo: 1 } });
-    const afterPicker2 = args => LC.pickNext({ ...args, maxThemeShare: 0.5, newKnowledgeWeights: { english: 2, kokugo: 2 } });
+    const afterPicker2 = args => LC.pickNext({ ...args, maxThemeShare: 0.5, newKnowledgeWeights: { english: 2, civics: 2, kokugo: 2 } });
     const afterPicker40 = args => LC.pickNext({ ...args, maxThemeShare: 0.4 });
     const kanjiBeforePool = pool.filter(q => !(q.subject === "kokugo" && q.id.startsWith("kokugo:kj")));
     const run100 = (seed, weakSet, accuracy, picker, before, poolOverride = null) => {
