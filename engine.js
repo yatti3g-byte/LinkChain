@@ -83,7 +83,7 @@ const LinkChain = (() => {
   // ---- 次の問題の選び方 ----
   // 自分でまちがえた問題は3問解いたあとに復習。ほかのアプリの苦手は8問に1回を目安に出す。
   // テーマのある苦手を優先し、テーマのない苦手の次は必ずテーマのある問題へ戻す。
-  function pickNext({ pool, last, state, weak, rnd, weakEnabled = state.weakEnabled !== false, maxTagStreak = 10, maxThemeShare = 0.5 }) {
+  function pickNext({ pool, last, state, weak, rnd, weakEnabled = state.weakEnabled !== false, maxTagStreak = 10, maxThemeShare = 0.4 }) {
     const recentIds = new Set(state.recentIds || []);
     const recentBySubject = state.recentBySubject || {};
     const subjectSizes = new Map();
