@@ -12,6 +12,7 @@ Claude 以外の AI（Codex・ChatGPT など）のためのルールの入口で
 - 画面の文言は中学生が読める日本語にする。
 - 教科をまたぐ「つながり」は `links.js` の `terms` に教科 id ごとに定義し、チェックも教科共通で行う。
 - 歴史・理科・国語の問題データは `data/history.js`・`data/science.js`・`data/kokugo.js` に置く。漢字問題は独立した `data/kanji.js` に置き、`subjects/kokugo.js` が両方を読み込んで国語として出す。問題 id は `history:<id>`・`science:<id>`・`kokugo:<id>` の形を変えない。国語の通常問題は `answer`、漢字問題は `answer` または `kanji` の完全一致でテーマタグを付ける。`kanji?` は対象の漢字1字。
+- 新しい知識の重みは、英語2倍・国語1倍を標準とする。変更するときは教科別出題数をシミュレーションで比較する。
 - `main` に直接 push しない。
 
 ## チェック
