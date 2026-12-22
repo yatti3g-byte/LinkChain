@@ -1414,7 +1414,6 @@ for (const grade of ["5", "4", "3"]) {
       if (afterAdditions.maxThemeCount > 50) err("歴史・理科追加後、1テーマが100問の半分を超えています");
     }
     // 公民を加える前（5教科）と後（6教科）を同じ乱数で比較する。
-    const beforeCivicsCounts = countThemeSubjects(historySciencePool);
     const afterCivicsPool = loaded.flatMap(s => s.questions({ grade: "3" }));
     // レビュー修正前の6教科を再現し、今回追加する公民タグだけを取り除く。
     const beforeReviewCivicsPool = afterCivicsPool.map(q => {
@@ -1428,6 +1427,7 @@ for (const grade of ["5", "4", "3"]) {
         !Object.entries(addedTerms).some(([id, terms]) => tag === id && terms.has(q.label))
       ) };
     });
+    const beforeCivicsCounts = countThemeSubjects(beforeReviewCivicsPool);
     const afterCivicsCounts = countThemeSubjects(afterCivicsPool);
     const civicsSubjectOrder = ["geography","history","science","english","kokugo","civics"];
     console.log("公民追加前後のテーマ別・教科別問題数（変更前→変更後）");
@@ -1436,7 +1436,7 @@ for (const grade of ["5", "4", "3"]) {
       const cells = civicsSubjectOrder.map(id => (beforeCivicsCounts.get(tag + "|" + id) || 0) + "→" + (afterCivicsCounts.get(tag + "|" + id) || 0));
       console.log(def.label + " | " + cells.join(" | "));
     }
-    console.log("公民追加前後（5教科→6教科・英語3級まで・100問×20回）");
+    console.log("公民のつながり改善前後（6教科・英語3級まで・100問×20回）");
     for (const accuracy of [0.8, 0.65]) for (const weakCount of [0, 30]) {
       const weakSet = new Set(englishWordsFor100.slice(0, weakCount).flatMap(word => ["en:ja2en:" + word, "en:en2ja:" + word]));
       const beforeCivics = summarize100(seeds100.map(seed => run100(seed, weakSet, accuracy, afterPicker, false, beforeReviewCivicsPool)));
