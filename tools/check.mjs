@@ -232,6 +232,34 @@ else {
     longestRadicalRun = Math.max(longestRadicalRun, sameRadicalRun);
   }
   if (longestRadicalRun > 2) err("漢字（部首）：同じ部首の正解が3問以上続いています");
+  const expectedRadicals = {
+    kj063: "雨かんむり", kj064: "水（みず）", kj065: "さんずい（氵）",
+    kj066: "きへん", kj067: "しめすへん（礻）", kj068: "すきへん（耒）",
+    kj069: "雨かんむり", kj070: "にすい（冫）", kj071: "のぎへん",
+    kj072: "刀（かたな）", kj073: "田（た）", kj074: "さんずい（氵）",
+    kj075: "山（やま）", kj076: "雨かんむり", kj077: "のぎへん",
+    kj078: "しめすへん（礻）", kj079: "さんずい（氵）", kj080: "ひへん（日）",
+    kj081: "見（みる）", kj082: "雨かんむり", kj083: "ごんべん",
+    kj084: "さんずい（氵）", kj085: "きへん", kj086: "かねへん",
+    kj087: "さんずい（氵）", kj088: "のぎへん", kj089: "さんずい（氵）",
+    kj090: "しょくへん（飠）", kj091: "きへん", kj092: "たけかんむり（竹）",
+    kj093: "さんずい（氵）",
+  };
+  for (const [id, answer] of Object.entries(expectedRadicals)) {
+    const item = kanjiData.find(q => q.id === id);
+    if (!item || item.unit !== "漢字（部首）" || item.answer !== answer || !item.choices.includes(answer)) {
+      err(`${id}：漢字ペディア等で確認した部首「${answer}」と一致しません`);
+    }
+  }
+  const kanjiByQuestionAnswer = new Map();
+  for (const item of [...(kokugoData || []), ...kanjiData]) {
+    const key = `${item.question}\\u0000${item.answer}`;
+    if (kanjiByQuestionAnswer.has(key)) {
+      err(`問題文と答えが同じ問題が重複しています（${kanjiByQuestionAnswer.get(key)} / ${item.id}）`);
+    } else kanjiByQuestionAnswer.set(key, item.id);
+  }
+  const kj012 = kanjiData.find(item => item.id === "kj012");
+  if (kj012?.kanji !== "穫") err("kj012：収穫の読み問題の kanji が「穫」ではありません");
   const radicalPairs = [
     ["kj064", ["にすい（冫）", "さんずい（氵）"]],
     ["kj066", ["きへん", "のぎへん"]],
@@ -247,6 +275,15 @@ const kokugoSubjectForKanji = LC.subjects.find(s => s.id === "kokugo");
 if (kokugoSubjectForKanji) {
   const taggedKokugo = kokugoSubjectForKanji.questions({ grade: "3" });
   const staleRiverLinks = taggedKokugo.filter(q => ["kokugo:kj057", "kokugo:kj060"].includes(q.id) && (q.tags || []).includes("river"));
+  const harvestReading = taggedKokugo.find(q => q.id === "kokugo:kj012");
+  const expectedHarvestTags = Object.keys(TAGS).filter(tag =>
+    (TAGS[tag].terms.kokugo || []).includes("穫") || (TAGS[tag].terms.kokugo || []).includes("シュウカク")
+  ).sort();
+  if (!harvestReading || [...(harvestReading.tags || [])].sort().join("|") !== expectedHarvestTags.join("|")) {
+    err("kj012：kanji を「穀」から「穫」に直した後のテーマタグが想定と一致しません");
+  } else {
+    console.log(`  kj012「収穫」のタグ：${expectedHarvestTags.join("・") || "なし"}（kanji=穫）`);
+  }
   if (staleRiverLinks.length) err("漢字の書き問題に、対象外の川テーマが付いています");
   for (const [tag, def] of Object.entries(TAGS)) {
     const ids = taggedKokugo.filter(q => (q.tags || []).includes(tag)).map(q => q.id.replace(/^kokugo:/, ""));
