@@ -591,7 +591,7 @@ else {
     const where = "data/japan-geography.js の " + (i + 1) + "問目";
     if (!item || typeof item !== "object" || Array.isArray(item)
       || Object.keys(item).some(key => !["id", "type", "question", "choices", "answer", "point", "unit", "label"].includes(key))
-      || typeof item.id !== "string" || !/^jp\\d{3}$/.test(item.id)
+      || typeof item.id !== "string" || !/^jp\d{3}$/.test(item.id)
       || item.type !== "choice" || typeof item.question !== "string" || !item.question.trim()
       || !Array.isArray(item.choices) || item.choices.length !== 4
       || item.choices.some(choice => typeof choice !== "string" || !choice.trim())
@@ -605,7 +605,7 @@ else {
     }
     if (ids.has(item.id) || geoIds.has(item.id)) err(where + "：GeoDrill または日本地理内で id「" + item.id + "」が重複しています");
     ids.add(item.id);
-    const pair = item.question + "\\u0000" + item.answer;
+    const pair = item.question + "\u0000" + item.answer;
     if (pairs.has(pair)) err(where + "：問題文と答えの組み合わせが重複しています");
     pairs.add(pair);
   }
