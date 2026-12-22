@@ -1315,7 +1315,7 @@ for (const grade of ["5", "4", "3"]) {
     };
     const summarize100 = results => {
       const total = results.length * 100;
-      const subjectIds = ["geography", "history", "science", "english", "kokugo"];
+      const subjectIds = ["geography", "history", "science", "civics", "english", "kokugo"];
       const subjects = Object.fromEntries(subjectIds.map(id => {
         const values = results.map(r => r.subjectCounts.get(id) || 0);
         return [id, Math.round(values.reduce((a, b) => a + b, 0) / values.length)];
@@ -1410,7 +1410,8 @@ for (const grade of ["5", "4", "3"]) {
     }
     // 公民を加える前（5教科）と後（6教科）を同じ乱数で比較する。
     const beforeCivicsCounts = countThemeSubjects(historySciencePool);
-    const afterCivicsCounts = countThemeSubjects(pool);
+    const afterCivicsPool = loaded.flatMap(s => s.questions({ grade: "3" }));
+    const afterCivicsCounts = countThemeSubjects(afterCivicsPool);
     const civicsSubjectOrder = ["geography","history","science","english","kokugo","civics"];
     console.log("公民追加前後のテーマ別・教科別問題数（変更前→変更後）");
     console.log("テーマ | " + civicsSubjectOrder.map(id => id + " 前→後").join(" | "));
@@ -1422,7 +1423,7 @@ for (const grade of ["5", "4", "3"]) {
     for (const accuracy of [0.8, 0.65]) for (const weakCount of [0, 30]) {
       const weakSet = new Set(englishWordsFor100.slice(0, weakCount).flatMap(word => ["en:ja2en:" + word, "en:en2ja:" + word]));
       const beforeCivics = summarize100(seeds100.map(seed => run100(seed, weakSet, accuracy, afterPicker, false, historySciencePool)));
-      const afterCivics = summarize100(seeds100.map(seed => run100(seed, weakSet, accuracy, afterPicker, false, pool)));
+      const afterCivics = summarize100(seeds100.map(seed => run100(seed, weakSet, accuracy, afterPicker, false, afterCivicsPool)));
       const modes = x => "つながり " + showPct(x.links) + "／まちがいの復習 " + showPct(x.reviews) + "／新しい知識 " + showPct(x.newKnowledge) + "／苦手 " + showPct(x.weak);
       console.log("  正答率" + Math.round(accuracy * 100) + "%・要復習" + weakCount + "語：種類 " + modes(beforeCivics) + " → " + modes(afterCivics));
       console.log("    教科平均（100問）：" + Object.keys(afterCivics.subjects).map(id => id + " " + beforeCivics.subjects[id] + "→" + afterCivics.subjects[id]).join("／"));
