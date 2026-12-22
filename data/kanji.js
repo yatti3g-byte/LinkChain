@@ -69,7 +69,7 @@ const kanjiQuestions = [
     "choices": [
       "コクソウ",
       "コクモツ",
-      "コクブツ",
+      "コクユウ",
       "コウソウ"
     ],
     "answer": "コクソウ",
