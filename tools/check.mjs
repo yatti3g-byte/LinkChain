@@ -1032,6 +1032,7 @@ for (const grade of ["5", "4", "3"]) {
       const englishCounts = new Map();
       for (const result of results) for (const [word, count] of result.englishCounts) englishCounts.set(word, (englishCounts.get(word) || 0) + count);
       const mostCommon = [...englishCounts.entries()].sort((a, b) => b[1] - a[1])[0] || ["なし", 0];
+      const removedForestCounts = Object.fromEntries(["protect", "protection", "resource"].map(word => [word, results.reduce((sum, result) => sum + (result.englishCounts.get(word) || 0), 0)]));
       const englishThemeCounts = new Map();
       for (const result of results) for (const [theme, count] of result.englishThemeCounts) englishThemeCounts.set(theme, (englishThemeCounts.get(theme) || 0) + count);
       const englishThemes = Object.fromEntries([...englishThemeCounts.entries()].sort((a, b) => b[1] - a[1]).map(([theme, count]) => [theme, Math.round(count / results.length)]));
@@ -1043,7 +1044,7 @@ for (const grade of ["5", "4", "3"]) {
         weak: results.reduce((n, r) => n + r.weakCount, 0) / total,
         repeatedAnswers: results.reduce((n, r) => n + r.repeatedAnswers, 0) / total,
         untaggedEnglish: results.reduce((n, r) => n + r.untaggedEnglish, 0) / total,
-        englishKinds: englishCounts.size, mostCommon, englishThemes,
+        englishKinds: englishCounts.size, mostCommon, englishThemes, removedForestCounts,
         maxTagStreak: Math.max(...results.map(r => r.maxTagStreak)),
         maxThemeCount: Math.max(...results.map(r => r.maxThemeCount)), subjects,
       };
@@ -1063,6 +1064,7 @@ for (const grade of ["5", "4", "3"]) {
       console.log(`    直近30問以内の同じ答え：${showPct(before.repeatedAnswers)} → ${showPct(after.repeatedAnswers)}`);
       console.log(`    英単語：${before.englishKinds}種類・最多 ${before.mostCommon[0]} ${before.mostCommon[1]}回 → ${after.englishKinds}種類・最多 ${after.mostCommon[0]} ${after.mostCommon[1]}回`);
       console.log(`    テーマ別の英語出題数（平均/100問）：変更前 ${Object.entries(before.englishThemes).map(([id,n]) => `${id} ${n}`).join("・")} → 変更後 ${Object.entries(after.englishThemes).map(([id,n]) => `${id} ${n}`).join("・")}`);
+      console.log(`    今回外す森テーマ語の出題数（20回合計）：${Object.entries(before.removedForestCounts).map(([word,count]) => `${word} ${count}`).join("・")} → ${Object.entries(after.removedForestCounts).map(([word,count]) => `${word} ${count}`).join("・")}`);
       console.log(`    テーマ：最長連続 ${before.maxTagStreak}→${after.maxTagStreak}問、最多 ${before.maxThemeCount}→${after.maxThemeCount}問`);
       console.log(`    上限比較（50%／40%）：最大テーマ ${after.maxThemeCount}／${after40.maxThemeCount}問、最初30問のつながり ${showPct(after.first30Links)}／${showPct(after40.first30Links)}`);
       console.log(`    テーマなし英単語：${showPct(before.untaggedEnglish)} → ${showPct(after.untaggedEnglish)}`);
