@@ -834,7 +834,8 @@ for (const grade of ["5", "4", "3"]) {
       if (picker === legacyPickNext) state.forceTaggedNext = false; // 変更前の出題には、この復帰ルールはなかった。
       last = q;
     }
-    return { subjectCounts, untaggedEnglish, questionIds, untaggedQuestionIds, questionCounts, links, weakCount, maxTagStreak, maxThemeCount: Math.max(0, ...themeCounts.values()), themeCounts, modeThemeCounts, modeCounts };
+    const maxTheme = [...themeCounts.entries()].sort((a, b) => b[1] - a[1])[0];
+    return { subjectCounts, untaggedEnglish, questionIds, untaggedQuestionIds, questionCounts, links, weakCount, maxTagStreak, maxThemeCount: maxTheme?.[1] || 0, maxThemeId: maxTheme?.[0] || "なし", maxThemeModes: maxTheme ? modeThemeCounts.get(maxTheme[0]) || new Map() : new Map(), themeCounts, modeThemeCounts, modeCounts };
   };
   const seeds = Array.from({ length: 20 }, (_, i) => 1009 + i * 7919);
   const summarize = results => {
@@ -878,7 +879,8 @@ for (const grade of ["5", "4", "3"]) {
   for (const [index, count] of [0, 30, 100].entries()) {
     const weakSet = weakSets[index];
     const before = summarize(seeds.map(seed => run(seed, weakSet, legacyPickNext)));
-    const after = summarize(seeds.map(seed => run(seed, weakSet, args => LC.pickNext({ ...args, weakEnabled: true }))));
+    const afterRuns = seeds.map(seed => run(seed, weakSet, args => LC.pickNext({ ...args, weakEnabled: true })));
+    const after = summarize(afterRuns);
     console.log(`4級・要復習 ${count}語（各300問×20回）`);
     console.log(`  テーマのない英単語：変更前 ${fmt(before.untaggedEnglish)} → 変更後 ${fmt(after.untaggedEnglish)}`);
     console.log(`  出てきた問題の種類（20回の合計）：変更前 ${before.uniqueQuestionTypes} → 変更後 ${after.uniqueQuestionTypes}`);
@@ -903,6 +905,15 @@ for (const grade of ["5", "4", "3"]) {
     const dominantModes = dominant ? themeModes.get(dominant[0]) || new Map() : new Map();
     console.log(`  20回合算の最多テーマ：${dominant ? dominant[0] : "なし"} ${dominant ? dominant[1] : 0}回（${modeOrder.map(mode => `${mode} ${dominantModes.get(mode) || 0}`).join("・")}）`);
     console.log(`  全テーマ出題モード：${modeOrder.map(mode => `${mode} ${allModes.get(mode) || 0}`).join("・")}`);
+    const worst = afterRuns.reduce((a, b) => a.maxThemeCount >= b.maxThemeCount ? a : b);
+    console.log(`  最大値の回の最多テーマ：${worst.maxThemeId} ${worst.maxThemeCount}問（${modeOrder.map(mode => `${mode} ${worst.maxThemeModes.get(mode) || 0}`).join("・")}）`);
+    const tighterRuns = seeds.map(seed => run(seed, weakSet, args => LC.pickNext({ ...args, weakEnabled: true, maxThemeShare: 0.4 })));
+    const tighter = summarize(tighterRuns);
+    console.log(`  上限40%の試算：最大テーマ ${tighter.maxThemeCount}問、同じテーマの連続 ${tighter.maxTagStreak}問、つながりのない英単語 ${fmt(tighter.untaggedEnglish)}`);
+    for (const id of ["geography", "history", "science", "english", "kokugo"]) {
+      const a = after.subjects[id], b = tighter.subjects[id];
+      console.log(`    ${id}：現行 平均${a.average}（${a.min}〜${a.max}）→ 40% 平均${b.average}（${b.min}〜${b.max}）`);
+    }
     for (const id of ["geography", "history", "science", "english", "kokugo"]) {
       const a = before.subjects[id], b = after.subjects[id];
       console.log(`  ${id}：変更前 平均${a.average}（${a.min}〜${a.max}）→ 変更後 平均${b.average}（${b.min}〜${b.max}）`);
