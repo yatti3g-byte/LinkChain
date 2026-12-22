@@ -1036,7 +1036,8 @@ for (const grade of ["5", "4", "3"]) {
       return { ...q, tags };
     });
     const beforePicker = args => LC.pickNext({ ...args, maxThemeShare: 0.5 });
-    const afterPicker = args => LC.pickNext({ ...args, maxThemeShare: 0.5 });
+    const afterPicker = args => LC.pickNext({ ...args, maxThemeShare: 0.5, newKnowledgeWeights: { english: 2, kokugo: 1 } });
+    const afterPicker2 = args => LC.pickNext({ ...args, maxThemeShare: 0.5, newKnowledgeWeights: { english: 2, kokugo: 2 } });
     const afterPicker40 = args => LC.pickNext({ ...args, maxThemeShare: 0.4 });
     const kanjiBeforePool = pool.filter(q => !(q.subject === "kokugo" && q.id.startsWith("kokugo:kj")));
     const run100 = (seed, weakSet, accuracy, picker, before, poolOverride = null) => {
@@ -1115,9 +1116,11 @@ for (const grade of ["5", "4", "3"]) {
       const weakSet = new Set(words.flatMap(word => [`en:ja2en:${word}`, `en:en2ja:${word}`]));
       const beforeKanji = summarize100(seeds100.map(seed => run100(seed, weakSet, accuracy, afterPicker, false, kanjiBeforePool)));
       const afterKanji = summarize100(seeds100.map(seed => run100(seed, weakSet, accuracy, afterPicker, false, pool)));
+      const afterKanji2 = summarize100(seeds100.map(seed => run100(seed, weakSet, accuracy, afterPicker2, false, pool)));
       const modes = x => `つながり ${showPct(x.links)}／まちがいの復習 ${showPct(x.reviews)}／新しい知識 ${showPct(x.newKnowledge)}／苦手 ${showPct(x.weak)}`;
       console.log(`  正答率${Math.round(accuracy*100)}%・要復習${weakCount}語：種類 ${modes(beforeKanji)} → ${modes(afterKanji)}`);
-      console.log(`    教科平均：${Object.keys(afterKanji.subjects).map(id => `${id} ${beforeKanji.subjects[id]}→${afterKanji.subjects[id]}`).join("／")}`);
+      console.log(`    教科平均（国語1倍）：${Object.keys(afterKanji.subjects).map(id => `${id} ${beforeKanji.subjects[id]}→${afterKanji.subjects[id]}`).join("／")}`);
+      console.log(`    教科平均（国語2倍）：${Object.keys(afterKanji2.subjects).map(id => `${id} ${afterKanji2.subjects[id]}`).join("／")}`);
       console.log(`    国語のテーマ別出題数（平均/100問）：変更前 ${Object.entries(beforeKanji.kokugoThemes).map(([id,n])=>`${id} ${n}`).join("・") || "なし"} → 変更後 ${Object.entries(afterKanji.kokugoThemes).map(([id,n])=>`${id} ${n}`).join("・") || "なし"}`);
       console.log(`    同じテーマの link/related 最長 ${beforeKanji.maxTagStreak}→${afterKanji.maxTagStreak}問、最大テーマ ${beforeKanji.maxThemeCount}→${afterKanji.maxThemeCount}問`);
       console.log(`    直近30問以内の同じ答え ${showPct(beforeKanji.repeatedAnswers)}→${showPct(afterKanji.repeatedAnswers)}、テーマのない英単語 ${showPct(beforeKanji.untaggedEnglish)}→${showPct(afterKanji.untaggedEnglish)}`);
