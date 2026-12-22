@@ -590,6 +590,48 @@ for (const grade of ["5", "4", "3"]) {
   if (next.q.id !== missed.id || next.mode !== "review") err("まちがえた問題が、5問解いたあとに復習として出てきません");
 }
 
+// 2回目のまちがいは20問後まで待ち、復習上限に達しても期限を消さず保留する。
+{
+  const state = LC.fresh();
+  const missed = { id: "test:repeat-miss", label: "再度まちがえた問題", subject: "history", tags: [] };
+  LC.record(state, missed, false);
+  const fillers = Array.from({ length: 5 }, (_, i) => ({ id: `test:repeat-fill:${i}`, label: `間の問題${i}`, subject: "geography", tags: [] }));
+  for (const q of fillers) LC.record(state, q, true);
+  const firstReview = LC.pickNext({ pool: [missed, ...fillers], last: fillers[4], state, weak: new Set(), rnd: () => 0 });
+  if (firstReview.mode !== "review") err("最初のまちがいを5問後に復習できません");
+  LC.record(state, missed, false, false, false, "review");
+  if (state.due[missed.id] !== state.attempts + 20) err("復習でもまちがえた問題が20問後に再設定されていません");
+
+  const capped = LC.fresh();
+  capped.attempts = 20;
+  capped.miss[missed.id] = 1;
+  capped.due[missed.id] = 1;
+  capped.modeRecent = ["review", "new", "new", "new", "new", "new", "review", "new", "new", "new", "new", "new", "review", "new", "new", "new", "new", "new", "new", "new"];
+  const other = { id: "test:cap-other", label: "別の問題", subject: "geography", tags: [] };
+  const held = LC.pickNext({ pool: [missed, other], last: null, state: capped, weak: new Set(), rnd: () => 0 });
+  if (held.q.id !== other.id || held.mode === "review") err("直近20問に復習が3問あるとき、4問目の復習を保留できません");
+  if (capped.due[missed.id] !== 1 || capped.miss[missed.id] !== 1) err("上限で保留した復習の記録が消えています");
+  capped.modeRecent = Array(20).fill("new");
+  const released = LC.pickNext({ pool: [missed, other], last: other, state: capped, weak: new Set(), rnd: () => 0 });
+  if (released.q.id !== missed.id || released.mode !== "review") err("復習枠が空いたあと、期限切れのまちがいを再開できません");
+}
+
+// 英単語は英→日・日→英を同じ単語として50問避け、他教科も同じ問題を直近12問避ける。
+{
+  const word = { id: "en:ja2en:meat", word: "meat", subject: "english", label: "meat", tags: [] };
+  const reverse = { id: "en:en2ja:meat", word: "meat", subject: "english", label: "meat", tags: [] };
+  const otherWord = { id: "en:ja2en:rice", word: "rice", subject: "english", label: "rice", tags: [] };
+  const state = { ...LC.fresh(), recentEnglishWords: ["meat", ...Array(49).fill(null)] };
+  const next = LC.pickNext({ pool: [word, reverse, otherWord], last: null, state, weak: new Set(), rnd: () => 0 });
+  if (next.q.word !== "rice") err("直近50問に出た英単語が、逆向き問題でも再出題されています");
+
+  const recent = { id: "history:h001", subject: "history", label: "最近の歴史問題", tags: [] };
+  const alternative = { id: "history:h002", subject: "history", label: "別の歴史問題", tags: [] };
+  const historyState = { ...LC.fresh(), recentBySubject: { history: [recent.id] } };
+  const nextHistory = LC.pickNext({ pool: [recent, alternative], last: null, state: historyState, weak: new Set(), rnd: () => 0 });
+  if (nextHistory.q.id !== alternative.id) err("歴史の問題が教科別の直近12問の対象になっていません");
+}
+
 // ほかのアプリの苦手はテーマがつながる候補を優先し、mode:weak のまま「つないだ数」には加えない。
 {
   const last = { id: "test:last", subject: "geography", tags: ["shared"] };
@@ -623,9 +665,12 @@ for (const grade of ["5", "4", "3"]) {
   const legacy = LC.fresh();
   delete legacy.weakEnabled;
   delete legacy.forceTaggedNext;
+  delete legacy.modeRecent;
+  delete legacy.recentEnglishWords;
   storage[LC.KEY] = JSON.stringify(legacy);
   const migrated = LC.load();
   if (migrated.weakEnabled !== true || migrated.forceTaggedNext !== false) err("古い linkChainV1 に苦手復習設定の初期値が補われていません");
+  if (!Array.isArray(migrated.modeRecent) || migrated.modeRecent.length || !Array.isArray(migrated.recentEnglishWords) || migrated.recentEnglishWords.length) err("古い linkChainV1 に復習上限・英単語の間隔の初期値が補われていません");
   storage[LC.KEY] = JSON.stringify({ ...legacy, weakEnabled: "yes", forceTaggedNext: "yes" });
   const repaired = LC.load();
   if (repaired.weakEnabled !== true || repaired.forceTaggedNext !== false) err("不正な苦手復習設定が load() で初期値に直っていません");
