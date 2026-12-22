@@ -1282,6 +1282,27 @@ for (const grade of ["5", "4", "3"]) {
       if (afterKanji.maxTagStreak > 10) err(`漢字追加後、同じテーマの link/related 最長が10問を超えています`);
       if (afterKanji.maxThemeCount > 50) err(`漢字追加後、1テーマが100問の半分を超えています`);
     }
+    // 今回追加する歴史・理科問題を除いたmain相当と、追加後のテーマ×教科別問題数を比較する。
+    const addedHistoryIds = new Set(["h056","h057","h058","h059","h060","h061","h062","h063","h064","h065"].map(id => "history:" + id));
+    const addedScienceIds = new Set(["s051","s052","s053","s054","s055","s056","s057","s058","s059","s060"].map(id => "science:" + id));
+    const beforeHistorySciencePool = pool.filter(q => !addedHistoryIds.has(q.id) && !addedScienceIds.has(q.id));
+    const countThemeSubjects = items => {
+      const counts = new Map();
+      for (const q of items) for (const tag of new Set(q.tags || [])) {
+        const key = tag + "|" + q.subject;
+        counts.set(key, (counts.get(key) || 0) + 1);
+      }
+      return counts;
+    };
+    const themeBeforeCounts = countThemeSubjects(beforeHistorySciencePool);
+    const themeAfterCounts = countThemeSubjects(pool);
+    const subjectOrder = ["geography","history","science","english","kokugo"];
+    console.log("テーマ別・教科別の問題数（変更前→変更後）");
+    console.log("テーマ | " + subjectOrder.map(id => id + " 前→後").join(" | "));
+    for (const [tag, def] of Object.entries(TAGS)) {
+      const cells = subjectOrder.map(id => (themeBeforeCounts.get(tag + "|" + id) || 0) + "→" + (themeAfterCounts.get(tag + "|" + id) || 0));
+      console.log(def.label + " | " + cells.join(" | "));
+    }
     console.log("歴史・理科の追加前後（5教科・英語3級まで・100問×20回）");
     for (const accuracy of [0.8, 0.65]) for (const weakCount of [0, 30]) {
       const weakSet = new Set(englishWords.slice(0, weakCount).flatMap(word => ["en:ja2en:" + word, "en:en2ja:" + word]));
@@ -1327,28 +1348,7 @@ for (const grade of ["5", "4", "3"]) {
     }
      // 日本地理を追加する前（GeoDrillのみ）と後（GeoDrill＋日本地理）を同じ乱数で比較。
      const worldOnlyPool = pool.filter(q => q.subject !== "geography" || q.id.startsWith("geo:"));
-     // 今回追加する歴史・理科問題を除いたmain相当と、追加後のテーマ×教科別問題数を比較する。
-    const addedHistoryIds = new Set(["h056","h057","h058","h059","h060","h061","h062","h063","h064","h065"].map(id => "history:" + id));
-    const addedScienceIds = new Set(["s051","s052","s053","s054","s055","s056","s057","s058","s059","s060"].map(id => "science:" + id));
-    const beforeHistorySciencePool = pool.filter(q => !addedHistoryIds.has(q.id) && !addedScienceIds.has(q.id));
-    const countThemeSubjects = items => {
-      const counts = new Map();
-      for (const q of items) for (const tag of new Set(q.tags || [])) {
-        const key = tag + "|" + q.subject;
-        counts.set(key, (counts.get(key) || 0) + 1);
-      }
-      return counts;
-    };
-    const themeBeforeCounts = countThemeSubjects(beforeHistorySciencePool);
-    const themeAfterCounts = countThemeSubjects(pool);
-    const subjectOrder = ["geography","history","science","english","kokugo"];
-    console.log("テーマ別・教科別の問題数（変更前→変更後）");
-    console.log("テーマ | " + subjectOrder.map(id => id + " 前→後").join(" | "));
-    for (const [tag, def] of Object.entries(TAGS)) {
-      const cells = subjectOrder.map(id => (themeBeforeCounts.get(tag + "|" + id) || 0) + "→" + (themeAfterCounts.get(tag + "|" + id) || 0));
-      console.log(def.label + " | " + cells.join(" | "));
-    }
-    console.log("日本地理の追加前後（世界地理のみ→世界地理＋日本地理、100問×20回）");
+     console.log("日本地理の追加前後（世界地理のみ→世界地理＋日本地理、100問×20回）");
      for (const accuracy of [0.8, 0.65]) for (const weakCount of [0, 30]) {
        const weakSet = new Set(englishWords.slice(0, weakCount).flatMap(word => ["en:ja2en:" + word, "en:en2ja:" + word]));
        const beforeJapan = summarize100(seeds100.map(seed => run100(seed, weakSet, accuracy, afterPicker, false, worldOnlyPool)));
