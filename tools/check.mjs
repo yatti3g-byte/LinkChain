@@ -1271,7 +1271,7 @@ for (const grade of ["5", "4", "3"]) {
       return { ...q, tags };
     });
     const beforePicker = args => LC.pickNext({ ...args, maxThemeShare: 0.5 });
-    const afterPicker = args => LC.pickNext({ ...args, maxThemeShare: 0.5, newKnowledgeWeights: { english: 2, kokugo: 1 } });
+    const afterPicker = args => LC.pickNext({ ...args, maxThemeShare: 0.5, newKnowledgeWeights: { english: 2, civics: 2, kokugo: 1 } });
     const afterPicker2 = args => LC.pickNext({ ...args, maxThemeShare: 0.5, newKnowledgeWeights: { english: 2, kokugo: 2 } });
     const afterPicker40 = args => LC.pickNext({ ...args, maxThemeShare: 0.4 });
     const kanjiBeforePool = pool.filter(q => !(q.subject === "kokugo" && q.id.startsWith("kokugo:kj")));
@@ -1436,10 +1436,11 @@ for (const grade of ["5", "4", "3"]) {
       const cells = civicsSubjectOrder.map(id => (beforeCivicsCounts.get(tag + "|" + id) || 0) + "→" + (afterCivicsCounts.get(tag + "|" + id) || 0));
       console.log(def.label + " | " + cells.join(" | "));
     }
-    console.log("公民のつながり改善前後（6教科・英語3級まで・100問×20回）");
+    console.log("公民のつながり・新知識重み改善前後（6教科・英語3級まで・100問×20回）");
     for (const accuracy of [0.8, 0.65]) for (const weakCount of [0, 30]) {
       const weakSet = new Set(englishWordsFor100.slice(0, weakCount).flatMap(word => ["en:ja2en:" + word, "en:en2ja:" + word]));
-      const beforeCivics = summarize100(seeds100.map(seed => run100(seed, weakSet, accuracy, afterPicker, false, beforeReviewCivicsPool)));
+      const beforeCivicsPicker = args => LC.pickNext({ ...args, maxThemeShare: 0.5, newKnowledgeWeights: { english: 2, kokugo: 1 } });
+      const beforeCivics = summarize100(seeds100.map(seed => run100(seed, weakSet, accuracy, beforeCivicsPicker, false, beforeReviewCivicsPool)));
       const afterCivics = summarize100(seeds100.map(seed => run100(seed, weakSet, accuracy, afterPicker, false, afterCivicsPool)));
       const modes = x => "つながり " + showPct(x.links) + "／まちがいの復習 " + showPct(x.reviews) + "／新しい知識 " + showPct(x.newKnowledge) + "／苦手 " + showPct(x.weak);
       console.log("  正答率" + Math.round(accuracy * 100) + "%・要復習" + weakCount + "語：種類 " + modes(beforeCivics) + " → " + modes(afterCivics));
