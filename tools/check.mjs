@@ -188,7 +188,8 @@ else {
   if (civicsData.some((item, i) => item.id !== expectedIds[i])) err("公民の id が c001 から順番になっていません");
   console.log(`公民データ：${civicsData.length}問、形式・正解選択肢・id 重複なし`);
 }
-\nconst kokugoData = vm.runInContext("typeof kokugoQuestions !== 'undefined' ? kokugoQuestions : null", ctx);
+
+const kokugoData = vm.runInContext("typeof kokugoQuestions !== 'undefined' ? kokugoQuestions : null", ctx);
 if (!Array.isArray(kokugoData)) err("data/kokugo.js の kokugoQuestions が読み込めません");
 else {
   const dataIds = new Set();
@@ -537,7 +538,8 @@ if (civicsSubject) {
   }
   console.log("公民だけ：30問の連続出題を確認");
 }
-\nconst WORDS = vm.runInContext("typeof WORDS !== 'undefined' ? WORDS : []", ctx);
+
+const WORDS = vm.runInContext("typeof WORDS !== 'undefined' ? WORDS : []", ctx);
 const validWords = WORDS.filter(w => w && /^[a-z]+$/.test(w.word) && w.ja);
 const wordSet = new Set(WORDS.map(w => w.word));
 {
