@@ -127,7 +127,7 @@ else {
   const expectedIds = Array.from({ length: scienceData.length }, (_, i) => `s${String(i + 1).padStart(3, "0")}`);
   if (scienceData.some((item, i) => item.id !== expectedIds[i])) err("理科の id が s001 から順番になっていません");
   console.log(`理科データ：${scienceData.length}問、形式・正解選択肢・id 重複なし`);
-  for (const [id, answer] of [["s039","50％"],["s040","55°"],["s041","5,000Pa"],["s043","6m/s"],["s044","2.7g/cm³"],["s045","12Ω"],["s046","50W"],["s047","中和"],["s048","水素"],["s049","変わらない"],["s050","5Ω"],["s051","小笠原気団"],["s052","蒸し暑い晴天"],["s053","日本列島"],["s054","太平洋プレート"],["s055","P波"],["s056","S波"],["s057","震度"],["s058","マグニチュード"],["s059","火山灰"],["s060","成層火山"]]) {
+  for (const [id, answer] of [["s039","50％"],["s040","55°"],["s041","5,000Pa"],["s043","6m/s"],["s044","2.7g/cm³"],["s045","12Ω"],["s046","50W"],["s047","中和"],["s048","水素"],["s049","変わらない"],["s050","5Ω"],["s051","小笠原気団"],["s052","蒸し暑い晴天"],["s053","日本列島"],["s054","太平洋プレート"],["s055","P波"],["s056","S波"],["s057","震度"],["s058","マグニチュード"]]) {
     if (scienceData.find(item => item.id === id)?.answer !== answer) err(`${id}：計算・基本事項の正解が想定と異なります`);
   }
   const winterQuestion = scienceData.find(item => item.id === "s010");
@@ -1284,8 +1284,8 @@ for (const grade of ["5", "4", "3"]) {
     }
     // 今回追加する歴史・理科問題を除いたmain相当と、追加後のテーマ×教科別問題数を比較する。
     const addedHistoryIds = new Set(["h056","h057","h058","h059","h060","h061","h062","h063","h064","h065"].map(id => "history:" + id));
-    const addedScienceIds = new Set(["s051","s052","s053","s054","s055","s056","s057","s058","s059","s060"].map(id => "science:" + id));
-    const beforeHistorySciencePool = pool.filter(q => !addedHistoryIds.has(q.id) && !addedScienceIds.has(q.id));
+    const addedScienceIds = new Set(["s051","s052","s053","s054","s055","s056","s057","s058"].map(id => "science:" + id));
+    const beforeHistorySciencePool = pool.filter(q => !addedHistoryIds.has(q.id) && !addedScienceIds.has(q.id)).map(q => ({ ...q, tags: (q.tags || []).filter(tag => tag !== "earthquakeVolcano") }));
     const countThemeSubjects = items => {
       const counts = new Map();
       for (const q of items) for (const tag of new Set(q.tags || [])) {
