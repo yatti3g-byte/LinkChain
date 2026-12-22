@@ -247,6 +247,11 @@ else {
     const expected = Object.keys(TAGS).filter(tag => (TAGS[tag].terms.kokugo || []).includes(q.choices[q.answer])).sort();
     if ([...q.tags].sort().join("|") !== expected.join("|")) err(`国語「${q.label}」のテーマが答えの完全一致と合っていません`);
   }
+  const seasonIds = questions.filter(q => q.tags.includes("season")).map(q => q.id).sort();
+  const expectedSeasonIds = ["kokugo:k052", "kokugo:k053", "kokugo:k054", "kokugo:k055"];
+  if (seasonIds.join("|") !== expectedSeasonIds.join("|")) err(`国語の季節テーマは k052〜k055 だけに付く必要があります（${seasonIds.join(", ")}）`);
+  if ((TAGS.season.terms.kokugo || []).join("|") !== "春|夏|冬") err("季節テーマの国語 terms は「春・夏・冬」にしてください");
+  if (questions.find(q => q.id === "kokugo:k056")?.tags.includes("wind")) err("k056「春一番」は国語の風テーマに含めないでください");
   for (const [themeId, theme] of Object.entries(TAGS)) {
     const terms = theme.terms && theme.terms.kokugo;
     if (Array.isArray(terms) && terms.length) {
