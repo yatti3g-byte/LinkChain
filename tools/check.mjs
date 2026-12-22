@@ -215,6 +215,30 @@ else {
   if (kanjiData.some((item, i) => item.id !== expectedIds[i])) err("漢字問題の id が kj001 から順番になっていません");
   for (const unit of ["漢字（読み）", "漢字（書き）", "漢字（部首）"]) if ((unitCounts.get(unit) || 0) < 20) err(`${unit}の問題が20問未満です`);
   console.log(`漢字データ：${kanjiData.length}問、${[...unitCounts].map(([unit,count]) => `${unit} ${count}問`).join("・")}`);
+  const reviewItems = Object.fromEntries(["kj043","kj055","kj058","kj059"].map(id => [id, kanjiData.find(item => item.id === id)]));
+  if (reviewItems.kj043?.answer !== "潮流" || !reviewItems.kj043.question.includes("潮の満ち引き") || !reviewItems.kj043.point.includes("海流")) err("kj043：潮流と海流の説明が区別されていません");
+  if (reviewItems.kj055?.answer !== "岩石" || !reviewItems.kj055.point.includes("岩や石をまとめた言葉")) err("kj055：岩石の説明が正確ではありません");
+  if (reviewItems.kj058?.answer !== "畑作" || reviewItems.kj058.choices.includes("農業") || reviewItems.kj058.choices.includes("栽培")) err("kj058：畑作の正解が一つに定まりません");
+  if (reviewItems.kj059?.answer !== "耕作" || reviewItems.kj059.choices.includes("栽培")) err("kj059：耕作の正解が一つに定まりません");
+  const readingItems = kanjiData.filter(item => item.unit === "漢字（読み）");
+  if (readingItems.some(item => !item.question.includes("読み") || item.choices.some(choice => !/^[ァ-ヶー]+$/.test(choice)))) err("漢字（読み）：熟語の読みをカタカナで問う形式になっていません");
+  const radicals = kanjiData.filter(item => item.unit === "漢字（部首）");
+  let sameRadicalRun = 0, previousRadical = null, longestRadicalRun = 0;
+  for (const item of radicals) {
+    sameRadicalRun = item.answer === previousRadical ? sameRadicalRun + 1 : 1;
+    previousRadical = item.answer;
+    longestRadicalRun = Math.max(longestRadicalRun, sameRadicalRun);
+  }
+  if (longestRadicalRun > 2) err("漢字（部首）：同じ部首の正解が3問以上続いています");
+  const radicalPairs = [
+    ["kj067", ["にすい（冫）", "さんずい（氵）"]],
+    ["kj075", ["きへん", "のぎへん"]],
+    ["kj082", ["しめすへん（礻）", "ころもへん（衤）"]],
+  ];
+  for (const [id, pair] of radicalPairs) {
+    const item = kanjiData.find(q => q.id === id);
+    if (!item || pair.some(choice => !item.choices.includes(choice))) err(`${id}：まちがえやすい部首の比較選択肢がありません`);
+  }
 }
 
 const kokugoSubjectForKanji = LC.subjects.find(s => s.id === "kokugo");
