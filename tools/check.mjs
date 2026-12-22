@@ -287,9 +287,16 @@ if (!kokugoSubject) err("国語の教科が登録されていません");
 else {
   const questions = kokugoSubject.questions({ grade: "3" });
   if (questions.length < 40) err(`国語の問題が少なすぎます（${questions.length}問）`);
-  for (const q of questions) if (!/^kokugo:k\d{3}$/.test(q.id)) err(`国語の問題 id が正しくありません（${q.id}）`);
+  for (const q of questions) if (!/^kokugo:(?:k\d{3}|kj\d{3})$/.test(q.id)) err(`国語の問題 id が正しくありません（${q.id}）`);
   for (const q of questions) {
-    const expected = Object.keys(TAGS).filter(tag => (TAGS[tag].terms.kokugo || []).includes(q.choices[q.answer])).sort();
+    const sourceItem = q.id.startsWith("kokugo:kj")
+      ? (Array.isArray(kanjiData) ? kanjiData.find(item => `kokugo:${item.id}` === q.id) : null)
+      : (Array.isArray(kokugoData) ? kokugoData.find(item => `kokugo:${item.id}` === q.id) : null);
+    const answer = q.choices[q.answer];
+    const expected = Object.keys(TAGS).filter(tag => {
+      const terms = TAGS[tag].terms.kokugo || [];
+      return terms.includes(answer) || (sourceItem?.kanji && terms.includes(sourceItem.kanji));
+    }).sort();
     if ([...q.tags].sort().join("|") !== expected.join("|")) err(`国語「${q.label}」のテーマが答えの完全一致と合っていません`);
   }
   const seasonIds = questions.filter(q => q.tags.includes("season")).map(q => q.id).sort();
