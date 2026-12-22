@@ -94,6 +94,10 @@ else {
     if (!historyData.some(item => item.id === id)) err(`歴史：追加問題 ${id} がありません`);
   }
   console.log(`歴史データ：${historyData.length}問、形式・正解選択肢・id 重複なし`);
+  const h060 = historyData.find(item => item.id === "h060");
+  if (!h060 || h060.answer !== "木の実" || ["稲", "鉄器", "青銅器"].some(choice => !h060.choices.includes(choice))) err("h060：縄文・弥生時代の違いで考えられる選択肢になっていません");
+  const h065 = historyData.find(item => item.id === "h065");
+  if (!h065 || h065.answer !== "関東大震災" || !h065.question.includes("1923年")) err("h065：標準的な関東大震災の問題になっていません");
 }
 const scienceData = vm.runInContext("typeof scienceQuestions !== 'undefined' ? scienceQuestions : null", ctx);
 if (!Array.isArray(scienceData)) err("data/science.js の scienceQuestions が読み込めません");
@@ -129,6 +133,8 @@ else {
   console.log(`理科データ：${scienceData.length}問、形式・正解選択肢・id 重複なし`);
   for (const [id, answer] of [["s039","50％"],["s040","55°"],["s041","5,000Pa"],["s043","6m/s"],["s044","2.7g/cm³"],["s045","12Ω"],["s046","50W"],["s047","中和"],["s048","水素"],["s049","変わらない"],["s050","5Ω"],["s051","小笠原気団"],["s052","蒸し暑い晴天"],["s053","日本列島"],["s054","太平洋プレート"],["s055","P波"],["s056","S波"],["s057","震度"],["s058","マグニチュード"]]) {
     if (scienceData.find(item => item.id === id)?.answer !== answer) err(`${id}：計算・基本事項の正解が想定と異なります`);
+  const s053 = scienceData.find(item => item.id === "s053");
+  if (!s053 || s053.answer !== "日本列島" || !["日本海溝", "南西諸島", "朝鮮半島"].every(choice => s053.choices.includes(choice))) err("s053：日本周辺の地形を使った紛らわしい選択肢になっていません");
   }
   const winterQuestion = scienceData.find(item => item.id === "s010");
   if (!winterQuestion || winterQuestion.answer !== "雪雲" || winterQuestion.choices.includes("積乱雲")) {
@@ -615,7 +621,9 @@ else {
     if (pairs.has(pair)) err(where + "：問題文と答えの組み合わせが重複しています");
     pairs.add(pair);
   }
-  if (japanGeoData.length < 40 || japanGeoData.length > 50) err("日本地理の問題数が目安の範囲外です（" + japanGeoData.length + "問）");
+  if (japanGeoData.length < 40 || japanGeoData.length > 55) err("日本地理の問題数が目安の範囲外です（" + japanGeoData.length + "問）");
+  const volcanoQuestions = japanGeoData.filter(item => item.answer === "火山");
+  if (volcanoQuestions.length !== 2 || !volcanoQuestions.some(item => item.id === "jp007") || !volcanoQuestions.some(item => item.id === "jp051")) err("地震・火山テーマの日本地理は、jp007・jp051 の2問で火山に完全一致する必要があります");
   console.log("日本地理データ：" + japanGeoData.length + "問、形式・正解・id・重複を確認");
   const geography = loaded.find(s => s.id === "geography");
   if (geography) {
@@ -628,6 +636,9 @@ else {
       if (worldPairs.has(q.prompt + "\\u0000" + q.choices[q.answer])) err(q.id + "：GeoDrill の問題と問題文・正解が重複しています");
     }
     if (Object.keys(TAGS).some(tag => (TAGS[tag].terms.geography || []).includes("山形県"))) err("山形県が「山」の部分一致でテーマに登録されています");
+    const worldQuestions = allGeographyQuestions.filter(q => q.id.startsWith("geo:"));
+    if (worldQuestions.length !== 47) err("世界地理の問題数が47問ではありません（" + worldQuestions.length + "問）");
+    if (worldQuestions.some(q => q.tags.includes("earthquakeVolcano"))) err("地震・火山テーマの追加で世界地理のタグが変わっています");
     for (const [tag, def] of Object.entries(TAGS)) {
       const tagged = questions.filter(q => q.tags.includes(tag)).map(q => q.id);
       if (tagged.length) console.log("  日本地理テーマ「" + def.label + "」：" + tagged.join("・"));
