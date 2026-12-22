@@ -806,7 +806,7 @@ for (const grade of ["5", "4", "3"]) {
   const run = (seed, weakSet, picker, items = pool) => {
     const state = LC.fresh();
     let last = null, activeTag = null, streak = 0, maxTagStreak = 0, links = 0, weakCount = 0, untaggedEnglish = 0;
-    const subjectCounts = new Map(), themeCounts = new Map(), questionIds = new Set(), untaggedQuestionIds = new Set(), questionCounts = new Map();
+    const subjectCounts = new Map(), themeCounts = new Map(), modeThemeCounts = new Map(), modeCounts = new Map(), questionIds = new Set(), untaggedQuestionIds = new Set(), questionCounts = new Map();
     let value = seed;
     const rnd = () => (value = (value * 16807) % 2147483647) / 2147483647;
     for (let i = 0; i < 300; i++) {
@@ -816,7 +816,13 @@ for (const grade of ["5", "4", "3"]) {
       questionCounts.set(q.id, (questionCounts.get(q.id) || 0) + 1);
       if (!(q.tags || []).length) untaggedQuestionIds.add(q.id);
       if (q.subject === "english" && !(q.tags || []).length) untaggedEnglish++;
-      for (const tag of new Set(q.tags || [])) themeCounts.set(tag, (themeCounts.get(tag) || 0) + 1);
+      for (const tag of new Set(q.tags || [])) {
+        themeCounts.set(tag, (themeCounts.get(tag) || 0) + 1);
+        if (!modeThemeCounts.has(tag)) modeThemeCounts.set(tag, new Map());
+        const byMode = modeThemeCounts.get(tag);
+        byMode.set(mode, (byMode.get(mode) || 0) + 1);
+      }
+      modeCounts.set(mode, (modeCounts.get(mode) || 0) + 1);
       if (mode === "link") links++;
       if (mode === "weak") weakCount++;
       if ((mode === "link" || mode === "related") && via) {
@@ -828,7 +834,7 @@ for (const grade of ["5", "4", "3"]) {
       if (picker === legacyPickNext) state.forceTaggedNext = false; // 変更前の出題には、この復帰ルールはなかった。
       last = q;
     }
-    return { subjectCounts, untaggedEnglish, questionIds, untaggedQuestionIds, questionCounts, links, weakCount, maxTagStreak, maxThemeCount: Math.max(0, ...themeCounts.values()) };
+    return { subjectCounts, untaggedEnglish, questionIds, untaggedQuestionIds, questionCounts, links, weakCount, maxTagStreak, maxThemeCount: Math.max(0, ...themeCounts.values()), themeCounts, modeThemeCounts, modeCounts };
   };
   const seeds = Array.from({ length: 20 }, (_, i) => 1009 + i * 7919);
   const summarize = results => {
@@ -881,6 +887,22 @@ for (const grade of ["5", "4", "3"]) {
     console.log(`  ほかのアプリの苦手：変更前 平均${before.weakAverage.toFixed(1)}問 → 変更後 平均${after.weakAverage.toFixed(1)}問`);
     console.log(`  同じテーマの link/related 最長：変更前 ${before.maxTagStreak}問 → 変更後 ${after.maxTagStreak}問`);
     console.log(`  いちばん多いテーマ：変更前 ${before.maxThemeCount}問 → 変更後 ${after.maxThemeCount}問`);
+    // 変更後20回分を合算し、最も多いテーマと、そのテーマの出題モード内訳を表示する。
+    const themeTotals = new Map(), themeModes = new Map(), allModes = new Map();
+    for (const result of seeds.map(seed => run(seed, weakSet, args => LC.pickNext({ ...args, weakEnabled: true })))) {
+      for (const [tag, n] of result.themeCounts) themeTotals.set(tag, (themeTotals.get(tag) || 0) + n);
+      for (const [mode, n] of result.modeCounts) allModes.set(mode, (allModes.get(mode) || 0) + n);
+      for (const [tag, modes] of result.modeThemeCounts) {
+        if (!themeModes.has(tag)) themeModes.set(tag, new Map());
+        const target = themeModes.get(tag);
+        for (const [mode, n] of modes) target.set(mode, (target.get(mode) || 0) + n);
+      }
+    }
+    const dominant = [...themeTotals].sort((a, b) => b[1] - a[1])[0];
+    const modeOrder = ["link", "related", "weak", "new", "review"];
+    const dominantModes = dominant ? themeModes.get(dominant[0]) || new Map() : new Map();
+    console.log(`  20回合算の最多テーマ：${dominant ? dominant[0] : "なし"} ${dominant ? dominant[1] : 0}回（${modeOrder.map(mode => `${mode} ${dominantModes.get(mode) || 0}`).join("・")}）`);
+    console.log(`  全テーマ出題モード：${modeOrder.map(mode => `${mode} ${allModes.get(mode) || 0}`).join("・")}`);
     for (const id of ["geography", "history", "science", "english", "kokugo"]) {
       const a = before.subjects[id], b = after.subjects[id];
       console.log(`  ${id}：変更前 平均${a.average}（${a.min}〜${a.max}）→ 変更後 平均${b.average}（${b.min}〜${b.max}）`);
