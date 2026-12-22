@@ -340,7 +340,7 @@ const kanjiQuestions = [
       "カザンバイ",
       "カザンガン",
       "カザンタイ",
-      "カザンフン"
+      "カザンフンカ"
     ],
     "answer": "カザンバイ",
     "point": "火山灰は噴火で放出される細かな物質。",
@@ -923,12 +923,12 @@ const kanjiQuestions = [
     "question": "陸地が海に突き出た「ミサキ」を訪れた。",
     "choices": [
       "岬",
-      "崎",
-      "埼",
-      "碕"
+      "峰",
+      "岸",
+      "島"
     ],
     "answer": "岬",
-    "point": "岬は陸地が海へ突き出た地形。",
+    "point": "陸地が海へ突き出た地形を「岬」という。",
     "unit": "漢字（書き）",
     "kanji": "岬"
   },
@@ -950,51 +950,6 @@ const kanjiQuestions = [
   {
     "id": "kj064",
     "type": "choice",
-    "question": "「雪」の部首はどれ？",
-    "choices": [
-      "雨かんむり",
-      "さんずい（氵）",
-      "にすい（冫）",
-      "くさかんむり"
-    ],
-    "answer": "雨かんむり",
-    "point": "雪の部首は雨かんむり。",
-    "unit": "漢字（部首）",
-    "kanji": "雪"
-  },
-  {
-    "id": "kj065",
-    "type": "choice",
-    "question": "「雷」の部首はどれ？",
-    "choices": [
-      "雨かんむり",
-      "日（ひ）",
-      "さんずい（氵）",
-      "しめすへん（礻）"
-    ],
-    "answer": "雨かんむり",
-    "point": "雷の部首は雨かんむり。",
-    "unit": "漢字（部首）",
-    "kanji": "雷"
-  },
-  {
-    "id": "kj066",
-    "type": "choice",
-    "question": "「霜」の部首はどれ？",
-    "choices": [
-      "雨かんむり",
-      "にすい（冫）",
-      "さんずい（氵）",
-      "きへん"
-    ],
-    "answer": "雨かんむり",
-    "point": "霜の部首は雨かんむり。",
-    "unit": "漢字（部首）",
-    "kanji": "霜"
-  },
-  {
-    "id": "kj067",
-    "type": "choice",
     "question": "「氷」の部首はどれ？",
     "choices": [
       "にすい（冫）",
@@ -1008,22 +963,7 @@ const kanjiQuestions = [
     "kanji": "氷"
   },
   {
-    "id": "kj068",
-    "type": "choice",
-    "question": "「冷」の部首はどれ？",
-    "choices": [
-      "にすい（冫）",
-      "さんずい（氵）",
-      "れっか（灬）",
-      "つちへん"
-    ],
-    "answer": "にすい（冫）",
-    "point": "冷の部首はにすい。",
-    "unit": "漢字（部首）",
-    "kanji": "冷"
-  },
-  {
-    "id": "kj069",
+    "id": "kj065",
     "type": "choice",
     "question": "「海」の部首はどれ？",
     "choices": [
@@ -1038,82 +978,7 @@ const kanjiQuestions = [
     "kanji": "海"
   },
   {
-    "id": "kj070",
-    "type": "choice",
-    "question": "「港」の部首はどれ？",
-    "choices": [
-      "さんずい（氵）",
-      "てへん",
-      "にすい（冫）",
-      "つちへん"
-    ],
-    "answer": "さんずい（氵）",
-    "point": "港の部首はさんずい。",
-    "unit": "漢字（部首）",
-    "kanji": "港"
-  },
-  {
-    "id": "kj071",
-    "type": "choice",
-    "question": "「波」の部首はどれ？",
-    "choices": [
-      "さんずい（氵）",
-      "かわ",
-      "にすい（冫）",
-      "いとへん"
-    ],
-    "answer": "さんずい（氵）",
-    "point": "波の部首はさんずい。",
-    "unit": "漢字（部首）",
-    "kanji": "波"
-  },
-  {
-    "id": "kj072",
-    "type": "choice",
-    "question": "「湖」の部首はどれ？",
-    "choices": [
-      "さんずい（氵）",
-      "つちへん",
-      "にすい（冫）",
-      "にくづき"
-    ],
-    "answer": "さんずい（氵）",
-    "point": "湖の部首はさんずい。",
-    "unit": "漢字（部首）",
-    "kanji": "湖"
-  },
-  {
-    "id": "kj073",
-    "type": "choice",
-    "question": "「潮」の部首はどれ？",
-    "choices": [
-      "さんずい（氵）",
-      "しめすへん（礻）",
-      "にすい（冫）",
-      "ひへん"
-    ],
-    "answer": "さんずい（氵）",
-    "point": "潮の部首はさんずい。",
-    "unit": "漢字（部首）",
-    "kanji": "潮"
-  },
-  {
-    "id": "kj074",
-    "type": "choice",
-    "question": "「流」の部首はどれ？",
-    "choices": [
-      "さんずい（氵）",
-      "りっしんべん",
-      "にすい（冫）",
-      "いとへん"
-    ],
-    "answer": "さんずい（氵）",
-    "point": "流の部首はさんずい。",
-    "unit": "漢字（部首）",
-    "kanji": "流"
-  },
-  {
-    "id": "kj075",
+    "id": "kj066",
     "type": "choice",
     "question": "「枝」の部首はどれ？",
     "choices": [
@@ -1128,97 +993,7 @@ const kanjiQuestions = [
     "kanji": "枝"
   },
   {
-    "id": "kj076",
-    "type": "choice",
-    "question": "「植」の部首はどれ？",
-    "choices": [
-      "きへん",
-      "のぎへん",
-      "くさかんむり",
-      "てへん"
-    ],
-    "answer": "きへん",
-    "point": "植の部首はきへん。",
-    "unit": "漢字（部首）",
-    "kanji": "植"
-  },
-  {
-    "id": "kj077",
-    "type": "choice",
-    "question": "「林」の部首はどれ？",
-    "choices": [
-      "きへん",
-      "のぎへん",
-      "さんずい（氵）",
-      "つちへん"
-    ],
-    "answer": "きへん",
-    "point": "林の部首はきへん。",
-    "unit": "漢字（部首）",
-    "kanji": "林"
-  },
-  {
-    "id": "kj078",
-    "type": "choice",
-    "question": "「稲」の部首はどれ？",
-    "choices": [
-      "のぎへん",
-      "きへん",
-      "くさかんむり",
-      "てへん"
-    ],
-    "answer": "のぎへん",
-    "point": "稲の部首はのぎへん。",
-    "unit": "漢字（部首）",
-    "kanji": "稲"
-  },
-  {
-    "id": "kj079",
-    "type": "choice",
-    "question": "「穫」の部首はどれ？",
-    "choices": [
-      "のぎへん",
-      "きへん",
-      "くさかんむり",
-      "こめへん"
-    ],
-    "answer": "のぎへん",
-    "point": "穫の部首はのぎへん。",
-    "unit": "漢字（部首）",
-    "kanji": "穫"
-  },
-  {
-    "id": "kj080",
-    "type": "choice",
-    "question": "「種」の部首はどれ？",
-    "choices": [
-      "のぎへん",
-      "くさかんむり",
-      "きへん",
-      "こめへん"
-    ],
-    "answer": "のぎへん",
-    "point": "種の部首はのぎへん。",
-    "unit": "漢字（部首）",
-    "kanji": "種"
-  },
-  {
-    "id": "kj081",
-    "type": "choice",
-    "question": "「穫」の部首はどれ？",
-    "choices": [
-      "のぎへん",
-      "きへん",
-      "くさかんむり",
-      "こめへん"
-    ],
-    "answer": "のぎへん",
-    "point": "穫の部首はのぎへん。",
-    "unit": "漢字（部首）",
-    "kanji": "穫"
-  },
-  {
-    "id": "kj082",
+    "id": "kj067",
     "type": "choice",
     "question": "「社」の部首はどれ？",
     "choices": [
@@ -1233,52 +1008,7 @@ const kanjiQuestions = [
     "kanji": "社"
   },
   {
-    "id": "kj083",
-    "type": "choice",
-    "question": "「初」の部首はどれ？",
-    "choices": [
-      "ころもへん（衤）",
-      "しめすへん（礻）",
-      "きへん",
-      "てへん"
-    ],
-    "answer": "ころもへん（衤）",
-    "point": "初の部首はころもへん。",
-    "unit": "漢字（部首）",
-    "kanji": "初"
-  },
-  {
-    "id": "kj084",
-    "type": "choice",
-    "question": "「祈」の部首はどれ？",
-    "choices": [
-      "しめすへん（礻）",
-      "ころもへん（衤）",
-      "ごんべん",
-      "てへん"
-    ],
-    "answer": "しめすへん（礻）",
-    "point": "祈の部首はしめすへん。",
-    "unit": "漢字（部首）",
-    "kanji": "祈"
-  },
-  {
-    "id": "kj085",
-    "type": "choice",
-    "question": "「視」の部首はどれ？",
-    "choices": [
-      "見（みる）",
-      "しめすへん（礻）",
-      "ころもへん（衤）",
-      "ごんべん"
-    ],
-    "answer": "見（みる）",
-    "point": "視の部首は見（みる）。",
-    "unit": "漢字（部首）",
-    "kanji": "視"
-  },
-  {
-    "id": "kj086",
+    "id": "kj068",
     "type": "choice",
     "question": "「耕」の部首はどれ？",
     "choices": [
@@ -1293,7 +1023,67 @@ const kanjiQuestions = [
     "kanji": "耕"
   },
   {
-    "id": "kj087",
+    "id": "kj069",
+    "type": "choice",
+    "question": "「雪」の部首はどれ？",
+    "choices": [
+      "雨かんむり",
+      "さんずい（氵）",
+      "にすい（冫）",
+      "くさかんむり"
+    ],
+    "answer": "雨かんむり",
+    "point": "雪の部首は雨かんむり。",
+    "unit": "漢字（部首）",
+    "kanji": "雪"
+  },
+  {
+    "id": "kj070",
+    "type": "choice",
+    "question": "「冷」の部首はどれ？",
+    "choices": [
+      "にすい（冫）",
+      "さんずい（氵）",
+      "れっか（灬）",
+      "つちへん"
+    ],
+    "answer": "にすい（冫）",
+    "point": "冷の部首はにすい。",
+    "unit": "漢字（部首）",
+    "kanji": "冷"
+  },
+  {
+    "id": "kj071",
+    "type": "choice",
+    "question": "「稲」の部首はどれ？",
+    "choices": [
+      "のぎへん",
+      "きへん",
+      "くさかんむり",
+      "てへん"
+    ],
+    "answer": "のぎへん",
+    "point": "稲の部首はのぎへん。",
+    "unit": "漢字（部首）",
+    "kanji": "稲"
+  },
+  {
+    "id": "kj072",
+    "type": "choice",
+    "question": "「初」の部首はどれ？",
+    "choices": [
+      "ころもへん（衤）",
+      "しめすへん（礻）",
+      "きへん",
+      "てへん"
+    ],
+    "answer": "ころもへん（衤）",
+    "point": "初の部首はころもへん。",
+    "unit": "漢字（部首）",
+    "kanji": "初"
+  },
+  {
+    "id": "kj073",
     "type": "choice",
     "question": "「畑」の部首はどれ？",
     "choices": [
@@ -1308,7 +1098,22 @@ const kanjiQuestions = [
     "kanji": "畑"
   },
   {
-    "id": "kj088",
+    "id": "kj074",
+    "type": "choice",
+    "question": "「港」の部首はどれ？",
+    "choices": [
+      "さんずい（氵）",
+      "てへん",
+      "にすい（冫）",
+      "つちへん"
+    ],
+    "answer": "さんずい（氵）",
+    "point": "港の部首はさんずい。",
+    "unit": "漢字（部首）",
+    "kanji": "港"
+  },
+  {
+    "id": "kj075",
     "type": "choice",
     "question": "「岩」の部首はどれ？",
     "choices": [
@@ -1323,7 +1128,67 @@ const kanjiQuestions = [
     "kanji": "岩"
   },
   {
-    "id": "kj089",
+    "id": "kj076",
+    "type": "choice",
+    "question": "「雷」の部首はどれ？",
+    "choices": [
+      "雨かんむり",
+      "日（ひ）",
+      "さんずい（氵）",
+      "しめすへん（礻）"
+    ],
+    "answer": "雨かんむり",
+    "point": "雷の部首は雨かんむり。",
+    "unit": "漢字（部首）",
+    "kanji": "雷"
+  },
+  {
+    "id": "kj077",
+    "type": "choice",
+    "question": "「穫」の部首はどれ？",
+    "choices": [
+      "のぎへん",
+      "きへん",
+      "くさかんむり",
+      "こめへん"
+    ],
+    "answer": "のぎへん",
+    "point": "穫の部首はのぎへん。",
+    "unit": "漢字（部首）",
+    "kanji": "穫"
+  },
+  {
+    "id": "kj078",
+    "type": "choice",
+    "question": "「祈」の部首はどれ？",
+    "choices": [
+      "しめすへん（礻）",
+      "ころもへん（衤）",
+      "ごんべん",
+      "てへん"
+    ],
+    "answer": "しめすへん（礻）",
+    "point": "祈の部首はしめすへん。",
+    "unit": "漢字（部首）",
+    "kanji": "祈"
+  },
+  {
+    "id": "kj079",
+    "type": "choice",
+    "question": "「波」の部首はどれ？",
+    "choices": [
+      "さんずい（氵）",
+      "かわ",
+      "にすい（冫）",
+      "いとへん"
+    ],
+    "answer": "さんずい（氵）",
+    "point": "波の部首はさんずい。",
+    "unit": "漢字（部首）",
+    "kanji": "波"
+  },
+  {
+    "id": "kj080",
     "type": "choice",
     "question": "「晴」の部首はどれ？",
     "choices": [
@@ -1338,7 +1203,37 @@ const kanjiQuestions = [
     "kanji": "晴"
   },
   {
-    "id": "kj090",
+    "id": "kj081",
+    "type": "choice",
+    "question": "「視」の部首はどれ？",
+    "choices": [
+      "見（みる）",
+      "しめすへん（礻）",
+      "ころもへん（衤）",
+      "ごんべん"
+    ],
+    "answer": "見（みる）",
+    "point": "視の部首は見（みる）。",
+    "unit": "漢字（部首）",
+    "kanji": "視"
+  },
+  {
+    "id": "kj082",
+    "type": "choice",
+    "question": "「霜」の部首はどれ？",
+    "choices": [
+      "雨かんむり",
+      "にすい（冫）",
+      "さんずい（氵）",
+      "きへん"
+    ],
+    "answer": "雨かんむり",
+    "point": "霜の部首は雨かんむり。",
+    "unit": "漢字（部首）",
+    "kanji": "霜"
+  },
+  {
+    "id": "kj083",
     "type": "choice",
     "question": "「語」の部首はどれ？",
     "choices": [
@@ -1353,7 +1248,7 @@ const kanjiQuestions = [
     "kanji": "語"
   },
   {
-    "id": "kj091",
+    "id": "kj084",
     "type": "choice",
     "question": "「池」の部首はどれ？",
     "choices": [
@@ -1368,7 +1263,22 @@ const kanjiQuestions = [
     "kanji": "池"
   },
   {
-    "id": "kj092",
+    "id": "kj085",
+    "type": "choice",
+    "question": "「林」の部首はどれ？",
+    "choices": [
+      "きへん",
+      "のぎへん",
+      "さんずい（氵）",
+      "つちへん"
+    ],
+    "answer": "きへん",
+    "point": "林の部首はきへん。",
+    "unit": "漢字（部首）",
+    "kanji": "林"
+  },
+  {
+    "id": "kj086",
     "type": "choice",
     "question": "「鉄」の部首はどれ？",
     "choices": [
@@ -1383,7 +1293,52 @@ const kanjiQuestions = [
     "kanji": "鉄"
   },
   {
-    "id": "kj093",
+    "id": "kj087",
+    "type": "choice",
+    "question": "「潮」の部首はどれ？",
+    "choices": [
+      "さんずい（氵）",
+      "しめすへん（礻）",
+      "にすい（冫）",
+      "ひへん"
+    ],
+    "answer": "さんずい（氵）",
+    "point": "潮の部首はさんずい。",
+    "unit": "漢字（部首）",
+    "kanji": "潮"
+  },
+  {
+    "id": "kj088",
+    "type": "choice",
+    "question": "「種」の部首はどれ？",
+    "choices": [
+      "のぎへん",
+      "くさかんむり",
+      "きへん",
+      "こめへん"
+    ],
+    "answer": "のぎへん",
+    "point": "種の部首はのぎへん。",
+    "unit": "漢字（部首）",
+    "kanji": "種"
+  },
+  {
+    "id": "kj089",
+    "type": "choice",
+    "question": "「湖」の部首はどれ？",
+    "choices": [
+      "さんずい（氵）",
+      "つちへん",
+      "にすい（冫）",
+      "にくづき"
+    ],
+    "answer": "さんずい（氵）",
+    "point": "湖の部首はさんずい。",
+    "unit": "漢字（部首）",
+    "kanji": "湖"
+  },
+  {
+    "id": "kj090",
     "type": "choice",
     "question": "「飲」の部首はどれ？",
     "choices": [
@@ -1396,5 +1351,50 @@ const kanjiQuestions = [
     "point": "飲の部首はしょくへん。",
     "unit": "漢字（部首）",
     "kanji": "飲"
+  },
+  {
+    "id": "kj091",
+    "type": "choice",
+    "question": "「植」の部首はどれ？",
+    "choices": [
+      "きへん",
+      "のぎへん",
+      "くさかんむり",
+      "てへん"
+    ],
+    "answer": "きへん",
+    "point": "植の部首はきへん。",
+    "unit": "漢字（部首）",
+    "kanji": "植"
+  },
+  {
+    "id": "kj092",
+    "type": "choice",
+    "question": "「穫」の部首はどれ？",
+    "choices": [
+      "のぎへん",
+      "きへん",
+      "くさかんむり",
+      "こめへん"
+    ],
+    "answer": "のぎへん",
+    "point": "穫の部首はのぎへん。",
+    "unit": "漢字（部首）",
+    "kanji": "穫"
+  },
+  {
+    "id": "kj093",
+    "type": "choice",
+    "question": "「流」の部首はどれ？",
+    "choices": [
+      "さんずい（氵）",
+      "りっしんべん",
+      "にすい（冫）",
+      "いとへん"
+    ],
+    "answer": "さんずい（氵）",
+    "point": "流の部首はさんずい。",
+    "unit": "漢字（部首）",
+    "kanji": "流"
   }
 ];
