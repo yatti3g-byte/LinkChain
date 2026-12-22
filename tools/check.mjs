@@ -231,9 +231,9 @@ else {
   }
   if (longestRadicalRun > 2) err("漢字（部首）：同じ部首の正解が3問以上続いています");
   const radicalPairs = [
-    ["kj067", ["にすい（冫）", "さんずい（氵）"]],
-    ["kj075", ["きへん", "のぎへん"]],
-    ["kj082", ["しめすへん（礻）", "ころもへん（衤）"]],
+    ["kj064", ["にすい（冫）", "さんずい（氵）"]],
+    ["kj066", ["きへん", "のぎへん"]],
+    ["kj067", ["しめすへん（礻）", "ころもへん（衤）"]],
   ];
   for (const [id, pair] of radicalPairs) {
     const item = kanjiData.find(q => q.id === id);
