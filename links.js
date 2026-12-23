@@ -43,7 +43,7 @@ const LINK_TAGS = {
   industry: { label: "工業・ものづくり", terms: {
     geography: ["太平洋ベルト", "中京工業地帯", "京浜工業地帯", "阪神工業地帯", "瀬戸内工業地域"],
     history: ["殖産興業", "富岡製糸場"],
-    english: ["industry", "machine", "worker", "technology"]
+    english: ["industry", "worker", "product"]
   } },
   environment: { label: "環境", terms: {
     geography: ["林業", "人工林", "天然林"],
@@ -52,7 +52,7 @@ const LINK_TAGS = {
   } },
   energy: { label: "電気・エネルギー", terms: {
     science: ["化石燃料", "再生可能エネルギー", "太陽光発電", "電力"],
-    english: ["energy", "solar", "power", "light"]
+    english: ["energy", "solar", "light", "sunlight"]
   } },
   pastPresent: { label: "昔と今", terms: {
     history: ["学制", "五箇条の御誓文", "文明開化"],
