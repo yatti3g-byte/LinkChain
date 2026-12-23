@@ -113,6 +113,18 @@ const LinkChain = (() => {
       const weight = Number(subjectConfig(q.subject)?.groupWeight);
       return Number.isFinite(weight) && weight > 0 ? weight : 1;
     };
+    const memberWeightOf = q => {
+      const weight = Number(subjectConfig(q.subject)?.groupMemberWeight);
+      return Number.isFinite(weight) && weight > 0 ? weight : 1;
+    };
+    const weightedPick = entries => {
+      if (!entries.length) return null;
+      const weights = entries.map(([, q]) => memberWeightOf(q[0]));
+      const total = weights.reduce((sum, weight) => sum + weight, 0);
+      let value = rnd() * total;
+      const index = weights.findIndex(weight => (value -= weight) < 0);
+      return entries[Math.max(0, index)][1];
+    };
     const preferredGrade = pool.reduce((best, q) =>
       Number.isFinite(q.gradeWeight) && q.gradeWeight > best.weight
         ? { grade: q.grade, weight: q.gradeWeight }
@@ -137,7 +149,8 @@ const LinkChain = (() => {
         let index = weights.findIndex(weight => (value -= weight) < 0);
         selected = entries[Math.max(0, index)];
       } else selected = pick(entries);
-      return pick([...selected[1].values()]);
+      // グループ内の教科も、データ側の groupMemberWeight で選ぶ。
+      return pick(weightedPick([...selected[1].entries()]));
     };
     const pickGradePool = arr => {
       if (!arr.length) return [];
@@ -167,15 +180,16 @@ const LinkChain = (() => {
     // まず候補から教科を選び、直近問題や上限に達したテーマを避ける場合も同じ教科の中で差し替える。
     // そのため、問題の入れ替えで教科ごとの出題数が大きく変わらない。
     const pickWithinSubject = (arr, { avoidPreviousTags = false, preferShared = false, preserveTags = false } = {}) => {
-      const hasGradedCandidates = arr.some(item => item.grade !== undefined);
-      const hasPreferredGrade = arr.some(item => item.grade === preferredGrade);
-      // 選択中の級で最も重い級がつながり候補にない場合、英語だけ別の級に偏らせず、
-      // ほかの教科のつながりを優先する。候補がなければ新しい知識へ進む。
-      const candidates = hasGradedCandidates && !hasPreferredGrade
-        ? arr.filter(item => item.grade === undefined)
-        : arr;
-      if (!candidates.length) return null;
-      const q = pickBalanced(candidates);
+      const q0 = pickBalanced(arr);
+      if (!q0) return null;
+      // 選択した教科が級付きで、つながり候補に優先級がない場合は、
+      // その教科の優先級の新しい問題へ切り替える。英語の出題機会を失わず、
+      // 低い級のリンクで級別割合が崩れることも防ぐ（タグが合わなければ mode:new になる）。
+      const preferredItems = q0.grade !== undefined && q0.grade !== preferredGrade
+        ? pool.filter(item => item.subject === q0.subject && item.grade === preferredGrade && fresh(item))
+        : [];
+      const sharedPreferred = preferredItems.filter(item => (item.tags || []).some(tag => (last?.tags || []).includes(tag)));
+      const q = pick(sharedPreferred.length ? sharedPreferred : preferredItems) || q0;
       const isAvoided = item => subjectRecent(item.subject).includes(item.id) || recentWord(item)
         || overusedTheme(item)
         || (avoidPreviousTags && (item.tags || []).some(tag => (last.tags || []).includes(tag)));
