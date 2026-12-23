@@ -59,8 +59,19 @@ for (const f of ["engine.js", "links.js", "subjects/geography.js", "subjects/eng
 ctx.Function = (...a) => vm.runInContext(`(function(){ ${a[a.length - 1]} })`, ctx);
 
 const LC = vm.runInContext("LinkChain", ctx), TAGS = vm.runInContext("LINK_TAGS", ctx), GEO_TAGS = vm.runInContext("GEO_TAGS", ctx);
+const pickNextBeforeBalance = vm.runInContext(
+  fs.readFileSync(path.join(root, "tools/pick-next-before-balance.js"), "utf8") + "\npickNextBeforeBalance", ctx
+);
 const loaded = [];
 for (const s of LC.subjects) { if (await s.load()) loaded.push(s); else err(`教科「${s.name}」のデータを読み込めません`); }
+const socialSubjects = loaded.filter(subject => subject.group === "social");
+if (socialSubjects.length !== 3 || socialSubjects.some(subject => !Number.isFinite(subject.groupWeight) || subject.groupWeight <= 0)
+  || new Set(socialSubjects.map(subject => subject.groupWeight)).size !== 1) {
+  err("社会の3分野が同じ出題グループ・同じ正の重みで登録されていません");
+}
+if (LC.subjects.some(subject => subject.id !== "geography" && subject.id !== "history" && subject.id !== "civics" && subject.group === "social")) {
+  err("社会グループに地理・歴史・公民以外の教科が含まれています");
+}
 
 const historyData = vm.runInContext("typeof historyQuestions !== 'undefined' ? historyQuestions : null", ctx);
 if (!Array.isArray(historyData)) err("data/history.js の historyQuestions が読み込めません");
@@ -1270,16 +1281,23 @@ for (const grade of ["5", "4", "3"]) {
       if (q.subject === "english" && removedForestWords.has(q.word)) tags.push("forest");
       return { ...q, tags };
     });
-    const beforePicker = args => LC.pickNext({ ...args, maxThemeShare: 0.5 });
-    const afterPicker = args => LC.pickNext({ ...args, maxThemeShare: 0.5, newKnowledgeWeights: { english: 2, civics: 3, kokugo: 1 } });
-    const afterPicker2 = args => LC.pickNext({ ...args, maxThemeShare: 0.5, newKnowledgeWeights: { english: 2, civics: 3, kokugo: 2 } });
+    const beforePicker = args => pickNextBeforeBalance({ ...args, maxThemeShare: 0.5 });
+    const afterPicker = args => {
+      socialSubjects.forEach(subject => { subject.groupWeight = 1.3; });
+      return LC.pickNext({ ...args, maxThemeShare: 0.5 });
+    };
+    const afterPicker2 = args => {
+      socialSubjects.forEach(subject => { subject.groupWeight = 1.0; });
+      return LC.pickNext({ ...args, maxThemeShare: 0.5 });
+    };
     const afterPicker40 = args => LC.pickNext({ ...args, maxThemeShare: 0.4 });
     const kanjiBeforePool = pool.filter(q => !(q.subject === "kokugo" && q.id.startsWith("kokugo:kj")));
     const run100 = (seed, weakSet, accuracy, picker, before, poolOverride = null) => {
       const state = LC.fresh();
       let last = null, activeTag = null, streak = 0, maxTagStreak = 0;
       let links = 0, first30Links = 0, reviews = 0, newKnowledge = 0, weakCount = 0, repeatedAnswers = 0, untaggedEnglish = 0;
-      const subjectCounts = new Map(), themeCounts = new Map(), englishCounts = new Map(), englishThemeCounts = new Map(), kokugoThemeCounts = new Map(), geographyThemeCounts = new Map(), recentAnswers = [];
+      const subjectCounts = new Map(), themeCounts = new Map(), englishCounts = new Map(), englishGradeCounts = new Map(), englishThemeCounts = new Map(), kokugoThemeCounts = new Map(), geographyThemeCounts = new Map(), recentAnswers = [];
+      let socialCount = 0;
       let selectSeed = seed, answerSeed = seed + 104729;
       const rnd = () => (selectSeed = (selectSeed * 16807) % 2147483647) / 2147483647;
       const answerRnd = () => (answerSeed = (answerSeed * 48271) % 2147483647) / 2147483647;
@@ -1293,7 +1311,9 @@ for (const grade of ["5", "4", "3"]) {
         else if (mode === "new") newKnowledge++;
         if (q.subject === "kokugo") for (const tag of new Set(q.tags || [])) kokugoThemeCounts.set(tag, (kokugoThemeCounts.get(tag) || 0) + 1);
         if (q.subject === "geography") for (const tag of new Set(q.tags || [])) geographyThemeCounts.set(tag, (geographyThemeCounts.get(tag) || 0) + 1);
+        if (LC.subjects.find(subject => subject.id === q.subject)?.group === "social") socialCount++;
         if (q.subject === "english") {
+          englishGradeCounts.set(q.grade, (englishGradeCounts.get(q.grade) || 0) + 1);
           englishCounts.set(q.word, (englishCounts.get(q.word) || 0) + 1);
           if (!(q.tags || []).length) untaggedEnglish++;
           for (const tag of new Set(q.tags || [])) englishThemeCounts.set(tag, (englishThemeCounts.get(tag) || 0) + 1);
@@ -1311,7 +1331,7 @@ for (const grade of ["5", "4", "3"]) {
         LC.record(state, q, ok, mode === "link", false, mode, via);
         last = q;
       }
-      return { subjectCounts, links, first30Links, reviews, newKnowledge, weakCount, repeatedAnswers, untaggedEnglish, englishCounts, englishThemeCounts, kokugoThemeCounts, geographyThemeCounts, maxTagStreak, maxThemeCount: Math.max(0, ...themeCounts.values()) };
+      return { subjectCounts, socialCount, englishGradeCounts, links, first30Links, reviews, newKnowledge, weakCount, repeatedAnswers, untaggedEnglish, englishCounts, englishThemeCounts, kokugoThemeCounts, geographyThemeCounts, maxTagStreak, maxThemeCount: Math.max(0, ...themeCounts.values()) };
     };
     const summarize100 = results => {
       const total = results.length * 100;
@@ -1323,6 +1343,11 @@ for (const grade of ["5", "4", "3"]) {
       const englishCounts = new Map();
       for (const result of results) for (const [word, count] of result.englishCounts) englishCounts.set(word, (englishCounts.get(word) || 0) + count);
       const mostCommon = [...englishCounts.entries()].sort((a, b) => b[1] - a[1])[0] || ["なし", 0];
+      const englishGradeCounts = new Map();
+      for (const result of results) for (const [grade, count] of result.englishGradeCounts) englishGradeCounts.set(grade, (englishGradeCounts.get(grade) || 0) + count);
+      const englishTotal = [...englishGradeCounts.values()].reduce((sum, count) => sum + count, 0);
+      const englishGrades = Object.fromEntries(["3", "4", "5"].map(grade => [grade, englishTotal ? (englishGradeCounts.get(grade) || 0) / englishTotal : 0]));
+      const socialAverage = Math.round(results.reduce((sum, result) => sum + result.socialCount, 0) / results.length);
       const removedForestCounts = Object.fromEntries(["environment", "natural", "protect", "protection", "resource"].map(word => [word, results.reduce((sum, result) => sum + (result.englishCounts.get(word) || 0), 0)]));
       const englishThemeCounts = new Map();
       for (const result of results) for (const [theme, count] of result.englishThemeCounts) englishThemeCounts.set(theme, (englishThemeCounts.get(theme) || 0) + count);
@@ -1344,6 +1369,7 @@ for (const grade of ["5", "4", "3"]) {
         englishKinds: englishCounts.size, mostCommon, englishThemes, kokugoThemes, geographyThemes, removedForestCounts,
         maxTagStreak: Math.max(...results.map(r => r.maxTagStreak)),
         maxThemeCount: Math.max(...results.map(r => r.maxThemeCount)),
+        englishGrades, socialAverage,
         civicsAverage: Math.round(results.reduce((n, r) => n + (r.subjectCounts.get("civics") || 0), 0) / results.length),
         civicsMin: Math.min(...results.map(r => r.subjectCounts.get("civics") || 0)),
         civicsMax: Math.max(...results.map(r => r.subjectCounts.get("civics") || 0)),
@@ -1353,6 +1379,22 @@ for (const grade of ["5", "4", "3"]) {
     };
     const showPct = n => `${(n * 100).toFixed(1)}%`;
     const seeds100 = Array.from({ length: 20 }, (_, i) => 2027 + i * 7919);
+    // 今回の変更を、main の変更前 picker と新 picker で同じ問題・乱数を使って比較する。
+    console.log("教科グループ・英語級別重みの変更前後（6教科・英語3級まで・100問×20回）");
+    for (const accuracy of [0.8, 0.65]) for (const weakCount of [0, 30]) {
+      const words = [...new Set(pool.filter(q => q.subject === "english").map(q => q.word))].slice(0, weakCount);
+      const weakSet = new Set(words.flatMap(word => [`en:ja2en:${word}`, `en:en2ja:${word}`]));
+      const before = summarize100(seeds100.map(seed => run100(seed, weakSet, accuracy, beforePicker, false, pool)));
+      const after = summarize100(seeds100.map(seed => run100(seed, weakSet, accuracy, afterPicker, false, pool)));
+      const modes = x => `つながり ${showPct(x.links)}／復習 ${showPct(x.reviews)}／新しい知識 ${showPct(x.newKnowledge)}／苦手 ${showPct(x.weak)}`;
+      console.log(`  正答率${Math.round(accuracy * 100)}%・要復習${weakCount}語：種類 ${modes(before)} → ${modes(after)}`);
+      console.log(`    英語の級：3級 ${showPct(before.englishGrades["3"])}→${showPct(after.englishGrades["3"])}／4級 ${showPct(before.englishGrades["4"])}→${showPct(after.englishGrades["4"])}／5級 ${showPct(before.englishGrades["5"])}→${showPct(after.englishGrades["5"])}`);
+      console.log(`    教科平均：${Object.keys(after.subjects).map(id => `${id} ${before.subjects[id]}→${after.subjects[id]}`).join("／")}／社会合計 ${before.socialAverage}→${after.socialAverage}問`);
+      console.log(`    link/related最長 ${before.maxTagStreak}→${after.maxTagStreak}問、最大テーマ ${before.maxThemeCount}→${after.maxThemeCount}問`);
+      console.log(`    直近30問以内の同じ答え ${showPct(before.repeatedAnswers)}→${showPct(after.repeatedAnswers)}、テーマのない英単語 ${showPct(before.untaggedEnglish)}→${showPct(after.untaggedEnglish)}`);
+      if (accuracy === 0.65 && weakCount === 30 && after.englishGrades["3"] < 0.55) err(`英語3級までで3級の出題割合が55%未満です（${showPct(after.englishGrades["3"])}）`);
+      if (accuracy === 0.65 && weakCount === 30 && after.socialAverage > 35) err(`社会の出題が35問/100問を超えています（${after.socialAverage}問）`);
+    }
 
     console.log("漢字問題の追加前後（6教科・英語3級まで・100問×20回）");
     for (const accuracy of [0.8, 0.65]) for (const weakCount of [0, 30]) {
@@ -1439,7 +1481,7 @@ for (const grade of ["5", "4", "3"]) {
     console.log("公民のつながり・新知識重み改善前後（6教科・英語3級まで・100問×20回）");
     for (const accuracy of [0.8, 0.65]) for (const weakCount of [0, 30]) {
       const weakSet = new Set(englishWordsFor100.slice(0, weakCount).flatMap(word => ["en:ja2en:" + word, "en:en2ja:" + word]));
-      const beforeCivicsPicker = args => LC.pickNext({ ...args, maxThemeShare: 0.5, newKnowledgeWeights: { english: 2, kokugo: 1 } });
+      const beforeCivicsPicker = args => pickNextBeforeBalance({ ...args, maxThemeShare: 0.5 });
       const beforeCivics = summarize100(seeds100.map(seed => run100(seed, weakSet, accuracy, beforeCivicsPicker, false, beforeReviewCivicsPool)));
       const afterCivics = summarize100(seeds100.map(seed => run100(seed, weakSet, accuracy, afterPicker, false, afterCivicsPool)));
       const modes = x => "つながり " + showPct(x.links) + "／まちがいの復習 " + showPct(x.reviews) + "／新しい知識 " + showPct(x.newKnowledge) + "／苦手 " + showPct(x.weak);
