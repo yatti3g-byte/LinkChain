@@ -1328,7 +1328,7 @@ for (const grade of ["5", "4", "3"]) {
       if (englishSubject) englishSubject.groupWeight = englishWeight;
     };
     const beforePicker = args => {
-      setGroupWeights(0.8, 2.0);
+      setGroupWeights(1.5, 1.5);
       return LC.pickNext({ ...args, maxThemeShare: 0.5 });
     };
     const afterPicker = args => {
@@ -1453,19 +1453,25 @@ for (const grade of ["5", "4", "3"]) {
         ...englishWordsByGrade["5"].slice(0, 5),
       ];
       const weakSet = new Set(weakWords.flatMap(word => [`en:ja2en:${word}`, `en:en2ja:${word}`]));
-      const before = summarize100(seeds100.map(seed => run100(seed, weakSet, accuracy, baselinePicker, false, baselinePool)));
+      const before = compareBeforeBalance
+        ? summarize100(seeds100.map(seed => run100(seed, weakSet, accuracy, baselinePicker, false, baselinePool)))
+        : null;
       const after = summarize100(seeds100.map(seed => run100(seed, weakSet, accuracy, afterPicker, false, pool)));
       const modes = x => `つながり ${showPct(x.links)}／復習 ${showPct(x.reviews)}／新しい知識 ${showPct(x.newKnowledge)}／苦手 ${showPct(x.weak)}`;
-      console.log(`  正答率${Math.round(accuracy * 100)}%・要復習${weakCount}語：種類 ${modes(before)} → ${modes(after)}`);
-      console.log(`    英語の級：3級 ${showPct(before.englishGrades["3"])}→${showPct(after.englishGrades["3"])}／4級 ${showPct(before.englishGrades["4"])}→${showPct(after.englishGrades["4"])}／5級 ${showPct(before.englishGrades["5"])}→${showPct(after.englishGrades["5"])}`);
+      console.log(`  正答率${Math.round(accuracy * 100)}%・要復習${weakCount}語${before ? "（変更前→変更後）" : "（変更後）"}`);
+      if (before) console.log(`    種類：${modes(before)} → ${modes(after)}`);
+      else console.log(`    種類：${modes(after)}`);
+      if (before) console.log(`    英語の級：3級 ${showPct(before.englishGrades["3"])}→${showPct(after.englishGrades["3"])}／4級 ${showPct(before.englishGrades["4"])}→${showPct(after.englishGrades["4"])}／5級 ${showPct(before.englishGrades["5"])}→${showPct(after.englishGrades["5"])}`);
+      else console.log(`    英語の級：3級 ${showPct(after.englishGrades["3"])}／4級 ${showPct(after.englishGrades["4"])}／5級 ${showPct(after.englishGrades["5"])}`);
       const modeGradeText = summary => ["new", "link", "weak"].map(mode => {
         const data = summary.englishGradesByMode[mode];
         return `${mode} ${data.total ? `3級 ${showPct(data.shares["3"])}・4級 ${showPct(data.shares["4"])}・5級 ${showPct(data.shares["5"])}` : "英語なし"}`;
       }).join("／");
       console.log(`    英語の級（新知識／つながり／苦手）：変更前 ${modeGradeText(before)} → 変更後 ${modeGradeText(after)}`);
-      console.log(`    教科平均：${Object.keys(after.subjects).map(id => `${id} ${before.subjects[id]}→${after.subjects[id]}`).join("／")}／社会合計 ${before.socialAverage}→${after.socialAverage}問`);
-      console.log(`    link/related最長 ${before.maxTagStreak}→${after.maxTagStreak}問、最大テーマ ${before.maxThemeCount}→${after.maxThemeCount}問`);
-      console.log(`    直近30問以内の同じ答え ${showPct(before.repeatedAnswers)}→${showPct(after.repeatedAnswers)}、テーマのない英単語 ${showPct(before.untaggedEnglish)}→${showPct(after.untaggedEnglish)}`);
+      console.log(`    教科平均：${Object.keys(after.subjects).map(id => `${id} ${before ? before.subjects[id] + "→" : ""}${after.subjects[id]}`).join("／")}／社会合計 ${before ? before.socialAverage + "→" : ""}${after.socialAverage}問／公民 ${after.subjects.civics}問`);
+      console.log(`    英語：${after.subjects.english}問/100問・${after.englishKinds}種類・最多 ${after.mostCommon[0]} ${after.mostCommon[1]}回`);
+      console.log(`    link/related最長 ${after.maxTagStreak}問、最大テーマ ${after.maxThemeCount}問`);
+      console.log(`    直近30問以内の同じ答え ${showPct(after.repeatedAnswers)}、テーマのない英単語 ${showPct(after.untaggedEnglish)}`);
       if (accuracy === 0.65 && weakCount === 30) {
         if (after.englishGrades["3"] < 0.55) err(`英語3級までで3級の出題割合が55%未満です（${showPct(after.englishGrades["3"])}）`);
         for (const mode of ["new", "link", "weak"]) {
@@ -1474,7 +1480,10 @@ for (const grade of ["5", "4", "3"]) {
             err(`英語の${mode}で3級の出題割合が基準未満です（${data.total}問・${showPct(data.shares["3"])}）`);
           }
         }
-        if (after.socialAverage > 35) err(`社会の出題が35問/100問を超えています（${after.socialAverage}問）`);
+        if (after.subjects.english < 25 || after.subjects.english > 35) err(`英語の出題が25〜35問/100問の範囲外です（${after.subjects.english}問）`);
+        if (after.socialAverage < 25 || after.socialAverage > 35) err(`社会の出題が25〜35問/100問の範囲外です（${after.socialAverage}問）`);
+        if (after.subjects.civics < 7) err(`公民の出題が7問/100問未満です（${after.subjects.civics}問）`);
+        if (after.englishKinds < 95) err(`英単語の出題種類が95語未満です（${after.englishKinds}語）`);
       }
     }
 
