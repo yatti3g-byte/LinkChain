@@ -20,7 +20,7 @@ jobs:
         run: |
           ln -s "$GITHUB_WORKSPACE/_deps/ThinkTrace" ../ThinkTrace
           ln -s "$GITHUB_WORKSPACE/_deps/GeoDrill" ../GeoDrill
-          node tools/check.mjs ../ThinkTrace ../GeoDrill --compare-before-balance
+          node tools/check.mjs ../ThinkTrace ../GeoDrill
       - name: CDN を読み込んでいないか
         run: |
           if grep -nE '<script[^>]+src="https?://|<link[^>]+href="https?://[^"]+\.css' index.html; then echo "外部のファイルを読み込まないでください"; exit 1; fi
