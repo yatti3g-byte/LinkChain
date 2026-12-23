@@ -5,7 +5,7 @@
 
 偏西風（地理）→ wind（英語）→ 季節風（理科）、遣唐使（歴史）→ sea（英語）のように、前の問題と同じテーマ（風・海・山・社会のしくみなど）の問題を別の教科から出します。
 
-新しい「地震・火山」テーマでは、earthquake（英語）、P波・S波や震度・マグニチュード、火山のしくみ（理科）、浅間山噴火や関東大震災（歴史）、日本地理の「火山」をつなぎます。世界地理の既存タグは変えず、地形としての山はこれまでどおり「山」テーマで扱います。
+新しい「地震・火山」テーマでは、earthquake（英語）、P波・S波や震度・マグニチュード、火山のしくみ（理科）、浅間山噴火や関東大震災（歴史）、日本地理の「火山」をつなぎます。今回、「工業・ものづくり」「環境」「電気・エネルギー」「昔と今」「情報・伝える」の5テーマも加え、英単語と各教科の問題を手作業で対応づけます。世界地理の既存タグは変えず、地形としての山はこれまでどおり「山」テーマで扱います。
 
 ## しくみ
 
@@ -25,6 +25,7 @@
 | `index.html` | 画面 |
 | `engine.js` | 教科の登録・次の問題の選び方・記録（`linkChainV1`） |
 | `links.js` | つながり（テーマ）と、各教科のどの言葉がそのテーマに入るか（`terms` の教科 id ごとに定義） |
+| `english-link-pairs.js` | 新テーマの英単語と各教科の具体的な問題語を手作業で対応づける |
 | `subjects/geography.js`・`subjects/english.js`・`subjects/history.js`・`subjects/science.js`・`subjects/civics.js`・`subjects/kokugo.js` | 教科ごとの読み込みと LinkChain 用の問題の作り方 |
 | `data/japan-geography.js`・`data/history.js`・`data/science.js`・`data/civics.js`・`data/kokugo.js`・`data/kanji.js` | 独立して使える日本地理・歴史・理科・公民・国語・漢字の問題データ（LinkChain のタグは含めない） |
 | `tools/check.mjs` | チェック |
