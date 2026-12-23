@@ -227,10 +227,19 @@ const LinkChain = (() => {
 
     // テーマのない苦手を出した直後は、テーマのある問題を選んでつながりに戻す。
     const taggedFresh = pool.filter(q => fresh(q) && q.tags && q.tags.length);
-    const pickBalancedFresh = (candidates, { preferShared = false } = {}) => {
+    const pickBalancedFresh = (candidates, { preferShared = false, preserveGrade = false } = {}) => {
       const group = pickSubjectPool(candidates, true);
       if (!group.length) return null;
-      const gradeGroup = pickGradePool(group);
+      let gradeGroup;
+      if (preserveGrade && group[0].grade !== undefined) {
+        const subjectPool = pool.filter(item => item.subject === group[0].subject
+          && item.grade !== undefined && Number.isFinite(item.gradeWeight) && item.gradeWeight > 0);
+        const selectedGrade = pickGradePool(subjectPool)[0]?.grade;
+        gradeGroup = group.filter(item => item.grade === selectedGrade);
+        if (!gradeGroup.length) gradeGroup = pool.filter(item => item.subject === group[0].subject
+          && item.grade === selectedGrade && fresh(item));
+      } else gradeGroup = pickGradePool(group);
+      if (!gradeGroup.length) return null;
       const avoided = q => subjectRecent(q.subject).includes(q.id) || recentWord(q) || overusedTheme(q)
         || (breakThemeChain && (q.tags || []).some(tag => (last?.tags || []).includes(tag)));
       const available = gradeGroup.filter(q => !avoided(q));
@@ -274,12 +283,8 @@ const LinkChain = (() => {
       const recent = recentSafe(gradeGroup);
       return pickQuestion(recent.length ? recent : gradeGroup);
     };
-    const preferredTaggedFresh = taggedFresh.some(q => q.grade !== undefined)
-      && !taggedFresh.some(q => q.grade === preferredGrade)
-        ? taggedFresh.filter(q => q.grade === undefined)
-        : taggedFresh;
-    if (state.forceTaggedNext && preferredTaggedFresh.length) {
-      return { q: pickBalancedFresh(preferredTaggedFresh), mode: "new" };
+    if (state.forceTaggedNext && taggedFresh.length) {
+      return { q: pickBalancedFresh(taggedFresh, { preserveGrade: true }), mode: "new" };
     }
 
     // 8問に1回を目安に、ほかのアプリの苦手を復習する。
