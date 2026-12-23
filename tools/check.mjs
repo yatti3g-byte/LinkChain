@@ -1516,6 +1516,7 @@ for (const grade of ["5", "4", "3"]) {
       console.log(`    英語：${after.subjects.english}問/100問・${after.englishKinds}種類・最多 ${after.mostCommon[0]} ${after.mostCommon[1]}回`);
       console.log(`    link/related最長 ${after.maxTagStreak}問、最大テーマ ${after.maxThemeCount}問`);
       console.log(`    直近30問以内の同じ答え ${showPct(after.repeatedAnswers)}、テーマのない英単語 ${showPct(after.untaggedEnglish)}`);
+      if (after.englishKinds < 95) err(`英単語の出題種類が95語未満です（正答率${Math.round(accuracy * 100)}%・要復習${weakCount}語・${after.englishKinds}語）`);
       if (accuracy === 0.65 && weakCount === 30) {
         for (const [grade, minimum, maximum] of [["3", 0.60, 0.65], ["4", 0.20, 0.30], ["5", 0.10, 0.20]]) {
           const share = after.englishGrades[grade];
@@ -1536,7 +1537,6 @@ for (const grade of ["5", "4", "3"]) {
         if (after.subjects.english < 25 || after.subjects.english > 35) err(`英語の出題が25〜35問/100問の範囲外です（${after.subjects.english}問）`);
         if (after.socialAverage < 25 || after.socialAverage > 35) err(`社会の出題が25〜35問/100問の範囲外です（${after.socialAverage}問）`);
         if (after.subjects.civics < 7) err(`公民の出題が7問/100問未満です（${after.subjects.civics}問）`);
-        if (after.englishKinds < 95) err(`英単語の出題種類が95語未満です（${after.englishKinds}語）`);
       }
     }
 
