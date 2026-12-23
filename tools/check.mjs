@@ -94,6 +94,24 @@ const socialLinkPrevious = { id: "social-member:previous", subject: "science", t
 const socialLinkPool = [socialLinkPrevious, ...socialSubjects.map(subject => ({ id: "social-link:" + subject.id, subject: subject.id, tags: ["social-member"] }))];
 const socialLinkTest = LC.pickNext({ pool: socialLinkPool, last: socialLinkPrevious, state: LC.fresh(), weak: new Set(), rnd: () => 0.5 });
 if (socialLinkTest.mode !== "link" || socialLinkTest.q.subject !== "civics") err("社会内の分野重みがつながり候補の選択に反映されていません");
+// 社会だけを30問進める想定で、20回の試行でも公民が20%以上になることを確認する。
+const socialOnlyPool = socialSubjects.flatMap(subject => subject.questions({ grade: "3" }));
+let socialCivicsCount = 0;
+const socialSampleSeeds = Array.from({ length: 20 }, (_, i) => 3301 + i * 7919);
+for (const seed of socialSampleSeeds) {
+  const state = LC.fresh();
+  let last = null, value = seed;
+  const rnd = () => (value = (value * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < 30; i++) {
+    const next = LC.pickNext({ pool: socialOnlyPool, last, state, weak: new Set(), rnd });
+    if (next.q.subject === "civics") socialCivicsCount++;
+    LC.record(state, next.q, true, next.mode === "link", false, next.mode, next.via);
+    last = next.q;
+  }
+}
+const socialCivicsShare = socialCivicsCount / (socialSampleSeeds.length * 30);
+console.log(`社会3分野だけ（30問×20回）：公民 ${socialCivicsCount}/600問（${(socialCivicsShare * 100).toFixed(1)}%）`);
+if (socialCivicsShare < 0.20) err(`社会だけの出題で公民が20%未満です（${(socialCivicsShare * 100).toFixed(1)}%）`);
 
 if (socialSubjects.length !== 3 || !["geography", "history", "civics"].every(id => socialSubjects.some(subject => subject.id === id))
   || socialSubjects.some(subject => !Number.isFinite(subject.groupWeight) || subject.groupWeight <= 0)
