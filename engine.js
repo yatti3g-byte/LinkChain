@@ -215,10 +215,11 @@ const LinkChain = (() => {
     const pickBalancedFresh = candidates => {
       const group = pickSubjectPool(candidates, true);
       if (!group.length) return null;
+      const gradeGroup = pickGradePool(group);
       const avoided = q => subjectRecent(q.subject).includes(q.id) || recentWord(q) || overusedTheme(q)
         || (breakThemeChain && (q.tags || []).some(tag => (last?.tags || []).includes(tag)));
-      const alternatives = group.filter(q => !avoided(q));
-      return pickQuestion(alternatives.length ? alternatives : group);
+      const alternatives = gradeGroup.filter(q => !avoided(q));
+      return pickQuestion(alternatives.length ? alternatives : gradeGroup);
     };
     // 新しい知識では、複数教科を選んでいるときだけテーマ付き80%・テーマなし20%を目安にする。
     // 1教科だけならテーマの有無で候補をしぼらず、全問題を選べるようにする。
