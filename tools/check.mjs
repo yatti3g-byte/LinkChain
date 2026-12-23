@@ -61,7 +61,7 @@ ctx.Function = (...a) => vm.runInContext(`(function(){ ${a[a.length - 1]} })`, c
 const LC = vm.runInContext("LinkChain", ctx), TAGS = vm.runInContext("LINK_TAGS", ctx), GEO_TAGS = vm.runInContext("GEO_TAGS", ctx);
 const compareBeforeBalance = process.argv.includes("--compare-before-balance") || process.env.LINKCHAIN_COMPARE_BEFORE_BALANCE === "1";
 const pickNextBeforeBalance = compareBeforeBalance ? vm.runInContext(
-  fs.readFileSync(path.join(root, "tools/pick-next-before-balance.js"), "utf8") + "\\npickNextBeforeBalance", ctx
+  fs.readFileSync(path.join(root, "tools/pick-next-before-balance.js"), "utf8") + "\npickNextBeforeBalance", ctx
 ) : null;
 const loaded = [];
 for (const s of LC.subjects) { if (await s.load()) loaded.push(s); else err(`教科「${s.name}」のデータを読み込めません`); }
