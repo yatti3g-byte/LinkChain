@@ -1298,6 +1298,8 @@ for (const grade of ["5", "4", "3"]) {
   }
   // 100問×20回。変更前はmainの森テーマ12語、変更後は5語を外したtermsを、同じエンジン・乱数で比較する。
   {
+    // 3級までを選んだ状態で、変更前後の出題バランスを同じ問題プールで比較する。
+    const pool = loaded.flatMap(subject => subject.questions({ grade: "3" }));
     // 変更前はmainの森テーマ12語（今回削除する5語を含む）、変更後は整理後のtermsを使う。
     const removedForestWords = new Set(["environment", "natural", "protect", "protection", "resource"]);
     const beforePool = pool.map(q => {
