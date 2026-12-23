@@ -1507,16 +1507,17 @@ for (const grade of ["5", "4", "3"]) {
       console.log(`    link/related最長 ${after.maxTagStreak}問、最大テーマ ${after.maxThemeCount}問`);
       console.log(`    直近30問以内の同じ答え ${showPct(after.repeatedAnswers)}、テーマのない英単語 ${showPct(after.untaggedEnglish)}`);
       if (accuracy === 0.65 && weakCount === 30) {
-        for (const [grade, minimum, maximum] of [["3", 0.55, 0.65], ["4", 0.20, 0.30], ["5", 0.10, 0.20]]) {
+        for (const [grade, minimum, maximum] of [["3", 0.60, 0.65], ["4", 0.20, 0.30], ["5", 0.10, 0.20]]) {
           const share = after.englishGrades[grade];
           if (share < minimum || share > maximum) err(`英語の${grade}級の割合が目標範囲外です（${showPct(share)}）`);
         }
         for (const mode of ["new", "link", "weak"]) {
           const data = after.englishGradesByMode[mode];
-          if (data.total < 10 || data.shares["3"] < 0.55) {
+          const minimumThirdShare = mode === "link" ? 0.55 : 0.60;
+          if (data.total < 10 || data.shares["3"] < minimumThirdShare) {
             err(`英語の${mode}で3級の出題割合が基準未満です（${data.total}問・${showPct(data.shares["3"])}）`);
           }
-          if (mode !== "link" && (data.shares["3"] < 0.55 || data.shares["3"] > 0.70
+          if (mode !== "link" && (data.shares["3"] < 0.60 || data.shares["3"] > 0.70
             || data.shares["4"] < 0.15 || data.shares["4"] > 0.30
             || data.shares["5"] < 0.05 || data.shares["5"] > 0.20)) {
             err(`英語の${mode}の級別割合が目標から外れています（3級${showPct(data.shares["3"])}・4級${showPct(data.shares["4"])}・5級${showPct(data.shares["5"])}）`);
