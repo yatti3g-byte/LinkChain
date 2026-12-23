@@ -127,7 +127,7 @@ const LinkChain = (() => {
     };
     const weightedPick = entries => {
       if (!entries.length) return null;
-      const weights = entries.map(([, q]) => memberWeightOf(q[0]));
+      const weights = entries.map(([, questions]) => memberWeightOf(questions[0]));
       const total = weights.reduce((sum, weight) => sum + weight, 0);
       let value = rnd() * total;
       const index = weights.findIndex(weight => (value -= weight) < 0);
