@@ -255,8 +255,12 @@ const LinkChain = (() => {
       const recent = recentSafe(gradeGroup);
       return pickQuestion(recent.length ? recent : gradeGroup);
     };
-    if (state.forceTaggedNext && taggedFresh.length) {
-      return { q: pickBalancedFresh(taggedFresh), mode: "new" };
+    const preferredTaggedFresh = taggedFresh.some(q => q.grade !== undefined)
+      && !taggedFresh.some(q => q.grade === preferredGrade)
+        ? taggedFresh.filter(q => q.grade === undefined)
+        : taggedFresh;
+    if (state.forceTaggedNext && preferredTaggedFresh.length) {
+      return { q: pickBalancedFresh(preferredTaggedFresh), mode: "new" };
     }
 
     // 8問に1回を目安に、ほかのアプリの苦手を復習する。
