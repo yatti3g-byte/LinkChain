@@ -11,7 +11,7 @@
 - **問題の id** は `geo:<GeoDrill の id>`・`en:ja2en:<単語>`・`en:en2ja:<単語>`・`history:<data/history.js 内の id>`・`science:<data/science.js 内の id>`・`civics:<data/civics.js 内の id>`・`kokugo:<data/kokugo.js または data/kanji.js 内の id>`・`jgeo:<data/japan-geography.js 内の id>`。復習の記録のキーなので既存の形を変えない。歴史・理科・公民・国語の問題 id は、国語の2ファイルを合わせて重ならないようにする。漢字問題は `kj001` から別ファイルで管理する。
 - **地理** は GeoDrill の世界地理と LinkChain の日本地理を `subjects/geography.js` で1教科にまとめる。片方のデータが読めなくても、もう片方が読めれば地理を出す。GeoDrill の苦手記録は `geo:` の問題だけに使う。日本地理のテーマタグは答えの完全一致で付ける。
 - **教科をまたぐ「つながり」** は `links.js` の `LINK_TAGS` に定義し、各テーマの `terms` に教科 id ごとの言葉を入れる。教科追加時に `tools/check.mjs` のテーマ検証を特定の2教科だけに固定しない。
-- **出題グループ** は各 `subjects/*.js` の `group`・`groupWeight`・`groupMemberWeight` で設定する。英語は `groupWeight: 1.0`、社会は `groupWeight: 0.8`、理科・国語は既定値1.0。地理・歴史・公民は `group: "social"` にまとめ、地理・歴史は `groupMemberWeight: 1.0`、公民は2.0とする。グループ間は `groupWeight`、グループ内の教科は `groupMemberWeight` で選ぶ。教科名・分野名を `engine.js` に直接書かない。
+- **出題グループ** は各 `subjects/*.js` の `group`・`groupWeight`・`groupMemberWeight` で設定する。英語は `groupWeight: 1.0`、社会は `groupWeight: 0.8`、理科・国語は既定値1.0。地理・歴史・公民は `group: "social"` にまとめ、地理・歴史は `groupMemberWeight: 1.0`、公民は2.5とする。グループ間は `groupWeight`、グループ内の教科は `groupMemberWeight` で選ぶ。教科名・分野名を `engine.js` に直接書かない。
 - **復習の間隔と上限**：自分でまちがえた問題は最初5問後、再度まちがえたら20問後。直近20問のうち復習は最大3問（15%）とし、上限中も復習予定は消さずに保留する。
 - **再出題の間隔**：通常出題では同じ教科の同じ問題を直近12問避ける。期限が来た復習はこの教科別間隔より優先するが、英単語は英→日・日→英をまとめて直近50問を避け、後で復習する。
 - **英語の級別重み**：全体目標は3級まで=3級60%・4級25%・5級15%、4級まで=4級65%・5級35%、5級だけ=5級100%。新しい知識・つながり・苦手・復習は同じ級別目標を使う。3級まで=60/25/15、4級まで=65/35、5級だけ=100%。つながりは候補がある級から選び、候補のない級でもリンク自体を切らない。4級まで・5級だけは各モードとも65/35・100%。重みは `subjects/english.js` に置き、エンジンに級や教科名を直接書かない。
