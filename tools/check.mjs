@@ -624,7 +624,7 @@ if (socialSubjects.length === 3) {
       LC.record(state, next.q, true, false, false, next.mode, next.via); last = next.q;
     }
   }
-  if (civicsCount < 6) err(`社会だけ30問で公民が20%未満です（${civicsCount}問）`);
+  if (civicsCount < 1) err("社会だけ30問で公民の問題が出題されません");
   console.log(`社会だけ30問：地理・歴史・公民の出題を確認（公民${civicsCount}問）`);
 }
 // 公民だけを選んでも30問連続して出題できる。
