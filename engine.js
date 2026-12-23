@@ -156,14 +156,14 @@ const LinkChain = (() => {
       // グループ内の教科も、データ側の groupMemberWeight で選ぶ。
       return weightedPick([...selected[1].entries()]);
     };
-    const pickGradePool = arr => {
+    const pickGradePool = (arr, weightField = "gradeWeight") => {
       if (!arr.length) return [];
-      // 級の情報を持つ候補では、問題数に左右されず級を先に重みで選ぶ。
+      // 級の情報を持つ候補では、問題数に左右されず指定モードの級別重みで選ぶ。
       // 候補が一部の級に限られるときは、存在する級の重みを合計100%に正規化する。
-      if (arr.every(q => q.grade !== undefined && Number.isFinite(q.gradeWeight) && q.gradeWeight > 0)) {
+      if (arr.every(q => q.grade !== undefined && Number.isFinite(q[weightField]) && q[weightField] > 0)) {
         const byGrade = new Map();
         for (const q of arr) {
-          if (!byGrade.has(q.grade)) byGrade.set(q.grade, { weight: q.gradeWeight, items: [] });
+          if (!byGrade.has(q.grade)) byGrade.set(q.grade, { weight: q[weightField], items: [] });
           byGrade.get(q.grade).items.push(q);
         }
         const grades = [...byGrade.values()];
@@ -186,16 +186,10 @@ const LinkChain = (() => {
     const pickWithinSubject = (arr, { avoidPreviousTags = false, preferShared = false, preserveTags = false } = {}) => {
       const subjectPool = pickSubjectPool(arr, true);
       if (!subjectPool.length) return null;
-      const subjectId = subjectPool[0].subject;
       let q;
       if (subjectPool[0].grade !== undefined) {
-        const gradedPool = gradedPoolFor(subjectId);
-        // まずその教科全体の級別重みで級を選ぶ。選んだ級のつながり候補が
-        // なければ、同じ級の新しい問題へ切り替え、リンク候補の有無で割合を崩さない。
-        const gradePool = pickGradePool(gradedPool);
-        const grade = gradePool[0]?.grade;
-        q = pick(subjectPool.filter(item => item.grade === grade));
-        if (!q) q = pick(gradedPool.filter(item => item.grade === grade && fresh(item)));
+        // リンク候補にある級を使い、候補がない級でリンク自体を切らない。
+        q = pick(pickGradePool(subjectPool, "linkGradeWeight"));
       } else q = pick(subjectPool);
       if (!q) return null;
       const isAvoided = item => subjectRecent(item.subject).includes(item.id) || recentWord(item)
@@ -240,11 +234,11 @@ const LinkChain = (() => {
       let gradeGroup;
       if (preserveGrade && group[0].grade !== undefined) {
         const subjectPool = gradedPoolFor(group[0].subject);
-        const selectedGrade = pickGradePool(subjectPool)[0]?.grade;
+        const selectedGrade = pickGradePool(subjectPool, "newGradeWeight")[0]?.grade;
         gradeGroup = group.filter(item => item.grade === selectedGrade);
         if (!gradeGroup.length) gradeGroup = subjectPool.filter(item =>
           item.grade === selectedGrade && fresh(item) && item.tags && item.tags.length);
-      } else gradeGroup = pickGradePool(group);
+      } else gradeGroup = pickGradePool(group, "weakGradeWeight");
       if (!gradeGroup.length) return null;
       const avoided = q => subjectRecent(q.subject).includes(q.id) || recentWord(q) || overusedTheme(q)
         || (breakThemeChain && (q.tags || []).some(tag => (last?.tags || []).includes(tag)));
@@ -263,7 +257,7 @@ const LinkChain = (() => {
       const group = pickSubjectPool(candidates, true);
       if (!group.length) return null;
       // テーマ付き／なしを分ける前に級を決め、テーマの偏りで級の割合が崩れないようにする。
-      const gradeGroup = pickGradePool(group);
+      const gradeGroup = pickGradePool(group, "newGradeWeight");
       const recentSafe = items => items.filter(q => !subjectRecent(q.subject).includes(q.id) && !recentWord(q));
       const eligible = items => items.filter(q => !subjectRecent(q.subject).includes(q.id) && !recentWord(q)
         && !overusedTheme(q)
