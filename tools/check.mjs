@@ -1631,9 +1631,9 @@ for (const grade of ["5", "4", "3"]) {
       if ((after.mostCommon[0]?.[1] || 0) > 35) err(`最も多く出た英単語が35回を超えています（${after.mostCommon[0][0]} ${after.mostCommon[0][1]}回）`);
       if (after.maxTagStreak > 10) err(`同じテーマの link/related 最長が10問を超えています（${after.maxTagStreak}問）`);
       if (after.maxThemeCount > 50) err(`100問シミュレーションで1テーマが半分を超えています（${after.maxThemeCount}問）`);
-      // 3級割合は、正答率80%・要復習0語（通常のつながり中心）で測る。今回の実測は57.9%なので、少し下の55%を下限にする。
-      if (accuracy === 0.80 && weakCount === 0 && after.englishGrades["3"] < 0.55) {
-        err(`正答率80%・要復習0語の3級割合が55%未満です（${showPct(after.englishGrades["3"])}）`);
+      // 3級割合は、正答率80%・要復習0語（通常のつながり中心）で測る。今回の実測は60.1%なので、少し下の58%を下限にする。
+      if (accuracy === 0.80 && weakCount === 0 && after.englishGrades["3"] < 0.58) {
+        err(`正答率80%・要復習0語の3級割合が58%未満です（${showPct(after.englishGrades["3"])}）`);
       }
       // 級別60/25/15の範囲検査は、正答率65%・要復習30語の条件で実施する。
       if (accuracy === 0.65 && weakCount === 30) {
