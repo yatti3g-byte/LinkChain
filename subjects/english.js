@@ -15,17 +15,9 @@
     "3": { "3": 60, "4": 25, "5": 15 },
   };
   // つながりは候補が少ない級も使い、リンク率を保つ。新知識・苦手で3級寄りに補正する。
-  const LINK_GRADE_WEIGHTS = {
-    "5": { "5": 100 },
-    "4": { "4": 65, "5": 35 },
-    "3": { "3": 80, "4": 15, "5": 5 },
-  };
-  const NEW_GRADE_WEIGHTS = {
-    "5": { "5": 100 },
-    "4": { "4": 65, "5": 35 },
-    "3": { "3": 70, "4": 20, "5": 10 },
-  };
-  const WEAK_GRADE_WEIGHTS = NEW_GRADE_WEIGHTS;
+  const LINK_GRADE_WEIGHTS = GRADE_WEIGHTS;
+  const NEW_GRADE_WEIGHTS = GRADE_WEIGHTS;
+  const WEAK_GRADE_WEIGHTS = GRADE_WEIGHTS;
   let words = [];
   const show = w => (w.proper ? w.word[0].toUpperCase() + w.word.slice(1) : w.word);
   const short = ja => ja.replace(/：.*/, "").trim();
