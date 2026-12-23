@@ -1,0 +1,33 @@
+// 新しく追加したテーマの英単語と、実際の問題の言葉を手作業で対応づける。
+// word は StudyDesk shared/words.js の単語、term は LINK_TAGS の subjectId にある完全一致語。
+const ENGLISH_LINK_PAIRS = [
+  { tag: "industry", word: "industry", subjectId: "geography", term: "中京工業地帯" },
+  { tag: "industry", word: "machine", subjectId: "history", term: "富岡製糸場" },
+  { tag: "industry", word: "worker", subjectId: "history", term: "富岡製糸場" },
+  { tag: "industry", word: "technology", subjectId: "history", term: "殖産興業" },
+  { tag: "environment", word: "environment", subjectId: "science", term: "地球温暖化" },
+  { tag: "environment", word: "pollution", subjectId: "science", term: "温室効果ガス" },
+  { tag: "environment", word: "recycle", subjectId: "science", term: "リサイクル" },
+  { tag: "environment", word: "waste", subjectId: "science", term: "リサイクル" },
+  { tag: "environment", word: "nature", subjectId: "science", term: "光合成" },
+  { tag: "environment", word: "forest", subjectId: "geography", term: "林業" },
+  { tag: "environment", word: "tree", subjectId: "geography", term: "林業" },
+  { tag: "environment", word: "plastic", subjectId: "science", term: "リサイクル" },
+  { tag: "environment", word: "clean", subjectId: "science", term: "リサイクル" },
+  { tag: "energy", word: "energy", subjectId: "science", term: "再生可能エネルギー" },
+  { tag: "energy", word: "solar", subjectId: "science", term: "太陽光発電" },
+  { tag: "energy", word: "power", subjectId: "science", term: "電力" },
+  { tag: "energy", word: "light", subjectId: "science", term: "太陽光発電" },
+  { tag: "pastPresent", word: "past", subjectId: "history", term: "学制" },
+  { tag: "pastPresent", word: "modern", subjectId: "history", term: "文明開化" },
+  { tag: "pastPresent", word: "change", subjectId: "history", term: "五箇条の御誓文" },
+  { tag: "pastPresent", word: "traditional", subjectId: "history", term: "文明開化" },
+  { tag: "information", word: "information", subjectId: "kokugo", term: "情報" },
+  { tag: "information", word: "newspaper", subjectId: "kokugo", term: "新聞" },
+  { tag: "information", word: "letter", subjectId: "kokugo", term: "手紙" },
+  { tag: "information", word: "message", subjectId: "kokugo", term: "伝言" },
+  { tag: "information", word: "write", subjectId: "kokugo", term: "手紙" },
+  { tag: "information", word: "send", subjectId: "kokugo", term: "手紙" },
+  { tag: "information", word: "read", subjectId: "kokugo", term: "新聞" },
+];
+if (typeof module !== "undefined") module.exports = ENGLISH_LINK_PAIRS;
