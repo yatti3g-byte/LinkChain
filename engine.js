@@ -275,16 +275,20 @@ const LinkChain = (() => {
       const cross = pool.filter(q => fresh(q) && q.subject !== last.subject && share(q));
       if (cross.length) {
         const q = pickWithinSubject(cross, { avoidPreviousTags: breakThemeChain, preferShared: !breakThemeChain });
-        const via = last.tags.find(t => q.tags && q.tags.includes(t));
-        if (!breakThemeChain && via && !overusedTheme(q) && !subjectRecent(q.subject).includes(q.id)) return { q, mode: "link", via };
-        return { q, mode: "new" };
+        if (q) {
+          const via = last.tags.find(t => q.tags && q.tags.includes(t));
+          if (!breakThemeChain && via && !overusedTheme(q) && !subjectRecent(q.subject).includes(q.id)) return { q, mode: "link", via };
+          return { q, mode: "new" };
+        }
       }
       const same = pool.filter(q => fresh(q) && q.subject === last.subject && share(q));
       if (same.length) {
         const q = pickWithinSubject(same, { avoidPreviousTags: breakThemeChain, preferShared: !breakThemeChain });
-        const via = last.tags.find(t => q.tags && q.tags.includes(t));
-        if (!breakThemeChain && via && !overusedTheme(q) && !(recentBySubject[q.subject] || []).includes(q.id)) return { q, mode: "related", via };
-        return { q, mode: "new" };
+        if (q) {
+          const via = last.tags.find(t => q.tags && q.tags.includes(t));
+          if (!breakThemeChain && via && !overusedTheme(q) && !(recentBySubject[q.subject] || []).includes(q.id)) return { q, mode: "related", via };
+          return { q, mode: "new" };
+        }
       }
     }
     // つながる相手がないときも、テーマのない問題を「新しい知識」として出す。
