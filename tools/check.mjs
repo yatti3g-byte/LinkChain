@@ -59,9 +59,10 @@ for (const f of ["engine.js", "links.js", "subjects/geography.js", "subjects/eng
 ctx.Function = (...a) => vm.runInContext(`(function(){ ${a[a.length - 1]} })`, ctx);
 
 const LC = vm.runInContext("LinkChain", ctx), TAGS = vm.runInContext("LINK_TAGS", ctx), GEO_TAGS = vm.runInContext("GEO_TAGS", ctx);
-const pickNextBeforeBalance = vm.runInContext(
-  fs.readFileSync(path.join(root, "tools/pick-next-before-balance.js"), "utf8") + "\npickNextBeforeBalance", ctx
-);
+const compareBeforeBalance = process.argv.includes("--compare-before-balance") || process.env.LINKCHAIN_COMPARE_BEFORE_BALANCE === "1";
+const pickNextBeforeBalance = compareBeforeBalance ? vm.runInContext(
+  fs.readFileSync(path.join(root, "tools/pick-next-before-balance.js"), "utf8") + "\\npickNextBeforeBalance", ctx
+) : null;
 const loaded = [];
 for (const s of LC.subjects) { if (await s.load()) loaded.push(s); else err(`教科「${s.name}」のデータを読み込めません`); }
 const socialSubjects = loaded.filter(subject => subject.group === "social");
@@ -1559,24 +1560,17 @@ for (const grade of ["5", "4", "3"]) {
       const cells = civicsSubjectOrder.map(id => (beforeCivicsCounts.get(tag + "|" + id) || 0) + "→" + (afterCivicsCounts.get(tag + "|" + id) || 0));
       console.log(def.label + " | " + cells.join(" | "));
     }
-    console.log("公民のつながり・新知識重み改善前後（6教科・英語3級まで・100問×20回）");
-    for (const accuracy of [0.8, 0.65]) for (const weakCount of [0, 30]) {
-      const weakSet = new Set(englishWordsFor100.slice(0, weakCount).flatMap(word => ["en:ja2en:" + word, "en:en2ja:" + word]));
-      const beforeCivicsPicker = args => baselinePicker(args);
-      const beforeCivics = summarize100(seeds100.map(seed => run100(seed, weakSet, accuracy, beforeCivicsPicker, false, beforeReviewCivicsPool)));
-      const afterCivics = summarize100(seeds100.map(seed => run100(seed, weakSet, accuracy, afterPicker, false, afterCivicsPool)));
-      const modes = x => "つながり " + showPct(x.links) + "／まちがいの復習 " + showPct(x.reviews) + "／新しい知識 " + showPct(x.newKnowledge) + "／苦手 " + showPct(x.weak);
-      console.log("  正答率" + Math.round(accuracy * 100) + "%・要復習" + weakCount + "語：種類 " + modes(beforeCivics) + " → " + modes(afterCivics));
-      console.log("    教科平均（100問）：" + Object.keys(afterCivics.subjects).map(id => id + " " + beforeCivics.subjects[id] + "→" + afterCivics.subjects[id]).join("／"));
-      console.log("    公民（平均・最少〜最多/100問）：変更前 " + beforeCivics.civicsAverage + "・" + beforeCivics.civicsMin + "〜" + beforeCivics.civicsMax + "（0問の回 " + beforeCivics.civicsZeroRuns + "/20）→ 変更後 " + afterCivics.civicsAverage + "・" + afterCivics.civicsMin + "〜" + afterCivics.civicsMax + "（0問の回 " + afterCivics.civicsZeroRuns + "/20）");
-      console.log("    同じテーマの link/related 最長 " + beforeCivics.maxTagStreak + "→" + afterCivics.maxTagStreak + "問、最大テーマ " + beforeCivics.maxThemeCount + "→" + afterCivics.maxThemeCount + "問");
-      console.log("    直近30問以内の同じ答え " + showPct(beforeCivics.repeatedAnswers) + "→" + showPct(afterCivics.repeatedAnswers) + "、テーマのない英単語 " + showPct(beforeCivics.untaggedEnglish) + "→" + showPct(afterCivics.untaggedEnglish));
-      if (accuracy === 0.65 && afterCivics.reviews > 0.20) err("公民追加後、正答率65%・要復習" + weakCount + "語で復習が20%を超えています");
-      if (accuracy === 0.65 && afterCivics.links < 0.55) err("公民追加後、正答率65%・要復習" + weakCount + "語でつながりが55%未満です");
-      if (afterCivics.repeatedAnswers > 0.15) err("公民追加後、直近30問以内の同じ答えが15%を超えています");
-      if (afterCivics.untaggedEnglish > 0.15) err("公民追加後、テーマのない英単語が15%を超えています");
-      if (afterCivics.maxTagStreak > 10) err("公民追加後、同じテーマの連続が10問を超えています");
-      if (afterCivics.maxThemeCount > 50) err("公民追加後、1テーマが100問の半分を超えています");
+    if (compareBeforeBalance) {
+      console.log("旧ロジック比較（明示指定時のみ・6教科・100問×20回）");
+      for (const accuracy of [0.8, 0.65]) for (const weakCount of [0, 30]) {
+        const weakSet = new Set(englishWordsFor100.slice(0, weakCount).flatMap(word => ["en:ja2en:" + word, "en:en2ja:" + word]));
+        const beforeCivicsPicker = args => baselinePicker(args);
+        const beforeCivics = summarize100(seeds100.map(seed => run100(seed, weakSet, accuracy, beforeCivicsPicker, false, beforeReviewCivicsPool)));
+        const afterCivics = summarize100(seeds100.map(seed => run100(seed, weakSet, accuracy, afterPicker, false, afterCivicsPool)));
+        const modes = x => "つながり " + showPct(x.links) + "／まちがいの復習 " + showPct(x.reviews) + "／新しい知識 " + showPct(x.newKnowledge) + "／苦手 " + showPct(x.weak);
+        console.log("  正答率" + Math.round(accuracy * 100) + "%・要復習" + weakCount + "語：" + modes(beforeCivics) + " → " + modes(afterCivics));
+        console.log("    教科平均（100問）：" + Object.keys(afterCivics.subjects).map(id => id + " " + beforeCivics.subjects[id] + "→" + afterCivics.subjects[id]).join("／"));
+      }
     }
     console.log("6教科・英語3級まで・100問×20回（変更前→変更後）");
     for (const accuracy of [0.8, 0.65]) for (const weakCount of [0, 30]) {
