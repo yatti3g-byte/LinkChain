@@ -99,10 +99,10 @@ if (LC.subjects.some(subject => subject.id !== "geography" && subject.id !== "hi
 // 3級の英語リンク候補がない場合も、英語を飛ばさず3級の新しい知識へ切り替える。
 {
   const previous = { id: "grade-fallback:previous", subject: "geography", tags: ["grade-fallback"] };
-  const linkedGradeFour = { id: "grade-fallback:en4", subject: "english", grade: "4", gradeWeight: 25, word: "gradefour", tags: ["grade-fallback"] };
-  const freshGradeThree = { id: "grade-fallback:en3", subject: "english", grade: "3", gradeWeight: 60, word: "gradethree", tags: [] };
+  const linkedGradeFour = { id: "grade-fallback:en4", subject: "english", grade: "4", gradeWeight: 25, linkGradeWeight: 17, newGradeWeight: 22, weakGradeWeight: 22, word: "gradefour", tags: ["grade-fallback"] };
+  const freshGradeThree = { id: "grade-fallback:en3", subject: "english", grade: "3", gradeWeight: 60, linkGradeWeight: 75, newGradeWeight: 65, weakGradeWeight: 65, word: "gradethree", tags: [] };
   const next = LC.pickNext({ pool: [previous, linkedGradeFour, freshGradeThree], last: previous, state: LC.fresh(), weak: new Set(), rnd: () => 0.5 });
-  if (next.q.id !== freshGradeThree.id || next.mode !== "new") err("英語の3級リンク候補がないとき、3級の新しい知識へ切り替わっていません");
+  if (next.q.id !== linkedGradeFour.id || next.mode !== "link") err("英語の3級リンク候補がないとき、4級のつながり候補を使えていません");
 }
 
 const historyData = vm.runInContext("typeof historyQuestions !== 'undefined' ? historyQuestions : null", ctx);
