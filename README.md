@@ -1,15 +1,15 @@
 # LinkChain
 
-中学の世界地理・日本地理を同じ「地理」にまとめ、日本史・理科・国語と英単語を、1問ずつ「つながり」でつなげて覚える無料の学習アプリです。
+中学の世界地理・日本地理を同じ「地理」にまとめ、日本史・理科・公民・国語と英単語を、1問ずつ「つながり」でつなげて覚える無料の学習アプリです。
 公開 URL：https://yatti3g-byte.github.io/LinkChain/
 
-偏西風（地理）→ wind（英語）→ 季節風（理科）、遣唐使（歴史）→ sea（英語）のように、前の問題と同じテーマ（風・海・山など）の問題を別の教科から出します。
+偏西風（地理）→ wind（英語）→ 季節風（理科）、遣唐使（歴史）→ sea（英語）のように、前の問題と同じテーマ（風・海・山・社会のしくみなど）の問題を別の教科から出します。
 
 新しい「地震・火山」テーマでは、earthquake（英語）、P波・S波や震度・マグニチュード、火山のしくみ（理科）、浅間山噴火や関東大震災（歴史）、日本地理の「火山」をつなぎます。世界地理の既存タグは変えず、地形としての山はこれまでどおり「山」テーマで扱います。
 
 ## しくみ
 
-世界地理は GeoDrill、日本地理は LinkChain 内の独立した問題データを使います。英語は同じアドレス（`yatti3g-byte.github.io`）にある別のアプリのデータを読み込み、歴史・理科・国語は `data/history.js`・`data/science.js`・`data/kokugo.js` の独立した問題データを読み込みます。漢字問題は `data/kanji.js` に分け、画面では国語としてまとめて出します。`subjects/history.js`・`subjects/science.js`・`subjects/kokugo.js` は、データを LinkChain の出題形式に変換します。
+世界地理は GeoDrill、日本地理は LinkChain 内の独立した問題データを使います。英語は同じアドレス（`yatti3g-byte.github.io`）にある別のアプリのデータを読み込み、歴史・理科・公民・国語は `data/history.js`・`data/science.js`・`data/civics.js`・`data/kokugo.js` の独立した問題データを読み込みます。漢字問題は `data/kanji.js` に分け、画面では国語としてまとめて出します。`subjects/history.js`・`subjects/science.js`・`subjects/civics.js`・`subjects/kokugo.js` は、データを LinkChain の出題形式に変換します。
 
 | 教科 | 問題のもと | 復習に使う記録（読むだけ） |
 |---|---|---|
@@ -17,6 +17,7 @@
 | 英語 | StudyDesk の `/ThinkTrace/shared/words.js`（`WORDS`） | `wordCardsV1.words[単語].review`、級は `thinkTraceSharedGrade`（未設定時は3級まで） |
 | 歴史 | LinkChain の `data/history.js`（`historyQuestions`。`{id, type:"choice", question, choices, answer, point, unit?, label?（画面表示用の省略名。タグは answer の完全一致で判定）}`） | なし（LinkChain 内の問題） |
 | 理科 | LinkChain の `data/science.js`（`scienceQuestions`。`{id, type:"choice", question, choices, answer, point, unit?}`） | なし（LinkChain 内の問題） |
+| 公民 | LinkChain の `data/civics.js`（`civicsQuestions`。`{id, type:"choice", question, choices[4], answer, point, unit?, label?}`。LinkChain 専用タグは含めない） | なし（LinkChain 内の問題） |
 | 国語 | LinkChain の `data/kokugo.js`（`kokugoQuestions`）と `data/kanji.js`（`kanjiQuestions`）。漢字問題は `{id, type:"choice", question, choices, answer, point, unit?, label?, kanji?}`（kanji は対象の漢字1字） | なし（LinkChain 内の問題） |
 
 | ファイル | 内容 |
@@ -24,8 +25,8 @@
 | `index.html` | 画面 |
 | `engine.js` | 教科の登録・次の問題の選び方・記録（`linkChainV1`） |
 | `links.js` | つながり（テーマ）と、各教科のどの言葉がそのテーマに入るか（`terms` の教科 id ごとに定義） |
-| `subjects/geography.js`・`subjects/english.js`・`subjects/history.js`・`subjects/science.js`・`subjects/kokugo.js` | 教科ごとの読み込みと LinkChain 用の問題の作り方 |
-| `data/japan-geography.js`・`data/history.js`・`data/science.js`・`data/kokugo.js`・`data/kanji.js` | 独立して使える日本地理・歴史・理科・国語・漢字の問題データ（LinkChain のタグは含めない） |
+| `subjects/geography.js`・`subjects/english.js`・`subjects/history.js`・`subjects/science.js`・`subjects/civics.js`・`subjects/kokugo.js` | 教科ごとの読み込みと LinkChain 用の問題の作り方 |
+| `data/japan-geography.js`・`data/history.js`・`data/science.js`・`data/civics.js`・`data/kokugo.js`・`data/kanji.js` | 独立して使える日本地理・歴史・理科・公民・国語・漢字の問題データ（LinkChain のタグは含めない） |
 | `tools/check.mjs` | チェック |
 
 ### 次の問題の選び方
@@ -36,15 +37,15 @@
 4. 同じテーマの「つながり」が10問続いたら、いったんそのテーマから離れて新しい問題へ
 5. それ以外は、前の問題と同じつながりがある別の教科の問題（「つながり」）
 6. 同じ教科で同じつながりの問題
-7. つながる候補がないときは、新しい知識を出す。英語は地理・歴史・理科の2倍、国語は標準（1倍）の重みで教科を選ぶ。漢字問題の追加後、国語の候補が増えたため、教科別出題数のシミュレーションに基づいて重みを標準に調整。複数教科を選んでいるときはテーマ付きの問題を約80%、テーマのない問題を約20%選ぶ。1教科だけならテーマの有無で候補をしぼらない（テーマのない苦手を出した直後だけは、テーマ付きの問題に戻る）
+7. つながる候補がないときは、新しい知識を出す。英語は2倍、公民は3倍、その他の教科は標準（1倍）の重みで教科を選ぶ。漢字問題の追加後、国語の候補が増えたため、教科別出題数のシミュレーションに基づいて重みを標準に調整。複数教科を選んでいるときはテーマ付きの問題を約80%、テーマのない問題を約20%選ぶ。1教科だけならテーマの有無で候補をしぼらない（テーマのない苦手を出した直後だけは、テーマ付きの問題に戻る）
 
 同じ問題が続かないよう、通常出題では全体の直近8問に加えて、全教科で教科ごとの直近12問も避けます。期限が来たまちがいの復習はこの教科別間隔より優先しますが、英単語は復習でも英→日・日→英を同じ単語として直近50問以内に出た語を避け、後で必ず復習します。また、直近300問で同じテーマが4割に達したときは、そのテーマを含まない問題を優先します。
 
 ### 教科を足すとき
 
-1. `data/<教科>.js` に LinkChain 専用情報を含まない問題データを置き、`subjects/<教科>.js` を作り、`LinkChain.addSubject({ id, name, color, load, questions, weak, bridge })` を呼ぶ（形は `engine.js` の説明）。問題データは教科の独立したファイルに置き、読み込み側で LinkChain 用に変換する。日本地理・歴史・理科・国語の問題 id は `jgeo:<id>`・`history:<id>`・`science:<id>`・`kokugo:<id>`。
+1. `data/<教科>.js` に LinkChain 専用情報を含まない問題データを置き、`subjects/<教科>.js` を作り、`LinkChain.addSubject({ id, name, color, load, questions, weak, bridge })` を呼ぶ（形は `engine.js` の説明）。問題データは教科の独立したファイルに置き、読み込み側で LinkChain 用に変換する。日本地理・歴史・理科・公民・国語の問題 id は `jgeo:<id>`・`history:<id>`・`science:<id>`・`civics:<id>`・`kokugo:<id>`。
 2. `links.js` の各つながりの `terms` に、その教科 id で言葉を足す。国語の漢字問題は、答えまたは `kanji` の完全一致でテーマに結びつける。
-3. `index.html` で読み込み、`tools/check.mjs` にその教科のデータ読み込み・問題形式の確認を追加する。テーマの横断数や問題数の確認は教科共通で行う。外部リポジトリのデータを使う場合だけ、CI にそのリポジトリを追加する。
+3. `index.html` で読み込み、`tools/check.mjs` にその教科のデータ読み込み・問題形式の確認を追加する。公民は中立を守り、意見が分かれる政策評価や政党・政治家の評価は扱わない。税率・議員定数・選挙権年齢など変わる数字は原則として避け、必要な場合は解説に基準年と資料の年を書く。テーマの横断数や問題数の確認は教科共通で行う。外部リポジトリのデータを使う場合だけ、CI にそのリポジトリを追加する。
 
 ## 確かめ方
 

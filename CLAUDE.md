@@ -1,6 +1,6 @@
 # LinkChain
 
-中学の世界地理（GeoDrill）・日本地理（LinkChain内の独立した問題データ）を同じ「地理」としてまとめ、日本史・理科・国語（LinkChain内の独立した問題データ）・英単語（StudyDesk）を「つながり」でつなげて出題する学習アプリ。くわしくは README.md。
+中学の世界地理（GeoDrill）・日本地理（LinkChain内の独立した問題データ）を同じ「地理」としてまとめ、日本史・理科・公民・国語（LinkChain内の独立した問題データ）・英単語（StudyDesk）を「つながり」でつなげて出題する学習アプリ。くわしくは README.md。
 
 ## 作り方のルール
 
@@ -8,11 +8,14 @@
 - **利用者は中学生。** 画面の文言は中学生が読みやすい日本語にする。むずかしい言葉・大人向けの言い回しは使わない。
 - **ほかのアプリのデータと記録は読むだけ。** `geoDrillState_v1`・`wordCardsV1`・`thinkTraceSharedGrade` などは `LinkChain.readOther()` で読むだけにし、書きかえない。全アプリが同じアドレスなので、書くと GeoDrill・StudyDesk の記録をこわす。
 - **LinkChain の保存は `linkChainV1` だけ。** キー名は変えない。形を変えるときは、`engine.js` の `load()` で古い形を直す。
-- **問題の id** は `geo:<GeoDrill の id>`・`en:ja2en:<単語>`・`en:en2ja:<単語>`・`history:<data/history.js 内の id>`・`science:<data/science.js 内の id>`・`kokugo:<data/kokugo.js または data/kanji.js 内の id>`・`jgeo:<data/japan-geography.js 内の id>`。復習の記録のキーなので既存の形を変えない。歴史・理科・国語の問題 id は、国語の2ファイルを合わせて重ならないようにする。漢字問題は `kj001` から別ファイルで管理する。
+- **問題の id** は `geo:<GeoDrill の id>`・`en:ja2en:<単語>`・`en:en2ja:<単語>`・`history:<data/history.js 内の id>`・`science:<data/science.js 内の id>`・`civics:<data/civics.js 内の id>`・`kokugo:<data/kokugo.js または data/kanji.js 内の id>`・`jgeo:<data/japan-geography.js 内の id>`。復習の記録のキーなので既存の形を変えない。歴史・理科・公民・国語の問題 id は、国語の2ファイルを合わせて重ならないようにする。漢字問題は `kj001` から別ファイルで管理する。
 - **地理** は GeoDrill の世界地理と LinkChain の日本地理を `subjects/geography.js` で1教科にまとめる。片方のデータが読めなくても、もう片方が読めれば地理を出す。GeoDrill の苦手記録は `geo:` の問題だけに使う。日本地理のテーマタグは答えの完全一致で付ける。
 - **教科をまたぐ「つながり」** は `links.js` の `LINK_TAGS` に定義し、各テーマの `terms` に教科 id ごとの言葉を入れる。教科追加時に `tools/check.mjs` のテーマ検証を特定の2教科だけに固定しない。
 - **復習の間隔と上限**：自分でまちがえた問題は最初5問後、再度まちがえたら20問後。直近20問のうち復習は最大3問（15%）とし、上限中も復習予定は消さずに保留する。
-- **再出題の間隔**：通常出題では同じ教科の同じ問題を直近12問避ける。期限が来た復習はこの間隔より優先するが、英単語は英→日・日→英をまとめて直近50問を避け、後で復習する。新しい知識では英語を2倍、国語を標準（1倍）の重みで選ぶ。漢字問題追加後の出題数を比較し、変更するときはシミュレーション結果を PR に記録する。
+- **再出題の間隔**：通常出題では同じ教科の同じ問題を直近12問避ける。期限が来た復習はこの間隔より優先するが、英単語は英→日・日→英をまとめて直近50問を避け、後で復習する。新しい知識では英語を2倍、公民を3倍、国語を標準（1倍）の重みで選ぶ。漢字問題追加後の出題数を比較し、変更するときはシミュレーション結果を PR に記録する。
+- **公民の問題は中学・公立高校入試の標準レベルにする。** 教科書や衆議院・参議院・裁判所・総務省・日本銀行などの公的資料で事実を確認し、問題文と解説は自分で書く。
+- **公民は中立にする。** 憲法改正、自衛隊、原子力発電、領土、特定の政党・政治家の評価など、意見が分かれる政策や評価は出題しない。制度や用語の基本的なしくみを扱う。
+- **変わる数字に注意する。** 税率・議員定数・選挙権年齢・為替など、変更される数字は原則として出題しない。必要な場合は解説に「〇年時点」と資料の年を明記する。
 - **ダイアログは `<dialog>`**。`alert`・`confirm` は使わない。
 - 「英検」はアプリ名に入れない。ページに「英検®は公益財団法人 日本英語検定協会の登録商標です。」と書く。
 
@@ -24,6 +27,7 @@
 | 日本地理の問題 | LinkChain `data/japan-geography.js` | トップレベルの `const japanGeoQuestions` 配列。`{id, type:"choice", question, choices[4], answer, point, unit?}`。id は `jgeo:<id>`。LinkChain 専用タグは含めない |
 | 歴史の問題 | LinkChain `data/history.js` | トップレベルの `const historyQuestions` 配列。`{id, type:"choice", question, choices[4], answer, point, unit?, label?}`（label は画面表示用の省略名。タグは answer の完全一致で判定。LinkChain 専用のタグは含めない） |
 | 理科の問題 | LinkChain `data/science.js` | トップレベルの `const scienceQuestions` 配列。`{id, type:"choice", question, choices[4], answer, point, unit?}`（LinkChain 専用のタグは含めない） |
+| 公民の問題 | LinkChain `data/civics.js` | トップレベルの `const civicsQuestions` 配列。`{id, type:"choice", question, choices[4], answer, point, unit?, label?}`（label は画面表示用の省略名。LinkChain 専用のタグは含めない） |
 | 国語の既存問題 | LinkChain `data/kokugo.js` | トップレベルの `const kokugoQuestions` 配列。`{id, type:"choice", question, choices[4], answer, point, unit?, label?}`（既存問題は変更しない） |
 | 国語の漢字問題 | LinkChain `data/kanji.js` | トップレベルの `const kanjiQuestions` 配列。`{id, type:"choice", question, choices[4], answer, point, unit?, label?, kanji?}`（kanji? は対象の漢字1字。タグは answer または kanji の完全一致で判定。LinkChain 専用のタグは含めない） |
 | 地理のまちがい | `geoDrillState_v1` | `{wrongIds:[id…]}` |

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// LinkChain のチェック：StudyDesk・GeoDrill・歴史・理科データを読み、問題やつながりを確かめる。
+// LinkChain のチェック：StudyDesk・GeoDrill・歴史・理科・公民データを読み、問題やつながりを確かめる。
 // 使い方：node tools/check.mjs <StudyDesk（ThinkTrace）のフォルダ> <GeoDrill のフォルダ>
 //   例）node tools/check.mjs ../ThinkTrace ../GeoDrill
 // StudyDesk・GeoDrill 側のデータの形が変わったら、ここで止まる（約束が守られているかの確認）。
@@ -54,7 +54,7 @@ const ctx = {
   setTimeout,
 };
 vm.createContext(ctx);
-for (const f of ["engine.js", "links.js", "subjects/geography.js", "subjects/english.js", "subjects/history.js", "subjects/science.js", "subjects/kokugo.js"]) vm.runInContext(fs.readFileSync(path.join(root, f), "utf8"), ctx, { filename: f });
+for (const f of ["engine.js", "links.js", "subjects/geography.js", "subjects/english.js", "subjects/history.js", "subjects/science.js", "subjects/civics.js", "subjects/kokugo.js"]) vm.runInContext(fs.readFileSync(path.join(root, f), "utf8"), ctx, { filename: f });
 // geography.js は Function(...) で変数を探すので、同じ文脈で動くようにする
 ctx.Function = (...a) => vm.runInContext(`(function(){ ${a[a.length - 1]} })`, ctx);
 
@@ -85,7 +85,7 @@ else {
     }
     if (!item.choices.includes(item.answer)) err(`${where}：choices に answer がありません`);
     if (dataIds.has(item.id)) err(`${where}：id「${item.id}」が重複しています`);
-    const pair = item.question + "\\u0000" + item.answer;
+    const pair = item.question + "\u0000" + item.answer;
     if (historyPairs.has(pair)) err(`${where}：問題文と答えの組み合わせが重複しています`);
     historyPairs.add(pair);
     dataIds.add(item.id);
@@ -154,6 +154,41 @@ else {
     if (!scienceData.some(q => q.id === id)) err(`${id}：追加した入試標準問題がありません`);
   }
 }
+const civicsData = vm.runInContext("typeof civicsQuestions !== 'undefined' ? civicsQuestions : null", ctx);
+if (!Array.isArray(civicsData)) err("data/civics.js の civicsQuestions が読み込めません");
+else {
+  const dataIds = new Set(), pairs = new Set();
+  const expectedIds = Array.from({ length: civicsData.length }, (_, i) => `c${String(i + 1).padStart(3, "0")}`);
+  for (const [i, item] of civicsData.entries()) {
+    const where = `data/civics.js の ${i + 1}問目`;
+    const allowed = new Set(["id", "type", "question", "choices", "answer", "point", "unit", "label"]);
+    if (!item || typeof item !== "object" || Array.isArray(item)
+      || Object.keys(item).some(key => !allowed.has(key))
+      || typeof item.id !== "string" || !/^c\d{3}$/.test(item.id)
+      || item.type !== "choice"
+      || typeof item.question !== "string" || !item.question.trim()
+      || !Array.isArray(item.choices) || item.choices.length !== 4
+      || item.choices.some(choice => typeof choice !== "string" || !choice.trim())
+      || new Set(item.choices).size !== 4
+      || typeof item.answer !== "string" || !item.answer.trim() || !item.choices.includes(item.answer)
+      || typeof item.point !== "string" || !item.point.trim()
+      || item.question.includes(item.answer)
+      || (item.unit !== undefined && (typeof item.unit !== "string" || !item.unit.trim()))
+      || (item.label !== undefined && (typeof item.label !== "string" || !item.label.trim()))) {
+      err(`${where}：問題の形・正解・選択肢・label が正しくありません`);
+      continue;
+    }
+    if (dataIds.has(item.id)) err(`${where}：id「${item.id}」が重複しています`);
+    dataIds.add(item.id);
+    const pair = item.question + "\\u0000" + item.answer;
+    if (pairs.has(pair)) err(`${where}：問題文と答えの組み合わせが重複しています`);
+    pairs.add(pair);
+  }
+  if (civicsData.length < 40 || civicsData.length > 50) err(`公民の問題数が目安の範囲外です（${civicsData.length}問）`);
+  if (civicsData.some((item, i) => item.id !== expectedIds[i])) err("公民の id が c001 から順番になっていません");
+  console.log(`公民データ：${civicsData.length}問、形式・正解選択肢・id 重複なし`);
+}
+
 const kokugoData = vm.runInContext("typeof kokugoQuestions !== 'undefined' ? kokugoQuestions : null", ctx);
 if (!Array.isArray(kokugoData)) err("data/kokugo.js の kokugoQuestions が読み込めません");
 else {
@@ -464,6 +499,46 @@ if (historySubject && Array.isArray(historyData) && historyData.length) {
   historyData.pop();
   await historySubject.load();
 }
+const civicsSubject = LC.subjects.find(s => s.id === "civics");
+if (!civicsSubject) err("公民の教科が登録されていません");
+else {
+  const questions = civicsSubject.questions({ grade: "3" });
+  if (questions.length !== 50) err(`公民の問題が50問ではありません（${questions.length}問）`);
+  for (const q of questions) if (!/^civics:c\d{3}$/.test(q.id)) err(`公民の問題 id が正しくありません（${q.id}）`);
+  for (const q of questions) {
+    const source = civicsData.find(item => `civics:${item.id}` === q.id);
+    const expected = Object.keys(TAGS).filter(tag => (TAGS[tag].terms.civics || []).includes(source?.answer)).sort();
+    if ([...(q.tags || [])].sort().join("|") !== expected.join("|")) err(`公民「${q.label}」のテーマが答えの完全一致と合っていません`);
+  }
+  console.log(`公民：${questions.length}問、civics:<id>・答えの完全一致タグを確認`);
+}
+// 公民データが読めない環境では、load() が false を返して教科を休む。
+{
+  const missingCtx = {
+    console, Math, JSON, Set, Map, Promise, Function, setTimeout,
+    document: { head: { appendChild(script) { setTimeout(script.onerror); } }, createElement: () => ({}) },
+  };
+  vm.createContext(missingCtx);
+  for (const file of ["engine.js", "links.js", "subjects/civics.js"]) {
+    vm.runInContext(fs.readFileSync(path.join(root, file), "utf8"), missingCtx, { filename: file });
+  }
+  const missingSubject = vm.runInContext("LinkChain", missingCtx).subjects[0];
+  if (await missingSubject.load()) err("公民データが読み込めないときに、公民が休みになりません");
+  else console.log("公民データが読めない場合：教科は休止");
+}
+// 公民だけを選んでも30問連続して出題できる。
+if (civicsSubject) {
+  const civicsPool = civicsSubject.questions({ grade: "3" });
+  const state = LC.fresh(); let last = null, seed = 7331;
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < 30; i++) {
+    const next = LC.pickNext({ pool: civicsPool, last, state, weak: new Set(), rnd });
+    if (!next.q || next.q.subject !== "civics") err(`公民だけの${i + 1}問目を出題できません`);
+    else { LC.record(state, next.q, true, next.mode === "link", false, next.mode, next.via); last = next.q; }
+  }
+  console.log("公民だけ：30問の連続出題を確認");
+}
+
 const WORDS = vm.runInContext("typeof WORDS !== 'undefined' ? WORDS : []", ctx);
 const validWords = WORDS.filter(w => w && /^[a-z]+$/.test(w.word) && w.ja);
 const wordSet = new Set(WORDS.map(w => w.word));
@@ -1127,7 +1202,7 @@ for (const grade of ["5", "4", "3"]) {
   };
   const seeds = Array.from({ length: 20 }, (_, i) => 1009 + i * 7919);
   const summarize = results => {
-    const subjectIds = ["geography", "history", "science", "english", "kokugo"];
+    const subjectIds = ["geography", "history", "science", "civics", "english", "kokugo"];
     const subjects = Object.fromEntries(subjectIds.map(id => {
       const values = results.map(r => r.subjectCounts.get(id) || 0);
       return [id, { average: Math.round(values.reduce((a, b) => a + b, 0) / values.length), min: Math.min(...values), max: Math.max(...values) }];
@@ -1146,11 +1221,12 @@ for (const grade of ["5", "4", "3"]) {
   const fmt = n => `${(n * 100).toFixed(1)}%`;
   // 国語追加前（4教科）と追加後（5教科）を、同じ乱数・同じ出題ロジックで比較する。
   {
-    const fourSubjectPool = pool.filter(q => q.subject !== "kokugo");
+    const legacyFiveSubjectPool = pool.filter(q => q.subject !== "civics");
+    const fourSubjectPool = legacyFiveSubjectPool.filter(q => q.subject !== "kokugo");
     const beforeKokugo = summarize(seeds.map(seed => run(seed, weakSets[1], args => LC.pickNext({ ...args, weakEnabled: true }), fourSubjectPool)));
-    const afterKokugo = summarize(seeds.map(seed => run(seed, weakSets[1], args => LC.pickNext({ ...args, weakEnabled: true }), pool)));
+    const afterKokugo = summarize(seeds.map(seed => run(seed, weakSets[1], args => LC.pickNext({ ...args, weakEnabled: true }), legacyFiveSubjectPool)));
     const maxKokugoPerQuestion = Math.max(0, ...seeds.flatMap(seed => {
-      const result = run(seed, weakSets[1], args => LC.pickNext({ ...args, weakEnabled: true }), pool);
+      const result = run(seed, weakSets[1], args => LC.pickNext({ ...args, weakEnabled: true }), legacyFiveSubjectPool);
       return [...result.questionCounts].filter(([id]) => id.startsWith("kokugo:")).map(([, count]) => count);
     }));
     console.log("国語追加前後（4級・要復習30語、各300問×20回）");
@@ -1195,8 +1271,8 @@ for (const grade of ["5", "4", "3"]) {
       return { ...q, tags };
     });
     const beforePicker = args => LC.pickNext({ ...args, maxThemeShare: 0.5 });
-    const afterPicker = args => LC.pickNext({ ...args, maxThemeShare: 0.5, newKnowledgeWeights: { english: 2, kokugo: 1 } });
-    const afterPicker2 = args => LC.pickNext({ ...args, maxThemeShare: 0.5, newKnowledgeWeights: { english: 2, kokugo: 2 } });
+    const afterPicker = args => LC.pickNext({ ...args, maxThemeShare: 0.5, newKnowledgeWeights: { english: 2, civics: 3, kokugo: 1 } });
+    const afterPicker2 = args => LC.pickNext({ ...args, maxThemeShare: 0.5, newKnowledgeWeights: { english: 2, civics: 3, kokugo: 2 } });
     const afterPicker40 = args => LC.pickNext({ ...args, maxThemeShare: 0.4 });
     const kanjiBeforePool = pool.filter(q => !(q.subject === "kokugo" && q.id.startsWith("kokugo:kj")));
     const run100 = (seed, weakSet, accuracy, picker, before, poolOverride = null) => {
@@ -1239,7 +1315,7 @@ for (const grade of ["5", "4", "3"]) {
     };
     const summarize100 = results => {
       const total = results.length * 100;
-      const subjectIds = ["geography", "history", "science", "english", "kokugo"];
+      const subjectIds = ["geography", "history", "science", "civics", "english", "kokugo"];
       const subjects = Object.fromEntries(subjectIds.map(id => {
         const values = results.map(r => r.subjectCounts.get(id) || 0);
         return [id, Math.round(values.reduce((a, b) => a + b, 0) / values.length)];
@@ -1267,13 +1343,18 @@ for (const grade of ["5", "4", "3"]) {
         untaggedEnglish: results.reduce((n, r) => n + r.untaggedEnglish, 0) / total,
         englishKinds: englishCounts.size, mostCommon, englishThemes, kokugoThemes, geographyThemes, removedForestCounts,
         maxTagStreak: Math.max(...results.map(r => r.maxTagStreak)),
-        maxThemeCount: Math.max(...results.map(r => r.maxThemeCount)), subjects,
+        maxThemeCount: Math.max(...results.map(r => r.maxThemeCount)),
+        civicsAverage: Math.round(results.reduce((n, r) => n + (r.subjectCounts.get("civics") || 0), 0) / results.length),
+        civicsMin: Math.min(...results.map(r => r.subjectCounts.get("civics") || 0)),
+        civicsMax: Math.max(...results.map(r => r.subjectCounts.get("civics") || 0)),
+        civicsZeroRuns: results.filter(r => !(r.subjectCounts.get("civics") || 0)).length,
+        subjects,
       };
     };
     const showPct = n => `${(n * 100).toFixed(1)}%`;
     const seeds100 = Array.from({ length: 20 }, (_, i) => 2027 + i * 7919);
 
-    console.log("漢字問題の追加前後（5教科・英語3級まで・100問×20回）");
+    console.log("漢字問題の追加前後（6教科・英語3級まで・100問×20回）");
     for (const accuracy of [0.8, 0.65]) for (const weakCount of [0, 30]) {
       const words = englishWords.slice(0, weakCount);
       const weakSet = new Set(words.flatMap(word => [`en:ja2en:${word}`, `en:en2ja:${word}`]));
@@ -1296,7 +1377,7 @@ for (const grade of ["5", "4", "3"]) {
     // 今回追加する歴史・理科問題を除いたmain相当と、追加後のテーマ×教科別問題数を比較する。
     const addedHistoryIds = new Set(["h056","h057","h058","h059","h060","h061","h062","h063","h064","h065"].map(id => "history:" + id));
     const addedScienceIds = new Set(["s051","s052","s053","s054","s055","s056","s057","s058"].map(id => "science:" + id));
-    const historySciencePool = loaded.flatMap(s => s.questions({ grade: "3" }));
+    const historySciencePool = loaded.filter(s => s.id !== "civics").flatMap(s => s.questions({ grade: "3" }));
     const englishWordsFor100 = [...new Set(historySciencePool.filter(q => q.subject === "english").map(q => q.word))];
     const beforeHistorySciencePool = historySciencePool.filter(q => !addedHistoryIds.has(q.id) && !addedScienceIds.has(q.id)).map(q => ({ ...q, tags: (q.tags || []).filter(tag => tag !== "earthquakeVolcano") }));
     const countThemeSubjects = items => {
@@ -1332,7 +1413,49 @@ for (const grade of ["5", "4", "3"]) {
       if (afterAdditions.maxTagStreak > 10) err("歴史・理科追加後、同じテーマの連続が10問を超えています");
       if (afterAdditions.maxThemeCount > 50) err("歴史・理科追加後、1テーマが100問の半分を超えています");
     }
-    console.log("5教科・英語3級まで・100問×20回（変更前→変更後）");
+    // 公民を加える前（5教科）と後（6教科）を同じ乱数で比較する。
+    const afterCivicsPool = loaded.flatMap(s => s.questions({ grade: "3" }));
+    // レビュー修正前の6教科を再現し、今回追加する公民タグだけを取り除く。
+    const beforeReviewCivicsPool = afterCivicsPool.map(q => {
+      if (q.subject !== "civics") return q;
+      const addedTerms = {
+        people: new Set(["公共の福祉", "消費者"]),
+        japan: new Set(["三権分立", "立法権", "行政権", "司法権", "国会", "二院制", "内閣総理大臣", "議院内閣制", "国政調査権", "違憲審査権", "最高裁判所", "日本銀行"]),
+        society: new Set(["直接請求", "地方議会", "安全保障理事会", "普通選挙", "参政権", "秘密選挙", "小選挙区制", "比例代表制"]),
+      };
+      return { ...q, tags: (q.tags || []).filter(tag =>
+        !Object.entries(addedTerms).some(([id, terms]) => tag === id && terms.has(q.label))
+      ) };
+    });
+    const beforeCivicsCounts = countThemeSubjects(beforeReviewCivicsPool);
+    const afterCivicsCounts = countThemeSubjects(afterCivicsPool);
+    const civicsSubjectOrder = ["geography","history","science","english","kokugo","civics"];
+    console.log("公民追加前後のテーマ別・教科別問題数（変更前→変更後）");
+    console.log("テーマ | " + civicsSubjectOrder.map(id => id + " 前→後").join(" | "));
+    for (const [tag, def] of Object.entries(TAGS)) {
+      const cells = civicsSubjectOrder.map(id => (beforeCivicsCounts.get(tag + "|" + id) || 0) + "→" + (afterCivicsCounts.get(tag + "|" + id) || 0));
+      console.log(def.label + " | " + cells.join(" | "));
+    }
+    console.log("公民のつながり・新知識重み改善前後（6教科・英語3級まで・100問×20回）");
+    for (const accuracy of [0.8, 0.65]) for (const weakCount of [0, 30]) {
+      const weakSet = new Set(englishWordsFor100.slice(0, weakCount).flatMap(word => ["en:ja2en:" + word, "en:en2ja:" + word]));
+      const beforeCivicsPicker = args => LC.pickNext({ ...args, maxThemeShare: 0.5, newKnowledgeWeights: { english: 2, kokugo: 1 } });
+      const beforeCivics = summarize100(seeds100.map(seed => run100(seed, weakSet, accuracy, beforeCivicsPicker, false, beforeReviewCivicsPool)));
+      const afterCivics = summarize100(seeds100.map(seed => run100(seed, weakSet, accuracy, afterPicker, false, afterCivicsPool)));
+      const modes = x => "つながり " + showPct(x.links) + "／まちがいの復習 " + showPct(x.reviews) + "／新しい知識 " + showPct(x.newKnowledge) + "／苦手 " + showPct(x.weak);
+      console.log("  正答率" + Math.round(accuracy * 100) + "%・要復習" + weakCount + "語：種類 " + modes(beforeCivics) + " → " + modes(afterCivics));
+      console.log("    教科平均（100問）：" + Object.keys(afterCivics.subjects).map(id => id + " " + beforeCivics.subjects[id] + "→" + afterCivics.subjects[id]).join("／"));
+      console.log("    公民（平均・最少〜最多/100問）：変更前 " + beforeCivics.civicsAverage + "・" + beforeCivics.civicsMin + "〜" + beforeCivics.civicsMax + "（0問の回 " + beforeCivics.civicsZeroRuns + "/20）→ 変更後 " + afterCivics.civicsAverage + "・" + afterCivics.civicsMin + "〜" + afterCivics.civicsMax + "（0問の回 " + afterCivics.civicsZeroRuns + "/20）");
+      console.log("    同じテーマの link/related 最長 " + beforeCivics.maxTagStreak + "→" + afterCivics.maxTagStreak + "問、最大テーマ " + beforeCivics.maxThemeCount + "→" + afterCivics.maxThemeCount + "問");
+      console.log("    直近30問以内の同じ答え " + showPct(beforeCivics.repeatedAnswers) + "→" + showPct(afterCivics.repeatedAnswers) + "、テーマのない英単語 " + showPct(beforeCivics.untaggedEnglish) + "→" + showPct(afterCivics.untaggedEnglish));
+      if (accuracy === 0.65 && afterCivics.reviews > 0.20) err("公民追加後、正答率65%・要復習" + weakCount + "語で復習が20%を超えています");
+      if (accuracy === 0.65 && afterCivics.links < 0.55) err("公民追加後、正答率65%・要復習" + weakCount + "語でつながりが55%未満です");
+      if (afterCivics.repeatedAnswers > 0.15) err("公民追加後、直近30問以内の同じ答えが15%を超えています");
+      if (afterCivics.untaggedEnglish > 0.15) err("公民追加後、テーマのない英単語が15%を超えています");
+      if (afterCivics.maxTagStreak > 10) err("公民追加後、同じテーマの連続が10問を超えています");
+      if (afterCivics.maxThemeCount > 50) err("公民追加後、1テーマが100問の半分を超えています");
+    }
+    console.log("6教科・英語3級まで・100問×20回（変更前→変更後）");
     for (const accuracy of [0.8, 0.65]) for (const weakCount of [0, 30]) {
       const words = englishWords.slice(0, weakCount);
       const weakSet = new Set(words.flatMap(word => [`en:ja2en:${word}`, `en:en2ja:${word}`]));
@@ -1381,7 +1504,7 @@ for (const grade of ["5", "4", "3"]) {
   }
 }
  
-// 地理だけ・英語だけ・国語だけ・5教科のどの場合も、テーマのない問題が「新しい知識」として選ばれる。
+// 地理だけ・英語だけ・国語だけ・6教科のどの場合も、テーマのない問題が「新しい知識」として選ばれる。
 {
   const allPool = loaded.flatMap(s => s.questions({ grade: "4" }));
   const selections = [

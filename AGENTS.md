@@ -12,8 +12,10 @@ Claude 以外の AI（Codex・ChatGPT など）のためのルールの入口で
 - 画面の文言は中学生が読める日本語にする。
 - 教科をまたぐ「つながり」は `links.js` の `terms` に教科 id ごとに定義し、チェックも教科共通で行う。
 - 地理は GeoDrill の世界地理と `data/japan-geography.js` の日本地理を「地理」1教科として出す。片方が読めなくても、もう片方が読めれば続ける。GeoDrill の苦手記録は `geo:` の問題だけに使う。日本地理の問題 id は `jgeo:<id>`。
-- 歴史・理科・国語の問題データは `data/history.js`・`data/science.js`・`data/kokugo.js` に置く。漢字問題は独立した `data/kanji.js` に置き、`subjects/kokugo.js` が両方を読み込んで国語として出す。問題 id は `history:<id>`・`science:<id>`・`kokugo:<id>`・`jgeo:<id>` の形を変えない。国語の通常問題は `answer`、漢字問題は `answer` または `kanji` の完全一致でテーマタグを付ける。`kanji?` は対象の漢字1字。
-- 新しい知識の重みは、英語2倍・国語1倍を標準とする。変更するときは教科別出題数をシミュレーションで比較する。
+- 歴史・理科・公民・国語の問題データは `data/history.js`・`data/science.js`・`data/civics.js`・`data/kokugo.js` に置く。漢字問題は独立した `data/kanji.js` に置き、`subjects/kokugo.js` が両方を読み込んで国語として出す。問題 id は `history:<id>`・`science:<id>`・`civics:<id>`・`kokugo:<id>`・`jgeo:<id>` の形を変えない。国語の通常問題は `answer`、漢字問題は `answer` または `kanji` の完全一致でテーマタグを付ける。`kanji?` は対象の漢字1字。
+- 公民の問題は中学・公立高校入試の標準レベルとし、憲法・政治制度・経済の基本的なしくみなど、教科書や公的資料で確認できる内容にする。意見が分かれる政策評価・政党や政治家の評価は出題しない。
+- 税率・議員定数・選挙権年齢など変わる数字は原則として出題しない。必要な場合は解説に基準年と資料の年を明記する。
+- 新しい知識の重みは、英語2倍・公民3倍・国語1倍を標準とする。変更するときは教科別出題数をシミュレーションで比較する。
 - `main` に直接 push しない。
 
 ## チェック
