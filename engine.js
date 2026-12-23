@@ -180,8 +180,8 @@ const LinkChain = (() => {
         || overusedTheme(item)
         || (avoidPreviousTags && (item.tags || []).some(tag => (last.tags || []).includes(tag)));
       if (!isAvoided(q)) return q;
-      let alternatives = pool.filter(item => item.subject === q.subject && fresh(item) && !isAvoided(item));
-      if (q.grade !== undefined && !alternatives.some(item => item.grade === preferredGrade)) alternatives = [];
+      const alternatives = pool.filter(item => item.subject === q.subject && fresh(item) && !isAvoided(item));
+      if (q.grade !== undefined && !alternatives.some(item => item.grade === preferredGrade)) return null;
       const sameTags = alternatives.filter(item => {
         const a = [...(item.tags || [])].sort(), b = [...(q.tags || [])].sort();
         return a.length === b.length && a.every((tag, i) => tag === b[i]);
