@@ -150,7 +150,7 @@ const LinkChain = (() => {
         selected = entries[Math.max(0, index)];
       } else selected = pick(entries);
       // グループ内の教科も、データ側の groupMemberWeight で選ぶ。
-      return pick(weightedPick([...selected[1].entries()]));
+      return weightedPick([...selected[1].entries()]);
     };
     const pickGradePool = arr => {
       if (!arr.length) return [];
