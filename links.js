@@ -43,24 +43,28 @@ const LINK_TAGS = {
   industry: { label: "工業・ものづくり", terms: {
     geography: ["太平洋ベルト", "中京工業地帯", "京浜工業地帯", "阪神工業地帯", "瀬戸内工業地域"],
     history: ["殖産興業", "富岡製糸場", "生糸"],
-    english: ["industry", "worker", "product"]
+    civics: ["生産"],
+    english: ["industry", "product", "develop", "technology", "machine", "engine"]
   } },
   environment: { label: "環境", terms: {
     geography: ["林業", "人工林", "天然林"],
     science: ["地球温暖化", "温室効果ガス", "リサイクル", "光合成"],
-    english: ["environment", "pollution", "recycle", "waste", "nature", "forest", "tree", "plastic", "clean"]
+    civics: ["水俣病", "循環型社会"],
+    english: ["environment", "pollution", "recycle", "reduce", "reuse", "waste"]
   } },
   energy: { label: "電気・エネルギー", terms: {
+    geography: ["山地を流れる川"],
     science: ["化石燃料", "再生可能エネルギー", "太陽光発電", "電力"],
-    english: ["energy", "solar", "light", "sunlight"]
+    english: ["energy", "power", "generation", "engine"]
   } },
   pastPresent: { label: "昔と今", terms: {
     history: ["学制", "五箇条の御誓文", "文明開化"],
-    english: ["past", "modern", "change", "traditional"]
+    english: ["ancient", "modern", "village", "invent", "invention", "progress"]
   } },
   information: { label: "情報・伝える", terms: {
-    kokugo: ["情報", "新聞", "手紙", "伝言"],
-    english: ["information", "newspaper", "letter", "message", "write", "send", "read"]
+    kokugo: ["でんたつ", "新聞や放送などで、社会の出来事を広く伝えること", "情報を伝えるための手段や仲立ちとなるもの", "似た意味の漢字を重ねたもの"],
+    civics: ["個人情報", "情報化社会"],
+    english: ["information", "message", "report", "article", "internet", "explain"]
   } },
 };
 if (typeof module !== "undefined") module.exports = LINK_TAGS;
