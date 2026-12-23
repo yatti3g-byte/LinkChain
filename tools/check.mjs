@@ -1525,7 +1525,7 @@ if (runExtendedSimulations) {  const pool = loaded.flatMap(s => s.questions({ gr
     if (runExtendedSimulations) {
     console.log("漢字問題の追加前後（6教科・英語3級まで・100問×20回）");
     for (const accuracy of [0.8, 0.65]) for (const weakCount of [0, 30]) {
-      const words = englishWords.slice(0, weakCount);
+      const words = englishWordsFor100.slice(0, weakCount);
       const weakSet = new Set(words.flatMap(word => [`en:ja2en:${word}`, `en:en2ja:${word}`]));
       const beforeKanji = summarize100(seeds100.map(seed => run100(seed, weakSet, accuracy, afterPicker, false, kanjiBeforePool)));
       const afterKanji = summarize100(seeds100.map(seed => run100(seed, weakSet, accuracy, afterPicker, false, pool)));
@@ -1624,7 +1624,7 @@ if (runExtendedSimulations) {  const pool = loaded.flatMap(s => s.questions({ gr
     }
     console.log("6教科・英語3級まで・100問×20回（変更前→変更後）");
     for (const accuracy of [0.8, 0.65]) for (const weakCount of [0, 30]) {
-      const words = englishWords.slice(0, weakCount);
+      const words = englishWordsFor100.slice(0, weakCount);
       const weakSet = new Set(words.flatMap(word => [`en:ja2en:${word}`, `en:en2ja:${word}`]));
       const before = summarize100(seeds100.map(seed => run100(seed, weakSet, accuracy, beforePicker, true)));
       const after = summarize100(seeds100.map(seed => run100(seed, weakSet, accuracy, afterPicker, false)));
@@ -1654,7 +1654,7 @@ if (runExtendedSimulations) {  const pool = loaded.flatMap(s => s.questions({ gr
      const worldOnlyPool = pool.filter(q => q.subject !== "geography" || q.id.startsWith("geo:"));
      console.log("日本地理の追加前後（世界地理のみ→世界地理＋日本地理、100問×20回）");
      for (const accuracy of [0.8, 0.65]) for (const weakCount of [0, 30]) {
-       const weakSet = new Set(englishWords.slice(0, weakCount).flatMap(word => ["en:ja2en:" + word, "en:en2ja:" + word]));
+       const weakSet = new Set(englishWordsFor100.slice(0, weakCount).flatMap(word => ["en:ja2en:" + word, "en:en2ja:" + word]));
        const beforeJapan = summarize100(seeds100.map(seed => run100(seed, weakSet, accuracy, afterPicker, false, worldOnlyPool)));
        const afterJapan = summarize100(seeds100.map(seed => run100(seed, weakSet, accuracy, afterPicker, false, pool)));
        const modes = x => "つながり " + showPct(x.links) + "／まちがいの復習 " + showPct(x.reviews) + "／新しい知識 " + showPct(x.newKnowledge) + "／苦手 " + showPct(x.weak);
