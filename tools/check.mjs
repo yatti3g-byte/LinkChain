@@ -867,7 +867,7 @@ const expectedEnglishTerms = {
   wind: ["wind", "weather", "windy"],
   snow: ["snow", "cold", "winter", "ice", "weather", "snowy"],
   heat: ["hot", "warm", "summer", "sun", "weather", "heat", "sunny"],
-  sea: ["sea", "ocean", "ship", "fish", "beach", "pollution"],
+  sea: ["sea", "ocean", "beach", "fish", "island", "ship", "boat", "water", "swim", "pollution"],
   river: ["river", "water", "fish", "boat", "bridge", "pollution"],
   forest: ["forest", "tree", "bird", "animal", "bear", "flower", "nature"],
   japan: ["japan", "history", "culture", "traditional", "tradition", "cultural", "technology"],
