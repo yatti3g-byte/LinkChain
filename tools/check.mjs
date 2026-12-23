@@ -1330,7 +1330,10 @@ for (const grade of ["5", "4", "3"]) {
       socialSubjects.forEach(subject => { subject.groupWeight = 1.0; });
       return LC.pickNext({ ...args, maxThemeShare: 0.5 });
     };
-    const afterPicker40 = args => LC.pickNext({ ...args, maxThemeShare: 0.4 });
+    const afterPicker40 = args => {
+      socialSubjects.forEach(subject => { subject.groupWeight = 1.3; });
+      return LC.pickNext({ ...args, maxThemeShare: 0.4 });
+    };
     const kanjiBeforePool = pool.filter(q => !(q.subject === "kokugo" && q.id.startsWith("kokugo:kj")));
     const run100 = (seed, weakSet, accuracy, picker, before, poolOverride = null) => {
       const state = LC.fresh();
