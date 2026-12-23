@@ -876,15 +876,6 @@ for (const [theme, expected] of Object.entries(expectedEnglishTerms)) {
   const actual = TAGS[theme]?.terms?.english || [];
   if (actual.join("|") !== expected.join("|")) err(`英語の「${theme}」テーマは関連語だけを正しい順で登録してください`);
 }
-const excludedThemeEnglishTerms = {
-  rain: ["condition", "sudden", "suddenly"],
-  snow: ["condition", "sudden", "suddenly"],
-  wind: ["direction", "power", "powerful", "strength"],
-  season: ["festival", "activity", "event", "ceremony"],
-  sea: ["abroad", "foreign", "international", "journey"],
-  river: ["across", "length", "direction"],
-  mountain: ["danger", "dangerous", "safety", "safely", "strength", "length"],
-};
 // テーマ別に整理した除外語。別テーマへ移しても復活しないよう、一覧の全語を全テーマ横断で検査する。
 const excludedThemeEnglishTerms = {
   rain: ["condition", "sudden", "suddenly"],
