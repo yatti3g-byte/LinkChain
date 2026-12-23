@@ -834,11 +834,11 @@ for (const [id, t] of Object.entries(TAGS)) {
 }
 
 const expectedEnglishTerms = {
-  wind: ["wind", "weather", "windy"],
+  wind: ["wind", "weather", "windy", "direction"],
   snow: ["snow", "cold", "winter", "ice", "weather", "snowy"],
   heat: ["hot", "warm", "summer", "sun", "weather", "heat", "sunny"],
   forest: ["forest", "tree", "bird", "animal", "bear", "flower", "nature"],
-  japan: ["japan", "history", "culture", "traditional", "tradition"],
+  japan: ["japan", "history", "culture", "traditional", "tradition", "cultural"],
 };
 for (const [theme, expected] of Object.entries(expectedEnglishTerms)) {
   const actual = TAGS[theme]?.terms?.english || [];
