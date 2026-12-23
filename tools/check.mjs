@@ -82,9 +82,10 @@ if (linkGroupTest.mode !== "link" || linkGroupTest.q.subject !== "science") {
   err("つながり候補で社会3分野が別々に数えられ、社会が過剰に選ばれています");
 }
 
-if (socialSubjects.length !== 3 || socialSubjects.some(subject => !Number.isFinite(subject.groupWeight) || subject.groupWeight <= 0)
+if (socialSubjects.length !== 3 || !["geography", "history", "civics"].every(id => socialSubjects.some(subject => subject.id === id))
+  || socialSubjects.some(subject => !Number.isFinite(subject.groupWeight) || subject.groupWeight <= 0)
   || new Set(socialSubjects.map(subject => subject.groupWeight)).size !== 1) {
-  err("社会の3分野が同じ出題グループ・同じ正の重みで登録されていません");
+  err("地理・歴史・公民が同じ出題グループ・同じ正の重みで登録されていません");
 }
 if (LC.subjects.some(subject => subject.id !== "geography" && subject.id !== "history" && subject.id !== "civics" && subject.group === "social")) {
   err("社会グループに地理・歴史・公民以外の教科が含まれています");
