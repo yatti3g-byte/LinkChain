@@ -69,7 +69,7 @@ const groupTestPool = [
   ...socialSubjects.map(subject => ({ id: "group-test:" + subject.id, subject: subject.id, tags: [] })),
   { id: "group-test:science", subject: "science", tags: [] },
 ];
-const groupTest = LC.pickNext({ pool: groupTestPool, last: null, state: LC.fresh(), weak: new Set(), rnd: () => 0.4 });
+const groupTest = LC.pickNext({ pool: groupTestPool, last: null, state: LC.fresh(), weak: new Set(), rnd: () => 0.45 });
 if (groupTest.q.subject !== "science") err("社会3分野が1グループとして数えられず、新しい知識の選択で社会が重複して数えられています");
 const linkGroupTestPrevious = { id: "group-link:previous", subject: "english", tags: ["group-link"] };
 const linkGroupTestPool = [
@@ -1321,20 +1321,25 @@ for (const grade of ["5", "4", "3"]) {
       ),
     }));
     const baselinePicker = args => pickNextBeforeBalance({ ...args, maxThemeShare: 0.5 });
+    const setGroupWeights = (socialWeight, englishWeight) => {
+      socialSubjects.forEach(subject => { subject.groupWeight = socialWeight; });
+      const englishSubject = LC.subjects.find(subject => subject.id === "english");
+      if (englishSubject) englishSubject.groupWeight = englishWeight;
+    };
     const beforePicker = args => {
-      socialSubjects.forEach(subject => { subject.groupWeight = 0.5; });
+      setGroupWeights(0.8, 2.0);
       return LC.pickNext({ ...args, maxThemeShare: 0.5 });
     };
     const afterPicker = args => {
-      socialSubjects.forEach(subject => { subject.groupWeight = 0.5; });
+      setGroupWeights(0.8, 2.0);
       return LC.pickNext({ ...args, maxThemeShare: 0.5 });
     };
     const afterPicker2 = args => {
-      socialSubjects.forEach(subject => { subject.groupWeight = 1.0; });
+      setGroupWeights(1.0, 1.0);
       return LC.pickNext({ ...args, maxThemeShare: 0.5 });
     };
     const afterPicker40 = args => {
-      socialSubjects.forEach(subject => { subject.groupWeight = 0.5; });
+      setGroupWeights(0.8, 2.0);
       return LC.pickNext({ ...args, maxThemeShare: 0.4 });
     };
     const kanjiBeforePool = pool.filter(q => !(q.subject === "kokugo" && q.id.startsWith("kokugo:kj")));
@@ -1482,7 +1487,7 @@ for (const grade of ["5", "4", "3"]) {
       const modes = x => `つながり ${showPct(x.links)}／まちがいの復習 ${showPct(x.reviews)}／新しい知識 ${showPct(x.newKnowledge)}／苦手 ${showPct(x.weak)}`;
       console.log(`  正答率${Math.round(accuracy*100)}%・要復習${weakCount}語：種類 ${modes(beforeKanji)} → ${modes(afterKanji)}`);
       console.log(`    教科平均（国語1倍）：${Object.keys(afterKanji.subjects).map(id => `${id} ${beforeKanji.subjects[id]}→${afterKanji.subjects[id]}`).join("／")}`);
-      console.log(`    社会グループ重み1.0時の教科平均：${Object.keys(afterKanji2.subjects).map(id => `${id} ${afterKanji2.subjects[id]}`).join("／")}／社会合計 ${afterKanji2.socialAverage}問（重み0.5時 ${afterKanji.socialAverage}問）`);
+      console.log(`    基準重み（英語1.0・社会1.0）の教科平均：${Object.keys(afterKanji2.subjects).map(id => `${id} ${afterKanji2.subjects[id]}`).join("／")}／社会合計 ${afterKanji2.socialAverage}問（重み0.5時 ${afterKanji.socialAverage}問）`);
       console.log(`    国語のテーマ別出題数（平均/100問）：変更前 ${Object.entries(beforeKanji.kokugoThemes).map(([id,n])=>`${id} ${n}`).join("・") || "なし"} → 変更後 ${Object.entries(afterKanji.kokugoThemes).map(([id,n])=>`${id} ${n}`).join("・") || "なし"}`);
       console.log(`    同じテーマの link/related 最長 ${beforeKanji.maxTagStreak}→${afterKanji.maxTagStreak}問、最大テーマ ${beforeKanji.maxThemeCount}→${afterKanji.maxThemeCount}問`);
       console.log(`    直近30問以内の同じ答え ${showPct(beforeKanji.repeatedAnswers)}→${showPct(afterKanji.repeatedAnswers)}、テーマのない英単語 ${showPct(beforeKanji.untaggedEnglish)}→${showPct(afterKanji.untaggedEnglish)}`);
