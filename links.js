@@ -42,7 +42,7 @@ const LINK_TAGS = {
 
   industry: { label: "工業・ものづくり", terms: {
     geography: ["太平洋ベルト", "中京工業地帯", "京浜工業地帯", "阪神工業地帯", "瀬戸内工業地域"],
-    history: ["殖産興業", "富岡製糸場"],
+    history: ["殖産興業", "富岡製糸場", "生糸"],
     english: ["industry", "worker", "product"]
   } },
   environment: { label: "環境", terms: {
