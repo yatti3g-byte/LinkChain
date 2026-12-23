@@ -137,13 +137,20 @@ const LinkChain = (() => {
     };
     const pickQuestion = arr => {
       if (!arr.length) return null;
-      // 英語だけの候補では、問題に付けた級別重みを使う。重みがない旧形式は均等に選ぶ。
+      // 英語だけの候補では、まず級を重みで選び、その級の中から問題を均等に選ぶ。
+      // 候補が一部の級に限られるときは、存在する級の重みを合計100%に正規化する。
       if (arr.every(q => q.subject === "english" && Number.isFinite(q.gradeWeight) && q.gradeWeight > 0)) {
-        const total = arr.reduce((sum, q) => sum + q.gradeWeight, 0);
-        let value = rnd() * total;
+        const byGrade = new Map();
         for (const q of arr) {
-          value -= q.gradeWeight;
-          if (value < 0) return q;
+          if (!byGrade.has(q.grade)) byGrade.set(q.grade, { weight: q.gradeWeight, items: [] });
+          byGrade.get(q.grade).items.push(q);
+        }
+        const grades = [...byGrade.values()];
+        const total = grades.reduce((sum, grade) => sum + grade.weight, 0);
+        let value = rnd() * total;
+        for (const grade of grades) {
+          value -= grade.weight;
+          if (value < 0) return pick(grade.items);
         }
       }
       return pick(arr);
