@@ -43,7 +43,6 @@
   };
   const tagsOf = word => [...new Set([
     ...Object.keys(LINK_TAGS).filter(t => (LINK_TAGS[t].terms.english || []).includes(word)),
-    ...ENGLISH_LINK_PAIRS.filter(pair => pair.word === word).map(pair => pair.tag),
   ])];
 
   LinkChain.addSubject({
