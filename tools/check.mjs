@@ -1371,11 +1371,11 @@ for (const grade of ["5", "4", "3"]) {
       if (englishSubject) englishSubject.groupWeight = englishWeight;
     };
     const beforePicker = args => {
-      setGroupWeights(0.8, 2.0);
+      setGroupWeights(0.8, 1.0);
       return LC.pickNext({ ...args, maxThemeShare: 0.5 });
     };
     const afterPicker = args => {
-      setGroupWeights(0.8, 1.0);
+      setGroupWeights(1.5, 1.5);
       return LC.pickNext({ ...args, maxThemeShare: 0.5 });
     };
     const afterPicker2 = args => {
@@ -1383,7 +1383,7 @@ for (const grade of ["5", "4", "3"]) {
       return LC.pickNext({ ...args, maxThemeShare: 0.5 });
     };
     const afterPicker40 = args => {
-      setGroupWeights(0.8, 1.0);
+      setGroupWeights(1.5, 1.5);
       return LC.pickNext({ ...args, maxThemeShare: 0.4 });
     };
     const kanjiBeforePool = pool.filter(q => !(q.subject === "kokugo" && q.id.startsWith("kokugo:kj")));
