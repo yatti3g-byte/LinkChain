@@ -25,7 +25,7 @@
   const tagsOf = word => Object.keys(LINK_TAGS).filter(t => (LINK_TAGS[t].terms.english || []).includes(word));
 
   LinkChain.addSubject({
-    id: "english", name: "英語", color: "#7a5af8", groupWeight: 2.0,
+    id: "english", name: "英語", color: "#7a5af8", groupWeight: 1.5,
     async load() {
       if (typeof WORDS === "undefined" && !(await LinkChain.loadScript(SRC))) return false;
       words = (typeof WORDS !== "undefined" && Array.isArray(WORDS) ? WORDS : []).filter(w => w && /^[a-z]+$/.test(w.word) && w.ja);
