@@ -1516,6 +1516,11 @@ for (const grade of ["5", "4", "3"]) {
           if (data.total < 10 || data.shares["3"] < 0.55) {
             err(`英語の${mode}で3級の出題割合が基準未満です（${data.total}問・${showPct(data.shares["3"])}）`);
           }
+          if (mode !== "link" && (data.shares["3"] < 0.55 || data.shares["3"] > 0.70
+            || data.shares["4"] < 0.15 || data.shares["4"] > 0.30
+            || data.shares["5"] < 0.05 || data.shares["5"] > 0.20)) {
+            err(`英語の${mode}の級別割合が目標から外れています（3級${showPct(data.shares["3"])}・4級${showPct(data.shares["4"])}・5級${showPct(data.shares["5"])}）`);
+          }
         }
         if (after.subjects.english < 25 || after.subjects.english > 35) err(`英語の出題が25〜35問/100問の範囲外です（${after.subjects.english}問）`);
         if (after.socialAverage < 25 || after.socialAverage > 35) err(`社会の出題が25〜35問/100問の範囲外です（${after.socialAverage}問）`);
