@@ -7,7 +7,7 @@
   // 答えの言葉が完全に一致したときだけタグを付ける（「比叡山焼き討ち」を「比叡山」に含めない）。
   const tagsOf = answer => Object.keys(LINK_TAGS).filter(tag => (LINK_TAGS[tag].terms.history || []).includes(answer));
   LinkChain.addSubject({
-    id:"history", name:"歴史", color:"#b7791f",
+    id:"history", name:"歴史", color:"#b7791f", group:"social", groupWeight:1.3,
     async load() {
       if (typeof historyQuestions === "undefined" && !(await LinkChain.loadScript(SRC))) return false;
       if (typeof historyQuestions === "undefined" || !Array.isArray(historyQuestions)) return false;
