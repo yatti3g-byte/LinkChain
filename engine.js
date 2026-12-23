@@ -125,10 +125,6 @@ const LinkChain = (() => {
       const index = weights.findIndex(weight => (value -= weight) < 0);
       return entries[Math.max(0, index)][1];
     };
-    const preferredGrade = pool.reduce((best, q) =>
-      Number.isFinite(q.gradeWeight) && q.gradeWeight > best.weight
-        ? { grade: q.grade, weight: q.gradeWeight }
-        : best, { grade: null, weight: -Infinity }).grade;
     // 同じグループ内の教科は groupMemberWeight で選ぶ。グループを選んだあとに級の重みも適用する。
     const pickSubjectPool = (candidates, weightedGroups = false) => {
       if (!candidates.length) return [];
@@ -180,16 +176,21 @@ const LinkChain = (() => {
     // まず候補から教科を選び、直近問題や上限に達したテーマを避ける場合も同じ教科の中で差し替える。
     // そのため、問題の入れ替えで教科ごとの出題数が大きく変わらない。
     const pickWithinSubject = (arr, { avoidPreviousTags = false, preferShared = false, preserveTags = false } = {}) => {
-      const q0 = pickBalanced(arr);
-      if (!q0) return null;
-      // 選択した教科が級付きで、つながり候補に優先級がない場合は、
-      // その教科の優先級の新しい問題へ切り替える。英語の出題機会を失わず、
-      // 低い級のリンクで級別割合が崩れることも防ぐ（タグが合わなければ mode:new になる）。
-      const preferredItems = q0.grade !== undefined && q0.grade !== preferredGrade
-        ? pool.filter(item => item.subject === q0.subject && item.grade === preferredGrade && fresh(item))
-        : [];
-      const sharedPreferred = preferredItems.filter(item => (item.tags || []).some(tag => (last?.tags || []).includes(tag)));
-      const q = pick(sharedPreferred.length ? sharedPreferred : preferredItems) || q0;
+      const subjectPool = pickSubjectPool(arr, true);
+      if (!subjectPool.length) return null;
+      const subjectId = subjectPool[0].subject;
+      const gradedPool = pool.filter(item => item.subject === subjectId
+        && item.grade !== undefined && Number.isFinite(item.gradeWeight) && item.gradeWeight > 0);
+      let q;
+      if (gradedPool.length) {
+        // まずその教科全体の級別重みで級を選ぶ。選んだ級のつながり候補が
+        // なければ、同じ級の新しい問題へ切り替え、リンク候補の有無で割合を崩さない。
+        const gradePool = pickGradePool(gradedPool);
+        const grade = gradePool[0]?.grade;
+        q = pick(subjectPool.filter(item => item.grade === grade));
+        if (!q) q = pick(pool.filter(item => item.subject === subjectId && item.grade === grade && fresh(item)));
+      } else q = pick(subjectPool);
+      if (!q) return null;
       const isAvoided = item => subjectRecent(item.subject).includes(item.id) || recentWord(item)
         || overusedTheme(item)
         || (avoidPreviousTags && (item.tags || []).some(tag => (last.tags || []).includes(tag)));
