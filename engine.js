@@ -217,8 +217,9 @@ const LinkChain = (() => {
       const eligible = items => items.filter(q => !subjectRecent(q.subject).includes(q.id) && !recentWord(q)
         && !overusedTheme(q)
         && !(breakThemeChain && (q.tags || []).some(tag => (last?.tags || []).includes(tag))));
-      // 1教科だけなら、テーマの有無やテーマの出題上限で候補をしぼらない。
-      if (bySubject.size === 1) {
+      // 1グループだけなら、テーマの有無やテーマの出題上限で候補をしぼらない。
+      const groupCount = new Set(candidates.map(groupOf)).size;
+      if (groupCount === 1) {
         const available = recentSafe(group);
         return pickQuestion(available.length ? available : group);
       }
@@ -226,7 +227,7 @@ const LinkChain = (() => {
       const untagged = group.filter(q => !q.tags || !q.tags.length);
       if (!tagged.length || !untagged.length) {
         const available = eligible(group);
-        return pick(available.length ? available : group);
+        return pickQuestion(available.length ? available : group);
       }
       const preferred = rnd() < 0.8 ? tagged : untagged;
       const primary = eligible(preferred);
