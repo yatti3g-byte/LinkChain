@@ -7,7 +7,7 @@
   // 答えの完全一致だけでテーマを付ける。LinkChain 専用タグは問題データに含めない。
   const tagsOf = answer => Object.keys(LINK_TAGS).filter(tag => (LINK_TAGS[tag].terms.civics || []).includes(answer));
   LinkChain.addSubject({
-    id:"civics", name:"公民", color:"#c2415d",
+    id:"civics", name:"公民", color:"#c2415d", group:"social", groupWeight: 0.8, groupMemberWeight: 2.5,
     async load() {
       if (typeof civicsQuestions === "undefined" && !(await LinkChain.loadScript(SRC))) return false;
       if (typeof civicsQuestions === "undefined" || !Array.isArray(civicsQuestions)) return false;

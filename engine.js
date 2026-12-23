@@ -4,9 +4,9 @@
 // - 記録は linkChainV1 だけに保存する。StudyDesk・GeoDrill の記録は読むだけで、書かない。
 //
 // 教科の形：
-//   { id, name, color,
+//   { id, name, color, group?, groupWeight?, groupMemberWeight?,
 //     load(): Promise<boolean>   データを読み込む。読めなければ false（その教科は休む）
-//     questions(opts): 問題の配列  [{ id, prompt, choices: [4つ], answer: 正解の番号, explain, label, tags: [つながりの id] }]
+//     questions(opts): 問題の配列  [{ id, prompt, choices: [4つ], answer: 正解の番号, explain, label, tags: [つながりの id], grade?, gradeWeight? }]
 //     weak(): Set<問題 id>        ほかのアプリでまちがえた問題（復習で先に出す）
 //     bridge(q, from): 文字      ほかの教科から来たときに、問題文の前に付けるひとこと（なくてもよい） }
 const LinkChain = (() => {
@@ -87,9 +87,17 @@ const LinkChain = (() => {
   // ---- 次の問題の選び方 ----
   // 自分でまちがえた問題は、最初は5問後、再度まちがえたら20問後に復習。直近20問の15%を上限にする。
   // テーマのある苦手を優先し、テーマのない苦手の次は必ずテーマのある問題へ戻す。
-  function pickNext({ pool, last, state, weak, rnd, weakEnabled = state.weakEnabled !== false, maxTagStreak = 10, maxThemeShare = 0.5, reviewLimit = 3, reviewWindow = 20, subjectRecentLimit = 12, subjectRecentForAll = true, recentEnglishWordWindow = 50, newKnowledgeWeights = { english: 2, civics: 3, kokugo: 1 } }) {
+  function pickNext({ pool, last, state, weak, rnd, weakEnabled = state.weakEnabled !== false, maxTagStreak = 10, maxThemeShare = 0.5, reviewLimit = 3, reviewWindow = 20, subjectRecentLimit = 12, subjectRecentForAll = true, recentEnglishWordWindow = 50 }) {
     const recentIds = new Set(state.recentIds || []);
     const recentBySubject = state.recentBySubject || {};
+    const gradedBySubject = new Map();
+    const gradedPoolFor = subjectId => {
+      if (!gradedBySubject.has(subjectId)) {
+        gradedBySubject.set(subjectId, pool.filter(item => item.subject === subjectId
+          && item.grade !== undefined && Number.isFinite(item.gradeWeight) && item.gradeWeight > 0));
+      }
+      return gradedBySubject.get(subjectId);
+    };
     const subjectSizes = new Map();
     for (const q of pool) if (q.subject) subjectSizes.set(q.subject, (subjectSizes.get(q.subject) || 0) + 1);
     const smallestSubjectSize = Math.min(...subjectSizes.values());
@@ -105,14 +113,85 @@ const LinkChain = (() => {
     const reviewCapped = reviewCount >= reviewLimit;
     const pendingDue = q => (state.miss[q.id] || 0) > 0 && state.due[q.id] !== undefined && state.due[q.id] <= state.attempts;
     const fresh = q => !recentIds.has(q.id) && !recentWord(q) && !pendingDue(q) && (!last || q.id !== last.id);
-    const pick = arr => arr[Math.floor(rnd() * arr.length)];
+    const pick = arr => arr.length ? arr[Math.floor(rnd() * arr.length)] : null;
+    // グループは教科側の設定で決める。設定がない教科は、それぞれ独立したグループとして扱う。
+    const subjectConfig = id => subjects.find(subject => subject.id === id);
+    const groupOf = q => subjectConfig(q.subject)?.group || q.subject;
+    const groupWeightOf = q => {
+      const weight = Number(subjectConfig(q.subject)?.groupWeight);
+      return Number.isFinite(weight) && weight > 0 ? weight : 1;
+    };
+    const memberWeightOf = q => {
+      const weight = Number(subjectConfig(q.subject)?.groupMemberWeight);
+      return Number.isFinite(weight) && weight > 0 ? weight : 1;
+    };
+    const weightedPick = entries => {
+      if (!entries.length) return null;
+      const weights = entries.map(([, questions]) => memberWeightOf(questions[0]));
+      const total = weights.reduce((sum, weight) => sum + weight, 0);
+      let value = rnd() * total;
+      const index = weights.findIndex(weight => (value -= weight) < 0);
+      return entries[Math.max(0, index)][1];
+    };
+    // 同じグループ内の教科は groupMemberWeight で選ぶ。グループを選んだあとに級の重みも適用する。
+    const pickSubjectPool = (candidates, weightedGroups = false) => {
+      if (!candidates.length) return [];
+      const groups = new Map();
+      for (const q of candidates) {
+        const key = groupOf(q);
+        if (!groups.has(key)) groups.set(key, new Map());
+        const bySubject = groups.get(key);
+        if (!bySubject.has(q.subject)) bySubject.set(q.subject, []);
+        bySubject.get(q.subject).push(q);
+      }
+      const entries = [...groups.entries()];
+      let selected;
+      if (weightedGroups) {
+        const weights = entries.map(([, bySubject]) => groupWeightOf(bySubject.values().next().value[0]));
+        const total = weights.reduce((sum, weight) => sum + weight, 0);
+        let value = rnd() * total;
+        let index = weights.findIndex(weight => (value -= weight) < 0);
+        selected = entries[Math.max(0, index)];
+      } else selected = pick(entries);
+      // グループ内の教科も、データ側の groupMemberWeight で選ぶ。
+      return weightedPick([...selected[1].entries()]);
+    };
+    const pickGradePool = (arr, weightField = "gradeWeight") => {
+      if (!arr.length) return [];
+      // 級の情報を持つ候補では、問題数に左右されず指定モードの級別重みで選ぶ。
+      // 候補が一部の級に限られるときは、存在する級の重みを合計100%に正規化する。
+      if (arr.every(q => q.grade !== undefined && Number.isFinite(q[weightField]) && q[weightField] > 0)) {
+        const byGrade = new Map();
+        for (const q of arr) {
+          if (!byGrade.has(q.grade)) byGrade.set(q.grade, { weight: q[weightField], items: [] });
+          byGrade.get(q.grade).items.push(q);
+        }
+        const grades = [...byGrade.values()];
+        const total = grades.reduce((sum, grade) => sum + grade.weight, 0);
+        let value = rnd() * total;
+        for (const grade of grades) {
+          value -= grade.weight;
+          if (value < 0) return grade.items;
+        }
+      }
+      return arr;
+    };
+    const pickQuestion = (arr, weightField = "gradeWeight") => pick(pickGradePool(arr, weightField));
+    const pickBalanced = candidates => pickQuestion(pickSubjectPool(candidates, true));
     const themeWindow = (state.themeRecent || []).length;
     const overusedTheme = q => themeWindow > 0 && (q.tags || []).some(tag =>
       (state.themeCounts && state.themeCounts[tag] || 0) >= Math.max(1, Math.floor((themeWindow + 1) * maxThemeShare)));
     // まず候補から教科を選び、直近問題や上限に達したテーマを避ける場合も同じ教科の中で差し替える。
     // そのため、問題の入れ替えで教科ごとの出題数が大きく変わらない。
     const pickWithinSubject = (arr, { avoidPreviousTags = false, preferShared = false, preserveTags = false } = {}) => {
-      const q = pick(arr);
+      const subjectPool = pickSubjectPool(arr, true);
+      if (!subjectPool.length) return null;
+      let q;
+      if (subjectPool[0].grade !== undefined) {
+        // リンク候補にある級を使い、候補がない級でリンク自体を切らない。
+        q = pick(pickGradePool(subjectPool, "linkGradeWeight"));
+      } else q = pick(subjectPool);
+      if (!q) return null;
       const isAvoided = item => subjectRecent(item.subject).includes(item.id) || recentWord(item)
         || overusedTheme(item)
         || (avoidPreviousTags && (item.tags || []).some(tag => (last.tags || []).includes(tag)));
@@ -125,14 +204,14 @@ const LinkChain = (() => {
       if (preferShared) {
         const shared = alternatives.filter(item => (item.tags || []).some(tag => (last?.tags || []).includes(tag)));
         const sameShared = sameTags.filter(item => (item.tags || []).some(tag => (last?.tags || []).includes(tag)));
-        if (sameShared.length) return pick(sameShared);
-        if (shared.length) return pick(shared);
+        if (sameShared.length) return pickQuestion(sameShared, "linkGradeWeight");
+        if (shared.length) return pickQuestion(shared, "linkGradeWeight");
         const taggedAlternatives = alternatives.filter(item => item.tags && item.tags.length);
-        if (taggedAlternatives.length) return pick(taggedAlternatives);
+        if (taggedAlternatives.length) return pickQuestion(taggedAlternatives, "linkGradeWeight");
         return q; // つながる候補群から、テーマのない問題へ入れ替えない。
       }
-      if (preserveTags && sameTags.length) return pick(sameTags);
-      return alternatives.length ? pick(alternatives) : q;
+      if (preserveTags && sameTags.length) return pickQuestion(sameTags, "linkGradeWeight");
+      return alternatives.length ? pickQuestion(alternatives, "linkGradeWeight") : q;
     };
     // 同じテーマが続きすぎたら、次はそのテーマと重ならない新しい問題へ切り替える。
     // 教科名・テーマ名に依存せず、タグの連続数だけで判断する。
@@ -140,74 +219,81 @@ const LinkChain = (() => {
     // 復習の期限は消さずに保留できる。直近20問に復習が3問あれば、ほかの問題を先に出す。
     const due = pool.filter(q => (state.miss[q.id] || 0) > 0 && (!last || q.id !== last.id) && !recentWord(q) && state.due[q.id] !== undefined && state.due[q.id] <= state.attempts)
       .sort((a, b) => state.due[a.id] - state.due[b.id]);
-    if (due.length && reviewCount < reviewLimit) return { q: due[0], mode: "review" };
+    if (due.length && reviewCount < reviewLimit) {
+      const earliest = state.due[due[0].id];
+      const sameDue = due.filter(q => state.due[q.id] === earliest);
+      return { q: pickBalanced(sameDue), mode: "review" };
+    }
 
     // テーマのない苦手を出した直後は、テーマのある問題を選んでつながりに戻す。
     const taggedFresh = pool.filter(q => fresh(q) && q.tags && q.tags.length);
-    const pickBalanced = candidates => {
-      if (!candidates.length) return null;
-      const bySubject = new Map();
-      for (const q of candidates) {
-        if (!bySubject.has(q.subject)) bySubject.set(q.subject, []);
-        bySubject.get(q.subject).push(q);
-      }
-      // 先に教科を等しい確率で選び、その教科の中だけで直近・テーマ上限を避ける。
-      const group = pick([...bySubject.values()]);
+    const pickBalancedFresh = (candidates, { preferShared = false, preserveGrade = false } = {}) => {
+      const group = pickSubjectPool(candidates, true);
+      if (!group.length) return null;
+      let gradeGroup;
+      if (preserveGrade && group[0].grade !== undefined) {
+        const subjectPool = gradedPoolFor(group[0].subject);
+        const selectedGrade = pickGradePool(subjectPool, "newGradeWeight")[0]?.grade;
+        gradeGroup = group.filter(item => item.grade === selectedGrade);
+        if (!gradeGroup.length) gradeGroup = subjectPool.filter(item =>
+          item.grade === selectedGrade && fresh(item) && item.tags && item.tags.length);
+      } else gradeGroup = pickGradePool(group, "weakGradeWeight");
+      if (!gradeGroup.length) return null;
       const avoided = q => subjectRecent(q.subject).includes(q.id) || recentWord(q) || overusedTheme(q)
         || (breakThemeChain && (q.tags || []).some(tag => (last?.tags || []).includes(tag)));
-      const alternatives = group.filter(q => !avoided(q));
-      return pick(alternatives.length ? alternatives : group);
+      const available = gradeGroup.filter(q => !avoided(q));
+      const shared = preferShared && !breakThemeChain && last?.tags?.length
+        ? available.filter(q => (q.tags || []).some(tag => last.tags.includes(tag)))
+        : [];
+      const alternatives = shared.length ? shared : available;
+      return pickQuestion(alternatives.length ? alternatives : gradeGroup);
     };
     // 新しい知識では、複数教科を選んでいるときだけテーマ付き80%・テーマなし20%を目安にする。
     // 1教科だけならテーマの有無で候補をしぼらず、全問題を選べるようにする。
     const pickNewKnowledge = candidates => {
       if (!candidates.length) return null;
-      const bySubject = new Map();
-      for (const q of candidates) {
-        if (!bySubject.has(q.subject)) bySubject.set(q.subject, []);
-        bySubject.get(q.subject).push(q);
-      }
-      // つながりが切れたときは、短い問題を多く解ける英語は2倍、国語は標準（1倍）の重みで選ぶ。
-      const weightedGroups = [...bySubject.entries()].flatMap(([id, items]) => Array(Math.max(1, newKnowledgeWeights[id] || 1)).fill(items));
-      const group = pick(weightedGroups);
+      // 新しい知識では、教科設定の groupWeight でグループを選び、同じグループ内の教科は groupMemberWeight に従って選ぶ。
+      const group = pickSubjectPool(candidates, true);
+      if (!group.length) return null;
+      // テーマ付き／なしを分ける前に級を決め、テーマの偏りで級の割合が崩れないようにする。
+      const gradeGroup = pickGradePool(group, "newGradeWeight");
       const recentSafe = items => items.filter(q => !subjectRecent(q.subject).includes(q.id) && !recentWord(q));
       const eligible = items => items.filter(q => !subjectRecent(q.subject).includes(q.id) && !recentWord(q)
         && !overusedTheme(q)
         && !(breakThemeChain && (q.tags || []).some(tag => (last?.tags || []).includes(tag))));
-      // 1教科だけなら、テーマの有無やテーマの出題上限で候補をしぼらない。
-      if (bySubject.size === 1) {
-        const available = recentSafe(group);
-        return pick(available.length ? available : group);
+      // 1グループだけなら、テーマの有無やテーマの出題上限で候補をしぼらない。
+      const groupCount = new Set(candidates.map(groupOf)).size;
+      if (groupCount === 1) {
+        const available = recentSafe(gradeGroup);
+        return pickQuestion(available.length ? available : gradeGroup);
       }
-      const tagged = group.filter(q => q.tags && q.tags.length);
-      const untagged = group.filter(q => !q.tags || !q.tags.length);
+      const tagged = gradeGroup.filter(q => q.tags && q.tags.length);
+      const untagged = gradeGroup.filter(q => !q.tags || !q.tags.length);
       if (!tagged.length || !untagged.length) {
-        const available = eligible(group);
-        return pick(available.length ? available : group);
+        const available = eligible(gradeGroup);
+        return pickQuestion(available.length ? available : gradeGroup);
       }
       const preferred = rnd() < 0.8 ? tagged : untagged;
       const primary = eligible(preferred);
-      if (primary.length) return pick(primary);
+      if (primary.length) return pickQuestion(primary);
       // 選んだ種類がすべて直近・上限対象なら、同じ教科の反対側の種類へ広げる。
       const other = eligible(preferred === tagged ? untagged : tagged);
-      if (other.length) return pick(other);
-      const recent = recentSafe(group);
-      return pick(recent.length ? recent : group);
+      if (other.length) return pickQuestion(other);
+      const recent = recentSafe(gradeGroup);
+      return pickQuestion(recent.length ? recent : gradeGroup);
     };
     if (state.forceTaggedNext && taggedFresh.length) {
-      return { q: pickBalanced(taggedFresh), mode: "new" };
+      const q = pickBalancedFresh(taggedFresh, { preserveGrade: true });
+      if (q) return { q, mode: "new" };
     }
 
     // 8問に1回を目安に、ほかのアプリの苦手を復習する。
     // 前の問題とテーマがつながる苦手を優先するが、mode は weak のままにして
     // 「つないだ数」の意味（通常の link 出題だけ）を変えない。
     if (weakEnabled && state.attempts % 8 === 7) {
-      const others = pool.filter(q => fresh(q) && weak.has(q.id));
+      const others = pool.filter(q => weak.has(q.id));
       if (others.length) {
-        const shared = !breakThemeChain && last && last.tags && last.tags.length
-          ? others.filter(q => (q.tags || []).some(tag => last.tags.includes(tag))) : [];
-        const crossShared = shared.filter(q => q.subject !== last.subject);
-        const q = pickBalanced(crossShared.length ? crossShared : shared.length ? shared : others);
+        const q = pickBalancedFresh(others, { preferShared: true });
         if (q) return { q, mode: "weak" };
       }
     }
@@ -216,16 +302,20 @@ const LinkChain = (() => {
       const cross = pool.filter(q => fresh(q) && q.subject !== last.subject && share(q));
       if (cross.length) {
         const q = pickWithinSubject(cross, { avoidPreviousTags: breakThemeChain, preferShared: !breakThemeChain });
-        const via = last.tags.find(t => q.tags && q.tags.includes(t));
-        if (!breakThemeChain && via && !overusedTheme(q) && !subjectRecent(q.subject).includes(q.id)) return { q, mode: "link", via };
-        return { q, mode: "new" };
+        if (q) {
+          const via = last.tags.find(t => q.tags && q.tags.includes(t));
+          if (!breakThemeChain && via && !overusedTheme(q) && !subjectRecent(q.subject).includes(q.id)) return { q, mode: "link", via };
+          return { q, mode: "new" };
+        }
       }
       const same = pool.filter(q => fresh(q) && q.subject === last.subject && share(q));
       if (same.length) {
         const q = pickWithinSubject(same, { avoidPreviousTags: breakThemeChain, preferShared: !breakThemeChain });
-        const via = last.tags.find(t => q.tags && q.tags.includes(t));
-        if (!breakThemeChain && via && !overusedTheme(q) && !(recentBySubject[q.subject] || []).includes(q.id)) return { q, mode: "related", via };
-        return { q, mode: "new" };
+        if (q) {
+          const via = last.tags.find(t => q.tags && q.tags.includes(t));
+          if (!breakThemeChain && via && !overusedTheme(q) && !(recentBySubject[q.subject] || []).includes(q.id)) return { q, mode: "related", via };
+          return { q, mode: "new" };
+        }
       }
     }
     // つながる相手がないときも、テーマのない問題を「新しい知識」として出す。

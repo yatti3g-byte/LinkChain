@@ -3,10 +3,36 @@
 //   /ThinkTrace/shared/words.js の WORDS（[{ word, grade: "5"|"4"|"3", pos, ja, proper? }]）
 //   localStorage の wordCardsV1（StudyDesk の単語カード。{ words: { 単語: { review: true/false } } }）… 読むだけ
 // 問題：意味 → 英単語、英単語 → 意味 の2通り（4択）。級は StudyDesk と同じく 5級だけ／4級まで／3級まで。
+// 各問題にモード別の級重みを付ける。リンクは候補の少ない級も使い、新知識・苦手で3級寄りに補正する。
 (() => {
   "use strict";
   const SRC = "/ThinkTrace/shared/words.js";
   const LEVELS = { "5": ["5"], "4": ["5", "4"], "3": ["5", "4", "3"] };
+  // 3級までの全体目標。リンク・新知識・苦手は下のモード別重みで調整する。
+  const GRADE_WEIGHTS = {
+    "5": { "5": 100 },
+    "4": { "4": 65, "5": 35 },
+    "3": { "3": 60, "4": 25, "5": 15 },
+  };
+  // テーマによって3級語が少ないため、つながりでは候補がある3級を優先する。
+  // 基本の級別目標60/25/15は維持し、リンク候補の不足分を新知識・苦手も含めて全体で補う。
+  const LINK_GRADE_WEIGHTS = {
+    "5": { "5": 100 },
+    "4": { "4": 65, "5": 35 },
+    "3": { "3": 83, "4": 12, "5": 5 },
+  };
+  // 新しい知識は候補が広く、極端な3級寄せはしない。テーマ不足の補正はテーマ追加で行う。
+  const NEW_GRADE_WEIGHTS = {
+    "5": { "5": 100 },
+    "4": { "4": 65, "5": 35 },
+    "3": { "3": 68, "4": 22, "5": 10 },
+  };
+  // 苦手復習も3級を70%に寄せ、全体の60/25/15に近づける。
+  const WEAK_GRADE_WEIGHTS = {
+    "5": { "5": 100 },
+    "4": { "4": 65, "5": 35 },
+    "3": { "3": 65, "4": 23, "5": 12 },
+  };
   let words = [];
   const show = w => (w.proper ? w.word[0].toUpperCase() + w.word.slice(1) : w.word);
   const short = ja => ja.replace(/：.*/, "").trim();
@@ -18,7 +44,7 @@
   const tagsOf = word => Object.keys(LINK_TAGS).filter(t => (LINK_TAGS[t].terms.english || []).includes(word));
 
   LinkChain.addSubject({
-    id: "english", name: "英語", color: "#7a5af8",
+    id: "english", name: "英語", color: "#7a5af8", groupWeight: 1.0,
     async load() {
       if (typeof WORDS === "undefined" && !(await LinkChain.loadScript(SRC))) return false;
       words = (typeof WORDS !== "undefined" && Array.isArray(WORDS) ? WORDS : []).filter(w => w && /^[a-z]+$/.test(w.word) && w.ja);
@@ -26,6 +52,10 @@
     },
     questions({ grade = "5", rnd = Math.random } = {}) {
       const pool = words.filter(w => (LEVELS[grade] || LEVELS["5"]).includes(w.grade));
+      const gradeWeights = GRADE_WEIGHTS[grade] || GRADE_WEIGHTS["5"];
+      const linkGradeWeights = LINK_GRADE_WEIGHTS[grade] || gradeWeights;
+      const newGradeWeights = NEW_GRADE_WEIGHTS[grade] || gradeWeights;
+      const weakGradeWeights = WEAK_GRADE_WEIGHTS[grade] || gradeWeights;
       const out = [];
       for (const w of pool) {
         const targetTags = tagsOf(w.word);
@@ -55,13 +85,13 @@
         if (wrong.length < 3) continue;
         const tags = targetTags;
         out.push({
-          id: `en:ja2en:${w.word}`, subject: "english", label: show(w), tags, word: w.word,
+          id: `en:ja2en:${w.word}`, subject: "english", label: show(w), tags, word: w.word, grade: w.grade, gradeWeight: gradeWeights[w.grade] || 0, linkGradeWeight: linkGradeWeights[w.grade] || 0, newGradeWeight: newGradeWeights[w.grade] || 0, weakGradeWeight: weakGradeWeights[w.grade] || 0,
           prompt: `「${w.ja}」を表す英単語は？`,
           choices: [show(w), ...wrong.map(show)], answer: 0, lang: "en",
           explain: `${show(w)}：${short(w.ja)}（英検${w.grade}級）`,
         });
         out.push({
-          id: `en:en2ja:${w.word}`, subject: "english", label: show(w), tags, word: w.word,
+          id: `en:en2ja:${w.word}`, subject: "english", label: show(w), tags, word: w.word, grade: w.grade, gradeWeight: gradeWeights[w.grade] || 0, linkGradeWeight: linkGradeWeights[w.grade] || 0, newGradeWeight: newGradeWeights[w.grade] || 0, weakGradeWeight: weakGradeWeights[w.grade] || 0,
           prompt: `英単語「${show(w)}」の意味は？`, promptLang: "en",
           choices: [short(w.ja), ...wrong.map(x => short(x.ja))], answer: 0,
           explain: `${show(w)}：${short(w.ja)}（英検${w.grade}級）`,
