@@ -588,7 +588,7 @@ const civicsSubject = LC.subjects.find(s => s.id === "civics");
 if (!civicsSubject) err("公民の教科が登録されていません");
 else {
   const questions = civicsSubject.questions({ grade: "3" });
-  if (questions.length !== 50) err(`公民の問題が50問ではありません（${questions.length}問）`);
+  if (questions.length !== 55) err(`公民の問題が55問ではありません（${questions.length}問）`);
   for (const q of questions) if (!/^civics:c\d{3}$/.test(q.id)) err(`公民の問題 id が正しくありません（${q.id}）`);
   for (const q of questions) {
     const source = civicsData.find(item => `civics:${item.id}` === q.id);
@@ -1631,7 +1631,7 @@ for (const grade of ["5", "4", "3"]) {
       if ((after.mostCommon[0]?.[1] || 0) > 35) err(`最も多く出た英単語が35回を超えています（${after.mostCommon[0][0]} ${after.mostCommon[0][1]}回）`);
       if (after.maxTagStreak > 10) err(`同じテーマの link/related 最長が10問を超えています（${after.maxTagStreak}問）`);
       if (after.maxThemeCount > 50) err(`100問シミュレーションで1テーマが半分を超えています（${after.maxThemeCount}問）`);
-      // 3級割合は、正答率80%・要復習0語（通常のつながり中心）で測る。現状実測48.6%に対し、単語追加などの小さな変動でCIが落ちないよう45%を下限にする。次のテーマ追加PRで候補を増やし、実測を確認して基準を引き上げる。
+      // 3級割合は、正答率80%・要復習0語（通常のつながり中心）で測る。今回の実測は57.9%なので、少し下の55%を下限にする。
       if (accuracy === 0.80 && weakCount === 0 && after.englishGrades["3"] < 0.55) {
         err(`正答率80%・要復習0語の3級割合が55%未満です（${showPct(after.englishGrades["3"])}）`);
       }
