@@ -3,12 +3,12 @@
 //   /ThinkTrace/shared/words.js の WORDS（[{ word, grade: "5"|"4"|"3", pos, ja, proper? }]）
 //   localStorage の wordCardsV1（StudyDesk の単語カード。{ words: { 単語: { review: true/false } } }）… 読むだけ
 // 問題：意味 → 英単語、英単語 → 意味 の2通り（4択）。級は StudyDesk と同じく 5級だけ／4級まで／3級まで。
-// 各問題に grade と gradeWeight を付け、engine.js が新しい知識・つながり・苦手のすべてで級の割合をそろえる。
+// 各問題にモード別の級重みを付ける。リンクは候補の少ない級も使い、新知識・苦手で3級寄りに補正する。
 (() => {
   "use strict";
   const SRC = "/ThinkTrace/shared/words.js";
   const LEVELS = { "5": ["5"], "4": ["5", "4"], "3": ["5", "4", "3"] };
-  // 選んだ級を中心にする割合。engine.js は候補の種類を問わず、この重みを使う。
+  // 3級までの全体目標。リンク・新知識・苦手は下のモード別重みで調整する。
   const GRADE_WEIGHTS = {
     "5": { "5": 100 },
     "4": { "4": 65, "5": 35 },
