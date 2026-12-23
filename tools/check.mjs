@@ -1494,7 +1494,7 @@ for (const grade of ["5", "4", "3"]) {
         const data = summary.englishGradesByMode[mode];
         return `${mode} ${data.total ? `3級 ${showPct(data.shares["3"])}・4級 ${showPct(data.shares["4"])}・5級 ${showPct(data.shares["5"])}` : "英語なし"}`;
       }).join("／");
-      console.log(`    英語の級（新知識／つながり／苦手）：変更前 ${modeGradeText(before)} → 変更後 ${modeGradeText(after)}`);
+      if (before) console.log(`    英語の級（新知識／つながり／苦手）：変更前 ${modeGradeText(before)} → 変更後 ${modeGradeText(after)}`);\n      else console.log(`    英語の級（新知識／つながり／苦手）：${modeGradeText(after)}`);
       console.log(`    教科平均：${Object.keys(after.subjects).map(id => `${id} ${before ? before.subjects[id] + "→" : ""}${after.subjects[id]}`).join("／")}／社会合計 ${before ? before.socialAverage + "→" : ""}${after.socialAverage}問／公民 ${after.subjects.civics}問`);
       console.log(`    英語：${after.subjects.english}問/100問・${after.englishKinds}種類・最多 ${after.mostCommon[0]} ${after.mostCommon[1]}回`);
       console.log(`    link/related最長 ${after.maxTagStreak}問、最大テーマ ${after.maxThemeCount}問`);
