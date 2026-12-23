@@ -212,13 +212,17 @@ const LinkChain = (() => {
 
     // テーマのない苦手を出した直後は、テーマのある問題を選んでつながりに戻す。
     const taggedFresh = pool.filter(q => fresh(q) && q.tags && q.tags.length);
-    const pickBalancedFresh = candidates => {
+    const pickBalancedFresh = (candidates, { preferShared = false } = {}) => {
       const group = pickSubjectPool(candidates, true);
       if (!group.length) return null;
       const gradeGroup = pickGradePool(group);
       const avoided = q => subjectRecent(q.subject).includes(q.id) || recentWord(q) || overusedTheme(q)
         || (breakThemeChain && (q.tags || []).some(tag => (last?.tags || []).includes(tag)));
-      const alternatives = gradeGroup.filter(q => !avoided(q));
+      const available = gradeGroup.filter(q => !avoided(q));
+      const shared = preferShared && !breakThemeChain && last?.tags?.length
+        ? available.filter(q => (q.tags || []).some(tag => last.tags.includes(tag)))
+        : [];
+      const alternatives = shared.length ? shared : available;
       return pickQuestion(alternatives.length ? alternatives : gradeGroup);
     };
     // 新しい知識では、複数教科を選んでいるときだけテーマ付き80%・テーマなし20%を目安にする。
@@ -267,12 +271,9 @@ const LinkChain = (() => {
     // 前の問題とテーマがつながる苦手を優先するが、mode は weak のままにして
     // 「つないだ数」の意味（通常の link 出題だけ）を変えない。
     if (weakEnabled && state.attempts % 8 === 7) {
-      const others = pool.filter(q => fresh(q) && weak.has(q.id));
+      const others = pool.filter(q => weak.has(q.id));
       if (others.length) {
-        const shared = !breakThemeChain && last && last.tags && last.tags.length
-          ? others.filter(q => (q.tags || []).some(tag => last.tags.includes(tag))) : [];
-        const crossShared = shared.filter(q => q.subject !== last.subject);
-        const q = pickBalancedFresh(crossShared.length ? crossShared : shared.length ? shared : others);
+        const q = pickBalancedFresh(others, { preferShared: true });
         if (q) return { q, mode: "weak" };
       }
     }
