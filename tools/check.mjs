@@ -1672,6 +1672,8 @@ if (runExtendedSimulations) {  const pool = loaded.flatMap(s => s.questions({ gr
   }
 }
  
+
+  }
 // 地理だけ・英語だけ・国語だけ・6教科のどの場合も、テーマのない問題が「新しい知識」として選ばれる。
 {
   const allPool = loaded.flatMap(s => s.questions({ grade: "4" }));
@@ -1703,9 +1705,7 @@ if (runExtendedSimulations) {  const pool = loaded.flatMap(s => s.questions({ gr
     const minimumCoverage = name === "6教科" ? 0.1 : 0.5;
     console.log(`${name}：テーマのない問題 ${seenAsNew.size}/${untagged.size}種類（${(coverage * 100).toFixed(1)}%）を新しい知識として出題、全問題 ${seen.size}/${pool.length}種類`);
     if (untagged.size && coverage < minimumCoverage) err(`${name}でテーマのない問題の出題種類が基準を下回っています（${(coverage * 100).toFixed(1)}%、基準${(minimumCoverage * 100).toFixed(0)}%）`);
-    if (untagged.size && !seenAsNew.size) err(`${name}でテーマのない問題が新しい知識として出題されていません`);
-  }
-}
+    if (untagged.size && !seenAsNew.size) err(`${name}でテーマのない問題が新しい知識として出題されていません`);}
 
 
     }
