@@ -3,6 +3,7 @@
 //   /ThinkTrace/shared/words.js の WORDS（[{ word, grade: "5"|"4"|"3", pos, ja, proper? }]）
 //   localStorage の wordCardsV1（StudyDesk の単語カード。{ words: { 単語: { review: true/false } } }）… 読むだけ
 // 問題：意味 → 英単語、英単語 → 意味 の2通り（4択）。級は StudyDesk と同じく 5級だけ／4級まで／3級まで。
+// 各問題に grade と gradeWeight を付け、engine.js が新しい知識・つながり・苦手のすべてで級の割合をそろえる。
 (() => {
   "use strict";
   const SRC = "/ThinkTrace/shared/words.js";
