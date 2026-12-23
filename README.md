@@ -58,6 +58,6 @@ node tools/check.mjs ../ThinkTrace ../GeoDrill
 
 画面は、3つのリポジトリを同じフォルダにならべて（`ThinkTrace/`・`GeoDrill/`・`LinkChain/`）そのフォルダで `python3 -m http.server 8000` を動かし、http://localhost:8000/LinkChain/ を開きます。
 
-通常の検査は `node tools/check.mjs ../ThinkTrace ../GeoDrill`。現在の6教科・英語3級までの100問×20回の検査は毎回実行します。過去の追加変更を含む拡張シミュレーションは `--extended-simulations`、変更前の picker との比較は `--compare-before-balance` を付けて必要なときだけ実行します。
+通常の検査は `node tools/check.mjs ../ThinkTrace ../GeoDrill`。現在の6教科・英語3級までの100問×20回の検査は毎回実行します。4級の300問×20回の拡張シミュレーションは `--extended-simulations`、変更前の picker との比較は `--compare-before-balance` を付けて必要なときだけ実行します。
 
 英検®は公益財団法人 日本英語検定協会の登録商標です。
