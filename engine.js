@@ -176,7 +176,7 @@ const LinkChain = (() => {
       }
       return arr;
     };
-    const pickQuestion = arr => pick(pickGradePool(arr));
+    const pickQuestion = (arr, weightField = "gradeWeight") => pick(pickGradePool(arr, weightField));
     const pickBalanced = candidates => pickQuestion(pickSubjectPool(candidates, true));
     const themeWindow = (state.themeRecent || []).length;
     const overusedTheme = q => themeWindow > 0 && (q.tags || []).some(tag =>
@@ -197,7 +197,6 @@ const LinkChain = (() => {
         || (avoidPreviousTags && (item.tags || []).some(tag => (last.tags || []).includes(tag)));
       if (!isAvoided(q)) return q;
       const alternatives = pool.filter(item => item.subject === q.subject && fresh(item) && !isAvoided(item));
-      if (q.grade !== undefined && !alternatives.some(item => item.grade === q.grade)) return null;
       const sameTags = alternatives.filter(item => {
         const a = [...(item.tags || [])].sort(), b = [...(q.tags || [])].sort();
         return a.length === b.length && a.every((tag, i) => tag === b[i]);
@@ -205,14 +204,14 @@ const LinkChain = (() => {
       if (preferShared) {
         const shared = alternatives.filter(item => (item.tags || []).some(tag => (last?.tags || []).includes(tag)));
         const sameShared = sameTags.filter(item => (item.tags || []).some(tag => (last?.tags || []).includes(tag)));
-        if (sameShared.length) return pickQuestion(sameShared);
-        if (shared.length) return pickQuestion(shared);
+        if (sameShared.length) return pickQuestion(sameShared, "linkGradeWeight");
+        if (shared.length) return pickQuestion(shared, "linkGradeWeight");
         const taggedAlternatives = alternatives.filter(item => item.tags && item.tags.length);
-        if (taggedAlternatives.length) return pickQuestion(taggedAlternatives);
+        if (taggedAlternatives.length) return pickQuestion(taggedAlternatives, "linkGradeWeight");
         return q; // つながる候補群から、テーマのない問題へ入れ替えない。
       }
-      if (preserveTags && sameTags.length) return pickQuestion(sameTags);
-      return alternatives.length ? pickQuestion(alternatives) : q;
+      if (preserveTags && sameTags.length) return pickQuestion(sameTags, "linkGradeWeight");
+      return alternatives.length ? pickQuestion(alternatives, "linkGradeWeight") : q;
     };
     // 同じテーマが続きすぎたら、次はそのテーマと重ならない新しい問題へ切り替える。
     // 教科名・テーマ名に依存せず、タグの連続数だけで判断する。
