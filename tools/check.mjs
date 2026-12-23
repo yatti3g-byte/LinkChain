@@ -876,7 +876,7 @@ for (const [theme, expected] of Object.entries(expectedEnglishTerms)) {
   const actual = TAGS[theme]?.terms?.english || [];
   if (actual.join("|") !== expected.join("|")) err(`英語の「${theme}」テーマは関連語だけを正しい順で登録してください`);
 }
-// テーマ別に整理した除外語。別テーマへ移しても復活しないよう、一覧の全語を全テーマ横断で検査する。
+// 以前からの「そのテーマでは使わない」語。別テーマでの使用は許可する。
 const excludedThemeEnglishTerms = {
   rain: ["condition", "sudden", "suddenly"],
   snow: ["condition", "sudden", "suddenly"],
@@ -885,13 +885,20 @@ const excludedThemeEnglishTerms = {
   sea: ["abroad", "foreign", "international", "journey"],
   river: ["across", "length", "direction"],
   mountain: ["danger", "dangerous", "safety", "safely", "strength", "length"],
+};
+for (const [theme, excluded] of Object.entries(excludedThemeEnglishTerms)) {
+  const actual = TAGS[theme]?.terms?.english || [];
+  for (const word of excluded) if (actual.includes(word)) err(`英語の「${theme}」テーマに関係の薄い「${word}」が残っています`);
+}
+// 今回の除外語はテーマを移しても復活させない。カテゴリ別に記録し、全テーマ横断で検査する。
+const excludedEverywhereEnglishTerms = {
   earthquakeVolcano: ["power", "powerful", "suddenly"],
   society: ["activity", "event", "ceremony", "resource"],
   life: ["condition"],
   farm: ["technology", "machine", "resource"],
   japan: ["technology"],
 };
-const excludedEnglishWords = new Set(Object.values(excludedThemeEnglishTerms).flat());
+const excludedEnglishWords = new Set(Object.values(excludedEverywhereEnglishTerms).flat());
 for (const [theme, data] of Object.entries(TAGS)) {
   for (const word of data.terms?.english || []) {
     if (excludedEnglishWords.has(word)) err(`英単語「${word}」は除外対象のため「${theme}」テーマにも登録できません`);
@@ -909,7 +916,7 @@ for (const [theme, excluded] of Object.entries({
 const themesForEnglishWord = word => Object.entries(TAGS)
   .filter(([, data]) => (data.terms?.english || []).includes(word))
   .map(([theme]) => theme);
-for (const [word, expectedTheme] of [["gardener", "farm"], ["international", "society"], ["sudden", "earthquakeVolcano"]]) {
+for (const [word, expectedTheme] of [["gardener", "farm"], ["international", "society"], ["sudden", "earthquakeVolcano"], ["danger", "earthquakeVolcano"], ["dangerous", "earthquakeVolcano"], ["safety", "earthquakeVolcano"], ["safely", "earthquakeVolcano"]]) {
   const actual = themesForEnglishWord(word);
   if (actual.length !== 1 || actual[0] !== expectedTheme) {
     err(`英単語「${word}」は「${expectedTheme}」テーマだけに登録してください（現在：${actual.join("・") || "なし"}）`);
