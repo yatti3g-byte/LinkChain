@@ -1457,8 +1457,16 @@ for (const grade of ["5", "4", "3"]) {
       console.log(`    教科平均：${Object.keys(after.subjects).map(id => `${id} ${before.subjects[id]}→${after.subjects[id]}`).join("／")}／社会合計 ${before.socialAverage}→${after.socialAverage}問`);
       console.log(`    link/related最長 ${before.maxTagStreak}→${after.maxTagStreak}問、最大テーマ ${before.maxThemeCount}→${after.maxThemeCount}問`);
       console.log(`    直近30問以内の同じ答え ${showPct(before.repeatedAnswers)}→${showPct(after.repeatedAnswers)}、テーマのない英単語 ${showPct(before.untaggedEnglish)}→${showPct(after.untaggedEnglish)}`);
-      if (accuracy === 0.65 && weakCount === 30 && after.englishGrades["3"] < 0.55) err(`英語3級までで3級の出題割合が55%未満です（${showPct(after.englishGrades["3"])}）`);
-      if (accuracy === 0.65 && weakCount === 30 && after.socialAverage > 35) err(`社会の出題が35問/100問を超えています（${after.socialAverage}問）`);
+      if (accuracy === 0.65 && weakCount === 30) {
+        if (after.englishGrades["3"] < 0.55) err(`英語3級までで3級の出題割合が55%未満です（${showPct(after.englishGrades["3"])}）`);
+        for (const mode of ["new", "link", "weak"]) {
+          const data = after.englishGradesByMode[mode];
+          if (data.total < 10 || data.shares["3"] < 0.55) {
+            err(`英語の${mode}で3級の出題割合が基準未満です（${data.total}問・${showPct(data.shares["3"])}）`);
+          }
+        }
+        if (after.socialAverage > 35) err(`社会の出題が35問/100問を超えています（${after.socialAverage}問）`);
+      }
     }
 
     console.log("漢字問題の追加前後（6教科・英語3級まで・100問×20回）");
