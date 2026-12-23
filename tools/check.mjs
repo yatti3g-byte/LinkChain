@@ -78,7 +78,7 @@ const linkGroupTestPool = [
   ...socialSubjects.map(subject => ({ id: "group-link:" + subject.id, subject: subject.id, tags: ["group-link"] })),
   { id: "group-link:science", subject: "science", tags: ["group-link"] },
 ];
-const linkGroupTest = LC.pickNext({ pool: linkGroupTestPool, last: linkGroupTestPrevious, state: LC.fresh(), weak: new Set(), rnd: () => 0.45 });
+const linkGroupTest = LC.pickNext({ pool: linkGroupTestPool, last: linkGroupTestPrevious, state: LC.fresh(), weak: new Set(), rnd: () => 0.7 });
 if (linkGroupTest.mode !== "link" || linkGroupTest.q.subject !== "science") {
   err("つながり候補で社会3分野が別々に数えられ、社会が過剰に選ばれています");
 }
