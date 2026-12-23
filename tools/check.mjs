@@ -85,6 +85,16 @@ if (linkGroupTest.mode !== "link" || linkGroupTest.q.subject !== "science") {
   err("つながり候補で社会3分野が別々に数えられ、社会が過剰に選ばれています");
 }
 
+// 社会だけを選んだときも、グループ内の分野重みが新知識に反映される。
+const socialMemberPool = socialSubjects.map(subject => ({ id: "social-member:" + subject.id, subject: subject.id, tags: [] }));
+const socialMemberTest = LC.pickNext({ pool: socialMemberPool, last: null, state: LC.fresh(), weak: new Set(), rnd: () => 0.5 });
+if (socialMemberTest.q.subject !== "civics") err("社会内の分野重みが新しい知識の選択に反映されていません");
+// 社会だけがつながり候補のときも、同じ分野重みを適用する。
+const socialLinkPrevious = { id: "social-member:previous", subject: "science", tags: ["social-member"] };
+const socialLinkPool = [socialLinkPrevious, ...socialSubjects.map(subject => ({ id: "social-link:" + subject.id, subject: subject.id, tags: ["social-member"] }))];
+const socialLinkTest = LC.pickNext({ pool: socialLinkPool, last: socialLinkPrevious, state: LC.fresh(), weak: new Set(), rnd: () => 0.5 });
+if (socialLinkTest.mode !== "link" || socialLinkTest.q.subject !== "civics") err("社会内の分野重みがつながり候補の選択に反映されていません");
+
 if (socialSubjects.length !== 3 || !["geography", "history", "civics"].every(id => socialSubjects.some(subject => subject.id === id))
   || socialSubjects.some(subject => !Number.isFinite(subject.groupWeight) || subject.groupWeight <= 0)
   || new Set(socialSubjects.map(subject => subject.groupWeight)).size !== 1) {
