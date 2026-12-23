@@ -1580,6 +1580,11 @@ for (const grade of ["5", "4", "3"]) {
       if ((after.mostCommon[0]?.[1] || 0) > 35) err(`最も多く出た英単語が35回を超えています（${after.mostCommon[0][0]} ${after.mostCommon[0][1]}回）`);
       if (after.maxTagStreak > 10) err(`同じテーマの link/related 最長が10問を超えています（${after.maxTagStreak}問）`);
       if (after.maxThemeCount > 50) err(`100問シミュレーションで1テーマが半分を超えています（${after.maxThemeCount}問）`);
+      // 3級割合は、正答率80%・要復習0語（通常のつながり中心）でも測る。テーマ不足を重みで隠さず、現状の約50%を下限にする。
+      if (accuracy === 0.80 && weakCount === 0 && after.englishGrades["3"] < 0.50) {
+        err(`正答率80%・要復習0語の3級割合が50%未満です（${showPct(after.englishGrades["3"])}）。テーマ候補の不足を重みで補わず、テーマ追加で改善します`);
+      }
+      // 級別60/25/15の範囲検査は、正答率65%・要復習30語の条件で実施する。
       if (accuracy === 0.65 && weakCount === 30) {
         for (const [grade, minimum, maximum] of [["3", 0.60, 0.66], ["4", 0.20, 0.30], ["5", 0.10, 0.20]]) {
           const share = after.englishGrades[grade];
