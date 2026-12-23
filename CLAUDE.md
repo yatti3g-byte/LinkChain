@@ -43,6 +43,6 @@
 ## 作業の流れ
 
 - `main` には直接 push しない。ブランチを作って PR を出し、マージは持ち主（yatti3g-byte）がする。
-- PR の前に `node tools/check.mjs ../ThinkTrace ../GeoDrill` を通し、スマホ幅（390px）で画面を開いて、はみ出し・エラーがないか確かめる。 過去の追加変更の比較は `--extended-simulations`、変更前 picker との比較は `--compare-before-balance` を付けたときだけ実行する。
+- PR の前に `node tools/check.mjs ../ThinkTrace ../GeoDrill` を通し、スマホ幅（390px）で画面を開いて、はみ出し・エラーがないか確かめる。 4級の300問×20回の拡張シミュレーションは `--extended-simulations`、変更前 picker との比較は `--compare-before-balance` を付けたときだけ実行する。
 - PR の説明は日本語で、目的・変更内容・確かめたことを書く。
 - ルールを変えたら `AGENTS.md` と `README.md` も合わせて直す。
