@@ -196,7 +196,7 @@ const LinkChain = (() => {
         || (avoidPreviousTags && (item.tags || []).some(tag => (last.tags || []).includes(tag)));
       if (!isAvoided(q)) return q;
       const alternatives = pool.filter(item => item.subject === q.subject && fresh(item) && !isAvoided(item));
-      if (q.grade !== undefined && !alternatives.some(item => item.grade === preferredGrade)) return null;
+      if (q.grade !== undefined && !alternatives.some(item => item.grade === q.grade)) return null;
       const sameTags = alternatives.filter(item => {
         const a = [...(item.tags || [])].sort(), b = [...(q.tags || [])].sort();
         return a.length === b.length && a.every((tag, i) => tag === b[i]);
