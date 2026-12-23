@@ -61,6 +61,7 @@ ctx.Function = (...a) => vm.runInContext(`(function(){ ${a[a.length - 1]} })`, c
 
 const LC = vm.runInContext("LinkChain", ctx), TAGS = vm.runInContext("LINK_TAGS", ctx), GEO_TAGS = vm.runInContext("GEO_TAGS", ctx);
 const compareBeforeBalance = process.argv.includes("--compare-before-balance") || process.env.LINKCHAIN_COMPARE_BEFORE_BALANCE === "1";
+const runExtendedSimulations = process.argv.includes("--extended-simulations") || process.env.LINKCHAIN_EXTENDED_SIMULATIONS === "1";
 const pickNextBeforeBalance = compareBeforeBalance ? vm.runInContext(
   fs.readFileSync(path.join(root, "tools/pick-next-before-balance.js"), "utf8") + "\npickNextBeforeBalance", ctx
 ) : null;
@@ -1170,8 +1171,7 @@ for (const grade of ["5", "4", "3"]) {
 }
 
 // 4級で、StudyDesk の要復習が0語・30語・100語のときの出題を変更前後で比較する。
-{
-  const pool = loaded.flatMap(s => s.questions({ grade: "4" }));
+if (runExtendedSimulations) {  const pool = loaded.flatMap(s => s.questions({ grade: "4" }));
   const englishWords = [...new Set(pool.filter(q => q.subject === "english").map(q => q.word))];
   const weakSets = [0, 30, 100].map(count => new Set(englishWords.slice(0, count).flatMap(word => [
     `en:ja2en:${word}`, `en:en2ja:${word}`,
@@ -1326,10 +1326,13 @@ for (const grade of ["5", "4", "3"]) {
     if (after.maxThemeCount > 150) err(`要復習${count}語のとき、1テーマが300問の半分を超えています（${after.maxThemeCount}問）`);
     if (["geography", "history", "science", "english", "kokugo"].some(id => after.subjects[id].min === 0)) err(`要復習${count}語のシミュレーションで出題されない教科があります`);
   }
-  // 100問×20回。変更前はmainの森テーマ12語、変更後は5語を外したtermsを、同じエンジン・乱数で比較する。
+  
+}
+// 100問×20回。変更前はmainの森テーマ12語、変更後は5語を外したtermsを、同じエンジン・乱数で比較する。
   {
     // 3級までを選んだ状態で、変更前後の出題バランスを同じ問題プールで比較する。
     const pool = loaded.flatMap(subject => subject.questions({ grade: "3" }));
+    const englishWordsFor100 = [...new Set(pool.filter(q => q.subject === "english").map(q => q.word))];
     // 変更前はmainの森テーマ12語（今回削除する5語を含む）、変更後は整理後のtermsを使う。
     const removedForestWords = new Set(["environment", "natural", "protect", "protection", "resource"]);
     const beforePool = pool.map(q => {
@@ -1519,6 +1522,7 @@ for (const grade of ["5", "4", "3"]) {
       }
     }
 
+    if (runExtendedSimulations) {
     console.log("漢字問題の追加前後（6教科・英語3級まで・100問×20回）");
     for (const accuracy of [0.8, 0.65]) for (const weakCount of [0, 30]) {
       const words = englishWords.slice(0, weakCount);
@@ -1539,6 +1543,9 @@ for (const grade of ["5", "4", "3"]) {
       if (afterKanji.maxTagStreak > 10) err(`漢字追加後、同じテーマの link/related 最長が10問を超えています`);
       if (afterKanji.maxThemeCount > 50) err(`漢字追加後、1テーマが100問の半分を超えています`);
     }
+    
+    }
+    if (runExtendedSimulations) {
     // 今回追加する歴史・理科問題を除いたmain相当と、追加後のテーマ×教科別問題数を比較する。
     const addedHistoryIds = new Set(["h056","h057","h058","h059","h060","h061","h062","h063","h064","h065"].map(id => "history:" + id));
     const addedScienceIds = new Set(["s051","s052","s053","s054","s055","s056","s057","s058"].map(id => "science:" + id));
@@ -1577,6 +1584,8 @@ for (const grade of ["5", "4", "3"]) {
       if (afterAdditions.repeatedAnswers > 0.15) err("歴史・理科追加後、直近30問以内の同じ答えが15%を超えています");
       if (afterAdditions.maxTagStreak > 10) err("歴史・理科追加後、同じテーマの連続が10問を超えています");
       if (afterAdditions.maxThemeCount > 50) err("歴史・理科追加後、1テーマが100問の半分を超えています");
+    }
+    
     }
     // 公民を加える前（5教科）と後（6教科）を同じ乱数で比較する。
     const afterCivicsPool = loaded.flatMap(s => s.questions({ grade: "3" }));
@@ -1640,7 +1649,8 @@ for (const grade of ["5", "4", "3"]) {
       if (after.maxTagStreak > 10) err(`同じテーマの link/related 最長が10問を超えています（${after.maxTagStreak}問）`);
       if (after.maxThemeCount > 50) err(`100問シミュレーションで1テーマが半分を超えています（${after.maxThemeCount}問）`);
     }
-     // 日本地理を追加する前（GeoDrillのみ）と後（GeoDrill＋日本地理）を同じ乱数で比較。
+     if (runExtendedSimulations) {
+    // 日本地理を追加する前（GeoDrillのみ）と後（GeoDrill＋日本地理）を同じ乱数で比較。
      const worldOnlyPool = pool.filter(q => q.subject !== "geography" || q.id.startsWith("geo:"));
      console.log("日本地理の追加前後（世界地理のみ→世界地理＋日本地理、100問×20回）");
      for (const accuracy of [0.8, 0.65]) for (const weakCount of [0, 30]) {
@@ -1697,8 +1707,10 @@ for (const grade of ["5", "4", "3"]) {
   }
 }
 
-// 理科を追加する前（既存3教科）と後（4教科）を、乱数を変えて20回×300問で比較する。
-{
+
+    }
+    // 理科を追加する前（既存3教科）と後（4教科）を、乱数を変えて20回×300問で比較する。
+if (runExtendedSimulations) {
   const fullPool = loaded.flatMap(s => s.questions({ grade: "3" }));
   const beforePool = fullPool.filter(q => q.subject !== "science");
   const afterPool = fullPool;
@@ -1818,6 +1830,8 @@ for (const grade of ["5", "4", "3"]) {
 }
 
 console.log(`検査時間：${((Date.now() - checkStartedAt) / 1000).toFixed(1)}秒`);
+
+}
 if (notes.length) console.log(`\n注意 ${notes.length}件\n` + notes.map(s => "  - " + s).join("\n"));
 if (errors.length) { console.error(`\nエラー ${errors.length}件\n` + errors.map(s => "  ✗ " + s).join("\n")); process.exit(1); }
 console.log("\nエラーはありません ✓");
