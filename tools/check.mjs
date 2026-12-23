@@ -1356,7 +1356,7 @@ for (const grade of ["5", "4", "3"]) {
       if (englishSubject) englishSubject.groupWeight = englishWeight;
     };
     const beforePicker = args => {
-      setGroupWeights(1.5, 1.5);
+      setGroupWeights(0.8, 2.0);
       return LC.pickNext({ ...args, maxThemeShare: 0.5 });
     };
     const afterPicker = args => {
