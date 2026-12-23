@@ -1517,6 +1517,12 @@ for (const grade of ["5", "4", "3"]) {
       console.log(`    link/related最長 ${after.maxTagStreak}問、最大テーマ ${after.maxThemeCount}問`);
       console.log(`    直近30問以内の同じ答え ${showPct(after.repeatedAnswers)}、テーマのない英単語 ${showPct(after.untaggedEnglish)}`);
       if (after.englishKinds < 95) err(`英単語の出題種類が95語未満です（正答率${Math.round(accuracy * 100)}%・要復習${weakCount}語・${after.englishKinds}語）`);
+      if (accuracy === 0.65 && after.reviews > 0.20) err(`正答率65%・要復習${weakCount}語で、まちがいの復習が20%を超えています（${showPct(after.reviews)}）`);
+      if (accuracy === 0.65 && after.links < 0.55) err(`正答率65%・要復習${weakCount}語で、つながりが55%未満です（${showPct(after.links)}）`);
+      if (after.repeatedAnswers > 0.15) err(`直近30問以内の同じ答えの再出題が15%を超えています（${showPct(after.repeatedAnswers)}）`);
+      if (after.mostCommon[1] > 35) err(`最も多く出た英単語が35回を超えています（${after.mostCommon[0]} ${after.mostCommon[1]}回）`);
+      if (after.maxTagStreak > 10) err(`同じテーマの link/related 最長が10問を超えています（${after.maxTagStreak}問）`);
+      if (after.maxThemeCount > 50) err(`100問シミュレーションで1テーマが半分を超えています（${after.maxThemeCount}問）`);
       if (accuracy === 0.65 && weakCount === 30) {
         for (const [grade, minimum, maximum] of [["3", 0.60, 0.65], ["4", 0.20, 0.30], ["5", 0.10, 0.20]]) {
           const share = after.englishGrades[grade];
@@ -1540,6 +1546,7 @@ for (const grade of ["5", "4", "3"]) {
       }
     }
 
+    if (compareBeforeBalance) {
     console.log("漢字問題の追加前後（6教科・英語3級まで・100問×20回）");
     for (const accuracy of [0.8, 0.65]) for (const weakCount of [0, 30]) {
       const words = englishWordsFor100.slice(0, weakCount);
@@ -1680,7 +1687,8 @@ for (const grade of ["5", "4", "3"]) {
        if (afterJapan.maxTagStreak > 10) err("日本地理追加後、同じテーマの連続が10問を超えています");
        if (afterJapan.maxThemeCount > 50) err("日本地理追加後、1テーマが100問の半分を超えています");
      }
-  }
+ 
+    } }
 }
  
 // 地理だけ・英語だけ・国語だけ・6教科のどの場合も、テーマのない問題が「新しい知識」として選ばれる。
