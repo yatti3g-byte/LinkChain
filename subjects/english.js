@@ -78,13 +78,13 @@
         if (wrong.length < 3) continue;
         const tags = targetTags;
         out.push({
-          id: `en:ja2en:${w.word}`, subject: "english", label: show(w), tags, word: w.word, grade: w.grade, gradeWeight: gradeWeights[w.grade] || 0,
+          id: `en:ja2en:${w.word}`, subject: "english", label: show(w), tags, word: w.word, grade: w.grade, gradeWeight: gradeWeights[w.grade] || 0, linkGradeWeight: linkGradeWeights[w.grade] || 0, newGradeWeight: newGradeWeights[w.grade] || 0, weakGradeWeight: weakGradeWeights[w.grade] || 0,
           prompt: `「${w.ja}」を表す英単語は？`,
           choices: [show(w), ...wrong.map(show)], answer: 0, lang: "en",
           explain: `${show(w)}：${short(w.ja)}（英検${w.grade}級）`,
         });
         out.push({
-          id: `en:en2ja:${w.word}`, subject: "english", label: show(w), tags, word: w.word, grade: w.grade, gradeWeight: gradeWeights[w.grade] || 0,
+          id: `en:en2ja:${w.word}`, subject: "english", label: show(w), tags, word: w.word, grade: w.grade, gradeWeight: gradeWeights[w.grade] || 0, linkGradeWeight: linkGradeWeights[w.grade] || 0, newGradeWeight: newGradeWeights[w.grade] || 0, weakGradeWeight: weakGradeWeights[w.grade] || 0,
           prompt: `英単語「${show(w)}」の意味は？`, promptLang: "en",
           choices: [short(w.ja), ...wrong.map(x => short(x.ja))], answer: 0,
           explain: `${show(w)}：${short(w.ja)}（英検${w.grade}級）`,
