@@ -23,7 +23,7 @@
   const NEW_GRADE_WEIGHTS = {
     "5": { "5": 100 },
     "4": { "4": 65, "5": 35 },
-    "3": { "3": 65, "4": 22, "5": 13 },
+    "3": { "3": 70, "4": 20, "5": 10 },
   };
   const WEAK_GRADE_WEIGHTS = NEW_GRADE_WEIGHTS;
   let words = [];
