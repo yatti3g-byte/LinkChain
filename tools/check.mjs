@@ -264,15 +264,6 @@ else {
 }
 
 
-const japanGeoData = vm.runInContext("typeof japanGeoQuestions !== 'undefined' ? japanGeoQuestions : null", ctx);
-if (!Array.isArray(japanGeoData)) err("data/japan-geography.js の japanGeoQuestions が読み込めません");
-else {
-  const hydro = japanGeoData.find(item => item.id === "jp052");
-  if (!hydro || hydro.answer !== "山地を流れる川" || !hydro.question.includes("水力発電")) {
-    err("jp052：水力発電に適した地形を問う問題がありません");
-  }
-}
-
 const kokugoData = vm.runInContext("typeof kokugoQuestions !== 'undefined' ? kokugoQuestions : null", ctx);
 if (!Array.isArray(kokugoData)) err("data/kokugo.js の kokugoQuestions が読み込めません");
 else {
@@ -834,6 +825,10 @@ else {
     pairs.add(pair);
   }
   if (japanGeoData.length < 40 || japanGeoData.length > 55) err("日本地理の問題数が目安の範囲外です（" + japanGeoData.length + "問）");
+  const hydro = japanGeoData.find(item => item.id === "jp052");
+  if (!hydro || hydro.answer !== "山地を流れる川" || !hydro.question.includes("水力発電")) {
+    err("jp052：水力発電に適した地形を問う問題がありません");
+  }
   const volcanoQuestions = japanGeoData.filter(item => item.answer === "火山");
   if (volcanoQuestions.length !== 2 || !volcanoQuestions.some(item => item.id === "jp007") || !volcanoQuestions.some(item => item.id === "jp051")) err("地震・火山テーマの日本地理は、jp007・jp051 の2問で火山に完全一致する必要があります");
   console.log("日本地理データ：" + japanGeoData.length + "問、形式・正解・id・重複を確認");
