@@ -1295,7 +1295,11 @@ for (const grade of ["5", "4", "3"]) {
       if (q.subject === "english" && removedForestWords.has(q.word)) tags.push("forest");
       return { ...q, tags };
     });
-    const beforePicker = args => pickNextBeforeBalance({ ...args, maxThemeShare: 0.5 });
+    const baselinePicker = args => pickNextBeforeBalance({ ...args, maxThemeShare: 0.5 });
+    const beforePicker = args => {
+      socialSubjects.forEach(subject => { subject.groupWeight = 1.3; });
+      return LC.pickNext({ ...args, maxThemeShare: 0.5 });
+    };
     const afterPicker = args => {
       socialSubjects.forEach(subject => { subject.groupWeight = 1.3; });
       return LC.pickNext({ ...args, maxThemeShare: 0.5 });
@@ -1398,7 +1402,7 @@ for (const grade of ["5", "4", "3"]) {
     for (const accuracy of [0.8, 0.65]) for (const weakCount of [0, 30]) {
       const words = [...new Set(pool.filter(q => q.subject === "english").map(q => q.word))].slice(0, weakCount);
       const weakSet = new Set(words.flatMap(word => [`en:ja2en:${word}`, `en:en2ja:${word}`]));
-      const before = summarize100(seeds100.map(seed => run100(seed, weakSet, accuracy, beforePicker, false, pool)));
+      const before = summarize100(seeds100.map(seed => run100(seed, weakSet, accuracy, baselinePicker, false, pool)));
       const after = summarize100(seeds100.map(seed => run100(seed, weakSet, accuracy, afterPicker, false, pool)));
       const modes = x => `つながり ${showPct(x.links)}／復習 ${showPct(x.reviews)}／新しい知識 ${showPct(x.newKnowledge)}／苦手 ${showPct(x.weak)}`;
       console.log(`  正答率${Math.round(accuracy * 100)}%・要復習${weakCount}語：種類 ${modes(before)} → ${modes(after)}`);
@@ -1495,7 +1499,7 @@ for (const grade of ["5", "4", "3"]) {
     console.log("公民のつながり・新知識重み改善前後（6教科・英語3級まで・100問×20回）");
     for (const accuracy of [0.8, 0.65]) for (const weakCount of [0, 30]) {
       const weakSet = new Set(englishWordsFor100.slice(0, weakCount).flatMap(word => ["en:ja2en:" + word, "en:en2ja:" + word]));
-      const beforeCivicsPicker = args => pickNextBeforeBalance({ ...args, maxThemeShare: 0.5 });
+      const beforeCivicsPicker = args => baselinePicker(args);
       const beforeCivics = summarize100(seeds100.map(seed => run100(seed, weakSet, accuracy, beforeCivicsPicker, false, beforeReviewCivicsPool)));
       const afterCivics = summarize100(seeds100.map(seed => run100(seed, weakSet, accuracy, afterPicker, false, afterCivicsPool)));
       const modes = x => "つながり " + showPct(x.links) + "／まちがいの復習 " + showPct(x.reviews) + "／新しい知識 " + showPct(x.newKnowledge) + "／苦手 " + showPct(x.weak);
