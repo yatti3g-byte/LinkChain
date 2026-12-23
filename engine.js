@@ -91,10 +91,13 @@ const LinkChain = (() => {
     const recentIds = new Set(state.recentIds || []);
     const recentBySubject = state.recentBySubject || {};
     const gradedBySubject = new Map();
-    for (const item of pool) if (item.grade !== undefined && Number.isFinite(item.gradeWeight) && item.gradeWeight > 0) {
-      if (!gradedBySubject.has(item.subject)) gradedBySubject.set(item.subject, []);
-      gradedBySubject.get(item.subject).push(item);
-    }
+    const gradedPoolFor = subjectId => {
+      if (!gradedBySubject.has(subjectId)) {
+        gradedBySubject.set(subjectId, pool.filter(item => item.subject === subjectId
+          && item.grade !== undefined && Number.isFinite(item.gradeWeight) && item.gradeWeight > 0));
+      }
+      return gradedBySubject.get(subjectId);
+    };
     const subjectSizes = new Map();
     for (const q of pool) if (q.subject) subjectSizes.set(q.subject, (subjectSizes.get(q.subject) || 0) + 1);
     const smallestSubjectSize = Math.min(...subjectSizes.values());
@@ -186,7 +189,7 @@ const LinkChain = (() => {
       const subjectId = subjectPool[0].subject;
       let q;
       if (subjectPool[0].grade !== undefined) {
-        const gradedPool = gradedBySubject.get(subjectId) || [];
+        const gradedPool = gradedPoolFor(subjectId);
         // まずその教科全体の級別重みで級を選ぶ。選んだ級のつながり候補が
         // なければ、同じ級の新しい問題へ切り替え、リンク候補の有無で割合を崩さない。
         const gradePool = pickGradePool(gradedPool);
@@ -236,7 +239,7 @@ const LinkChain = (() => {
       if (!group.length) return null;
       let gradeGroup;
       if (preserveGrade && group[0].grade !== undefined) {
-        const subjectPool = gradedBySubject.get(group[0].subject) || [];
+        const subjectPool = gradedPoolFor(group[0].subject);
         const selectedGrade = pickGradePool(subjectPool)[0]?.grade;
         gradeGroup = group.filter(item => item.grade === selectedGrade);
         if (!gradeGroup.length) gradeGroup = subjectPool.filter(item =>
