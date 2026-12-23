@@ -1497,7 +1497,7 @@ for (const grade of ["5", "4", "3"]) {
       }));
       const englishCounts = new Map();
       for (const result of results) for (const [word, count] of result.englishCounts) englishCounts.set(word, (englishCounts.get(word) || 0) + count);
-      const mostCommon = [...englishCounts.entries()].sort((a, b) => b[1] - a[1])[0] || ["なし", 0];
+      const mostCommon = [...englishCounts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5);
       const englishGradeCounts = new Map();
       for (const result of results) for (const [grade, count] of result.englishGradeCounts) englishGradeCounts.set(grade, (englishGradeCounts.get(grade) || 0) + count);
       const englishTotal = [...englishGradeCounts.values()].reduce((sum, count) => sum + count, 0);
@@ -1570,14 +1570,14 @@ for (const grade of ["5", "4", "3"]) {
       if (before) console.log(`    英語の級（新知識／つながり／苦手）：変更前 ${modeGradeText(before)} → 変更後 ${modeGradeText(after)}`);
       else console.log(`    英語の級（新知識／つながり／苦手）：${modeGradeText(after)}`);
       console.log(`    教科平均：${Object.keys(after.subjects).map(id => `${id} ${before ? before.subjects[id] + "→" : ""}${after.subjects[id]}`).join("／")}／社会合計 ${before ? before.socialAverage + "→" : ""}${after.socialAverage}問／公民 ${after.subjects.civics}問`);
-      console.log(`    英語：${after.subjects.english}問/100問・${after.englishKinds}種類・最多 ${after.mostCommon[0]} ${after.mostCommon[1]}回`);
+      console.log(`    英語：${after.subjects.english}問/100問・${after.englishKinds}種類・上位 ${after.mostCommon.map(([word, count]) => `${word} ${count}回`).join("／")}`);
       console.log(`    link/related最長 ${after.maxTagStreak}問、最大テーマ ${after.maxThemeCount}問`);
       console.log(`    直近30問以内の同じ答え ${showPct(after.repeatedAnswers)}、テーマのない英単語 ${showPct(after.untaggedEnglish)}`);
       if (after.englishKinds < 95) err(`英単語の出題種類が95語未満です（正答率${Math.round(accuracy * 100)}%・要復習${weakCount}語・${after.englishKinds}語）`);
       if (accuracy === 0.65 && after.reviews > 0.20) err(`正答率65%・要復習${weakCount}語で、まちがいの復習が20%を超えています（${showPct(after.reviews)}）`);
       if (accuracy === 0.65 && after.links < 0.55) err(`正答率65%・要復習${weakCount}語で、つながりが55%未満です（${showPct(after.links)}）`);
       if (after.repeatedAnswers > 0.15) err(`直近30問以内の同じ答えの再出題が15%を超えています（${showPct(after.repeatedAnswers)}）`);
-      if (after.mostCommon[1] > 35) err(`最も多く出た英単語が35回を超えています（${after.mostCommon[0]} ${after.mostCommon[1]}回）`);
+      if ((after.mostCommon[0]?.[1] || 0) > 35) err(`最も多く出た英単語が35回を超えています（${after.mostCommon[0][0]} ${after.mostCommon[0][1]}回）`);
       if (after.maxTagStreak > 10) err(`同じテーマの link/related 最長が10問を超えています（${after.maxTagStreak}問）`);
       if (after.maxThemeCount > 50) err(`100問シミュレーションで1テーマが半分を超えています（${after.maxThemeCount}問）`);
       if (accuracy === 0.65 && weakCount === 30) {
