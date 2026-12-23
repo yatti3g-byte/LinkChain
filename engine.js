@@ -253,7 +253,7 @@ const LinkChain = (() => {
     // 1教科だけならテーマの有無で候補をしぼらず、全問題を選べるようにする。
     const pickNewKnowledge = candidates => {
       if (!candidates.length) return null;
-      // 新しい知識では、教科設定の groupWeight でグループを選び、同じグループ内の教科は均等に選ぶ。
+      // 新しい知識では、教科設定の groupWeight でグループを選び、同じグループ内の教科は groupMemberWeight に従って選ぶ。
       const group = pickSubjectPool(candidates, true);
       if (!group.length) return null;
       // テーマ付き／なしを分ける前に級を決め、テーマの偏りで級の割合が崩れないようにする。
