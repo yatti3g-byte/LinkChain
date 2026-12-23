@@ -179,10 +179,10 @@ const LinkChain = (() => {
       const subjectPool = pickSubjectPool(arr, true);
       if (!subjectPool.length) return null;
       const subjectId = subjectPool[0].subject;
-      const gradedPool = pool.filter(item => item.subject === subjectId
-        && item.grade !== undefined && Number.isFinite(item.gradeWeight) && item.gradeWeight > 0);
       let q;
-      if (gradedPool.length) {
+      if (subjectPool[0].grade !== undefined) {
+        const gradedPool = pool.filter(item => item.subject === subjectId
+          && item.grade !== undefined && Number.isFinite(item.gradeWeight) && item.gradeWeight > 0);
         // まずその教科全体の級別重みで級を選ぶ。選んだ級のつながり候補が
         // なければ、同じ級の新しい問題へ切り替え、リンク候補の有無で割合を崩さない。
         const gradePool = pickGradePool(gradedPool);
