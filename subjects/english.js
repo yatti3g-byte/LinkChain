@@ -7,6 +7,12 @@
   "use strict";
   const SRC = "/ThinkTrace/shared/words.js";
   const LEVELS = { "5": ["5"], "4": ["5", "4"], "3": ["5", "4", "3"] };
+  // 選んだ級を中心にする割合。engine.js は候補の種類を問わず、この重みを使う。
+  const GRADE_WEIGHTS = {
+    "5": { "5": 100 },
+    "4": { "4": 65, "5": 35 },
+    "3": { "3": 60, "4": 25, "5": 15 },
+  };
   let words = [];
   const show = w => (w.proper ? w.word[0].toUpperCase() + w.word.slice(1) : w.word);
   const short = ja => ja.replace(/：.*/, "").trim();
@@ -26,6 +32,7 @@
     },
     questions({ grade = "5", rnd = Math.random } = {}) {
       const pool = words.filter(w => (LEVELS[grade] || LEVELS["5"]).includes(w.grade));
+      const gradeWeights = GRADE_WEIGHTS[grade] || GRADE_WEIGHTS["5"];
       const out = [];
       for (const w of pool) {
         const targetTags = tagsOf(w.word);
@@ -55,13 +62,13 @@
         if (wrong.length < 3) continue;
         const tags = targetTags;
         out.push({
-          id: `en:ja2en:${w.word}`, subject: "english", label: show(w), tags, word: w.word,
+          id: `en:ja2en:${w.word}`, subject: "english", label: show(w), tags, word: w.word, grade: w.grade, gradeWeight: gradeWeights[w.grade] || 0,
           prompt: `「${w.ja}」を表す英単語は？`,
           choices: [show(w), ...wrong.map(show)], answer: 0, lang: "en",
           explain: `${show(w)}：${short(w.ja)}（英検${w.grade}級）`,
         });
         out.push({
-          id: `en:en2ja:${w.word}`, subject: "english", label: show(w), tags, word: w.word,
+          id: `en:en2ja:${w.word}`, subject: "english", label: show(w), tags, word: w.word, grade: w.grade, gradeWeight: gradeWeights[w.grade] || 0,
           prompt: `英単語「${show(w)}」の意味は？`, promptLang: "en",
           choices: [short(w.ja), ...wrong.map(x => short(x.ja))], answer: 0,
           explain: `${show(w)}：${short(w.ja)}（英検${w.grade}級）`,
