@@ -237,7 +237,7 @@ const LinkChain = (() => {
         const selectedGrade = pickGradePool(subjectPool)[0]?.grade;
         gradeGroup = group.filter(item => item.grade === selectedGrade);
         if (!gradeGroup.length) gradeGroup = pool.filter(item => item.subject === group[0].subject
-          && item.grade === selectedGrade && fresh(item));
+          && item.grade === selectedGrade && fresh(item) && item.tags && item.tags.length);
       } else gradeGroup = pickGradePool(group);
       if (!gradeGroup.length) return null;
       const avoided = q => subjectRecent(q.subject).includes(q.id) || recentWord(q) || overusedTheme(q)
@@ -284,7 +284,8 @@ const LinkChain = (() => {
       return pickQuestion(recent.length ? recent : gradeGroup);
     };
     if (state.forceTaggedNext && taggedFresh.length) {
-      return { q: pickBalancedFresh(taggedFresh, { preserveGrade: true }), mode: "new" };
+      const q = pickBalancedFresh(taggedFresh, { preserveGrade: true });
+      if (q) return { q, mode: "new" };
     }
 
     // 8問に1回を目安に、ほかのアプリの苦手を復習する。
