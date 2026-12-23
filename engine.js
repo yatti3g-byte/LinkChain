@@ -155,7 +155,7 @@ const LinkChain = (() => {
       }
       return pick(arr);
     };
-    const pickBalanced = candidates => pickQuestion(pickSubjectPool(candidates));
+    const pickBalanced = candidates => pickQuestion(pickSubjectPool(candidates, true));
     const themeWindow = (state.themeRecent || []).length;
     const overusedTheme = q => themeWindow > 0 && (q.tags || []).some(tag =>
       (state.themeCounts && state.themeCounts[tag] || 0) >= Math.max(1, Math.floor((themeWindow + 1) * maxThemeShare)));
@@ -199,7 +199,7 @@ const LinkChain = (() => {
     // テーマのない苦手を出した直後は、テーマのある問題を選んでつながりに戻す。
     const taggedFresh = pool.filter(q => fresh(q) && q.tags && q.tags.length);
     const pickBalancedFresh = candidates => {
-      const group = pickSubjectPool(candidates);
+      const group = pickSubjectPool(candidates, true);
       if (!group.length) return null;
       const avoided = q => subjectRecent(q.subject).includes(q.id) || recentWord(q) || overusedTheme(q)
         || (breakThemeChain && (q.tags || []).some(tag => (last?.tags || []).includes(tag)));
