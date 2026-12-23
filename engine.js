@@ -129,7 +129,7 @@ const LinkChain = (() => {
       Number.isFinite(q.gradeWeight) && q.gradeWeight > best.weight
         ? { grade: q.grade, weight: q.gradeWeight }
         : best, { grade: null, weight: -Infinity }).grade;
-    // 同じグループの中では教科を均等に選ぶ。グループを選んだあとに級の重みも適用する。
+    // 同じグループ内の教科は groupMemberWeight で選ぶ。グループを選んだあとに級の重みも適用する。
     const pickSubjectPool = (candidates, weightedGroups = false) => {
       if (!candidates.length) return [];
       const groups = new Map();
