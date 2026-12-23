@@ -113,6 +113,10 @@ const LinkChain = (() => {
       const weight = Number(subjectConfig(q.subject)?.groupWeight);
       return Number.isFinite(weight) && weight > 0 ? weight : 1;
     };
+    const preferredGrade = pool.reduce((best, q) =>
+      Number.isFinite(q.gradeWeight) && q.gradeWeight > best.weight
+        ? { grade: q.grade, weight: q.gradeWeight }
+        : best, { grade: null, weight: -Infinity }).grade;
     // 同じグループの中では教科を均等に選ぶ。グループを選んだあとに級の重みも適用する。
     const pickSubjectPool = (candidates, weightedGroups = false) => {
       if (!candidates.length) return [];
@@ -135,9 +139,9 @@ const LinkChain = (() => {
       } else selected = pick(entries);
       return pick([...selected[1].values()]);
     };
-    const pickQuestion = arr => {
-      if (!arr.length) return null;
-      // 英語だけの候補では、まず級を重みで選び、その級の中から問題を均等に選ぶ。
+    const pickGradePool = arr => {
+      if (!arr.length) return [];
+      // 級の情報を持つ候補では、問題数に左右されず級を先に重みで選ぶ。
       // 候補が一部の級に限られるときは、存在する級の重みを合計100%に正規化する。
       if (arr.every(q => q.grade !== undefined && Number.isFinite(q.gradeWeight) && q.gradeWeight > 0)) {
         const byGrade = new Map();
@@ -150,11 +154,12 @@ const LinkChain = (() => {
         let value = rnd() * total;
         for (const grade of grades) {
           value -= grade.weight;
-          if (value < 0) return pick(grade.items);
+          if (value < 0) return grade.items;
         }
       }
-      return pick(arr);
+      return arr;
     };
+    const pickQuestion = arr => pick(pickGradePool(arr));
     const pickBalanced = candidates => pickQuestion(pickSubjectPool(candidates, true));
     const themeWindow = (state.themeRecent || []).length;
     const overusedTheme = q => themeWindow > 0 && (q.tags || []).some(tag =>
@@ -162,7 +167,15 @@ const LinkChain = (() => {
     // まず候補から教科を選び、直近問題や上限に達したテーマを避ける場合も同じ教科の中で差し替える。
     // そのため、問題の入れ替えで教科ごとの出題数が大きく変わらない。
     const pickWithinSubject = (arr, { avoidPreviousTags = false, preferShared = false, preserveTags = false } = {}) => {
-      const q = pickBalanced(arr);
+      const hasGradedCandidates = arr.some(item => item.grade !== undefined);
+      const hasPreferredGrade = arr.some(item => item.grade === preferredGrade);
+      // 選択中の級で最も重い級がつながり候補にない場合、英語だけ別の級に偏らせず、
+      // ほかの教科のつながりを優先する。候補がなければ新しい知識へ進む。
+      const candidates = hasGradedCandidates && !hasPreferredGrade
+        ? arr.filter(item => item.grade === undefined)
+        : arr;
+      if (!candidates.length) return null;
+      const q = pickBalanced(candidates);
       const isAvoided = item => subjectRecent(item.subject).includes(item.id) || recentWord(item)
         || overusedTheme(item)
         || (avoidPreviousTags && (item.tags || []).some(tag => (last.tags || []).includes(tag)));
@@ -213,6 +226,8 @@ const LinkChain = (() => {
       // 新しい知識では、教科設定の groupWeight でグループを選び、同じグループ内の教科は均等に選ぶ。
       const group = pickSubjectPool(candidates, true);
       if (!group.length) return null;
+      // テーマ付き／なしを分ける前に級を決め、テーマの偏りで級の割合が崩れないようにする。
+      const gradeGroup = pickGradePool(group);
       const recentSafe = items => items.filter(q => !subjectRecent(q.subject).includes(q.id) && !recentWord(q));
       const eligible = items => items.filter(q => !subjectRecent(q.subject).includes(q.id) && !recentWord(q)
         && !overusedTheme(q)
@@ -220,14 +235,14 @@ const LinkChain = (() => {
       // 1グループだけなら、テーマの有無やテーマの出題上限で候補をしぼらない。
       const groupCount = new Set(candidates.map(groupOf)).size;
       if (groupCount === 1) {
-        const available = recentSafe(group);
-        return pickQuestion(available.length ? available : group);
+        const available = recentSafe(gradeGroup);
+        return pickQuestion(available.length ? available : gradeGroup);
       }
-      const tagged = group.filter(q => q.tags && q.tags.length);
-      const untagged = group.filter(q => !q.tags || !q.tags.length);
+      const tagged = gradeGroup.filter(q => q.tags && q.tags.length);
+      const untagged = gradeGroup.filter(q => !q.tags || !q.tags.length);
       if (!tagged.length || !untagged.length) {
-        const available = eligible(group);
-        return pickQuestion(available.length ? available : group);
+        const available = eligible(gradeGroup);
+        return pickQuestion(available.length ? available : gradeGroup);
       }
       const preferred = rnd() < 0.8 ? tagged : untagged;
       const primary = eligible(preferred);
@@ -235,8 +250,8 @@ const LinkChain = (() => {
       // 選んだ種類がすべて直近・上限対象なら、同じ教科の反対側の種類へ広げる。
       const other = eligible(preferred === tagged ? untagged : tagged);
       if (other.length) return pickQuestion(other);
-      const recent = recentSafe(group);
-      return pickQuestion(recent.length ? recent : group);
+      const recent = recentSafe(gradeGroup);
+      return pickQuestion(recent.length ? recent : gradeGroup);
     };
     if (state.forceTaggedNext && taggedFresh.length) {
       return { q: pickBalancedFresh(taggedFresh), mode: "new" };
