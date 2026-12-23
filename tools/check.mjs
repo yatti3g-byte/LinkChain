@@ -69,7 +69,7 @@ const groupTestPool = [
   ...socialSubjects.map(subject => ({ id: "group-test:" + subject.id, subject: subject.id, tags: [] })),
   { id: "group-test:science", subject: "science", tags: [] },
 ];
-const groupTest = LC.pickNext({ pool: groupTestPool, last: null, state: LC.fresh(), weak: new Set(), rnd: () => 0.75 });
+const groupTest = LC.pickNext({ pool: groupTestPool, last: null, state: LC.fresh(), weak: new Set(), rnd: () => 0.4 });
 if (groupTest.q.subject !== "science") err("社会3分野が1グループとして数えられず、新しい知識の選択で社会が重複して数えられています");
 const linkGroupTestPrevious = { id: "group-link:previous", subject: "english", tags: ["group-link"] };
 const linkGroupTestPool = [
@@ -77,7 +77,7 @@ const linkGroupTestPool = [
   ...socialSubjects.map(subject => ({ id: "group-link:" + subject.id, subject: subject.id, tags: ["group-link"] })),
   { id: "group-link:science", subject: "science", tags: ["group-link"] },
 ];
-const linkGroupTest = LC.pickNext({ pool: linkGroupTestPool, last: linkGroupTestPrevious, state: LC.fresh(), weak: new Set(), rnd: () => 0.75 });
+const linkGroupTest = LC.pickNext({ pool: linkGroupTestPool, last: linkGroupTestPrevious, state: LC.fresh(), weak: new Set(), rnd: () => 0.4 });
 if (linkGroupTest.mode !== "link" || linkGroupTest.q.subject !== "science") {
   err("つながり候補で社会3分野が別々に数えられ、社会が過剰に選ばれています");
 }
