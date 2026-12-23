@@ -255,9 +255,9 @@ else {
     if (pairs.has(pair)) err(`${where}：問題文と答えの組み合わせが重複しています`);
     pairs.add(pair);
   }
-  if (civicsData.length < 40 || civicsData.length > 54) err(`公民の問題数が目安の範囲外です（${civicsData.length}問）`);
+  if (civicsData.length < 40 || civicsData.length > 55) err(`公民の問題数が目安の範囲外です（${civicsData.length}問）`);
   if (civicsData.some((item, i) => item.id !== expectedIds[i])) err("公民の id が c001 から順番になっていません");
-  for (const [id, answer] of [["c051","水俣病"],["c052","循環型社会"],["c053","個人情報"],["c054","情報化社会"]]) {
+  for (const [id, answer] of [["c051","水俣病"],["c052","循環型社会"],["c053","個人情報"],["c054","情報化社会"],["c055","生産要素"]]) {
     if (civicsData.find(item => item.id === id)?.answer !== answer) err(`${id}：環境・情報化社会の標準問題がありません`);
   }
   console.log(`公民データ：${civicsData.length}問、形式・正解選択肢・id 重複なし`);
@@ -826,8 +826,10 @@ else {
   }
   if (japanGeoData.length < 40 || japanGeoData.length > 55) err("日本地理の問題数が目安の範囲外です（" + japanGeoData.length + "問）");
   const hydro = japanGeoData.find(item => item.id === "jp052");
-  if (!hydro || hydro.answer !== "山地を流れる川" || !hydro.question.includes("水力発電")) {
-    err("jp052：水力発電に適した地形を問う問題がありません");
+  const hydroReason = japanGeoData.find(item => item.id === "jp053");
+  if (!hydro || hydro.answer !== "山地を流れる川" || !hydro.question.includes("水力発電")
+      || !hydroReason || hydroReason.answer !== "高低差を利用しやすいから") {
+    err("jp052・jp053：水力発電の立地を問う日本地理問題がそろっていません");
   }
   const volcanoQuestions = japanGeoData.filter(item => item.answer === "火山");
   if (volcanoQuestions.length !== 2 || !volcanoQuestions.some(item => item.id === "jp007") || !volcanoQuestions.some(item => item.id === "jp051")) err("地震・火山テーマの日本地理は、jp007・jp051 の2問で火山に完全一致する必要があります");
@@ -1630,8 +1632,8 @@ for (const grade of ["5", "4", "3"]) {
       if (after.maxTagStreak > 10) err(`同じテーマの link/related 最長が10問を超えています（${after.maxTagStreak}問）`);
       if (after.maxThemeCount > 50) err(`100問シミュレーションで1テーマが半分を超えています（${after.maxThemeCount}問）`);
       // 3級割合は、正答率80%・要復習0語（通常のつながり中心）で測る。現状実測48.6%に対し、単語追加などの小さな変動でCIが落ちないよう45%を下限にする。次のテーマ追加PRで候補を増やし、実測を確認して基準を引き上げる。
-      if (accuracy === 0.80 && weakCount === 0 && after.englishGrades["3"] < 0.45) {
-        err(`正答率80%・要復習0語の3級割合が45%未満です（${showPct(after.englishGrades["3"])}）。次のテーマ追加PRで候補を増やし、基準を引き上げます`);
+      if (accuracy === 0.80 && weakCount === 0 && after.englishGrades["3"] < 0.55) {
+        err(`正答率80%・要復習0語の3級割合が55%未満です（${showPct(after.englishGrades["3"])}）`);
       }
       // 級別60/25/15の範囲検査は、正答率65%・要復習30語の条件で実施する。
       if (accuracy === 0.65 && weakCount === 30) {
