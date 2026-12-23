@@ -1307,6 +1307,16 @@ for (const grade of ["5", "4", "3"]) {
       if (q.subject === "english" && removedForestWords.has(q.word)) tags.push("forest");
       return { ...q, tags };
     });
+    // main 時点にはなかった今回追加の英語タグを外し、変更前の候補を再現する。
+    const addedPeopleTerms = new Set(["citizen", "community", "youth", "volunteer"]);
+    const addedLifeTerms = new Set(["industry", "product", "customer", "service"]);
+    const baselinePool = pool.map(q => ({
+      ...q,
+      tags: q.subject !== "english" ? [...(q.tags || [])] : (q.tags || []).filter(tag =>
+        !(tag === "people" && addedPeopleTerms.has(q.word))
+        && !(tag === "life" && addedLifeTerms.has(q.word))
+      ),
+    }));
     const baselinePicker = args => pickNextBeforeBalance({ ...args, maxThemeShare: 0.5 });
     const beforePicker = args => {
       socialSubjects.forEach(subject => { subject.groupWeight = 1.3; });
@@ -1414,7 +1424,7 @@ for (const grade of ["5", "4", "3"]) {
     for (const accuracy of [0.8, 0.65]) for (const weakCount of [0, 30]) {
       const words = [...new Set(pool.filter(q => q.subject === "english").map(q => q.word))].slice(0, weakCount);
       const weakSet = new Set(words.flatMap(word => [`en:ja2en:${word}`, `en:en2ja:${word}`]));
-      const before = summarize100(seeds100.map(seed => run100(seed, weakSet, accuracy, baselinePicker, false, pool)));
+      const before = summarize100(seeds100.map(seed => run100(seed, weakSet, accuracy, baselinePicker, false, baselinePool)));
       const after = summarize100(seeds100.map(seed => run100(seed, weakSet, accuracy, afterPicker, false, pool)));
       const modes = x => `つながり ${showPct(x.links)}／復習 ${showPct(x.reviews)}／新しい知識 ${showPct(x.newKnowledge)}／苦手 ${showPct(x.weak)}`;
       console.log(`  正答率${Math.round(accuracy * 100)}%・要復習${weakCount}語：種類 ${modes(before)} → ${modes(after)}`);
