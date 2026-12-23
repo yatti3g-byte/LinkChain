@@ -55,7 +55,7 @@ const ctx = {
   setTimeout,
 };
 vm.createContext(ctx);
-for (const f of ["engine.js", "links.js", "subjects/geography.js", "subjects/english.js", "subjects/history.js", "subjects/science.js", "subjects/civics.js", "subjects/kokugo.js"]) vm.runInContext(fs.readFileSync(path.join(root, f), "utf8"), ctx, { filename: f });
+for (const f of ["engine.js", "links.js", "english-link-pairs.js", "subjects/geography.js", "subjects/english.js", "subjects/history.js", "subjects/science.js", "subjects/civics.js", "subjects/kokugo.js"]) vm.runInContext(fs.readFileSync(path.join(root, f), "utf8"), ctx, { filename: f });
 // geography.js は Function(...) で変数を探すので、同じ文脈で動くようにする
 ctx.Function = (...a) => vm.runInContext(`(function(){ ${a[a.length - 1]} })`, ctx);
 
@@ -629,6 +629,30 @@ if (civicsSubject) {
 const WORDS = vm.runInContext("typeof WORDS !== 'undefined' ? WORDS : []", ctx);
 const validWords = WORDS.filter(w => w && /^[a-z]+$/.test(w.word) && w.ja);
 const wordSet = new Set(WORDS.map(w => w.word));
+
+const englishLinkPairs = vm.runInContext("typeof ENGLISH_LINK_PAIRS !== 'undefined' ? ENGLISH_LINK_PAIRS : null", ctx);
+if (!Array.isArray(englishLinkPairs)) err("english-link-pairs.js の ENGLISH_LINK_PAIRS が読み込めません");
+else {
+  const seenPairs = new Set();
+  for (const pair of englishLinkPairs) {
+    const key = [pair?.tag, pair?.word, pair?.subjectId, pair?.term].join("|");
+    if (!pair || !TAGS[pair.tag] || !wordSet.has(pair.word)
+      || !loaded.some(subject => subject.id === pair.subjectId)
+      || !(TAGS[pair.tag].terms?.english || []).includes(pair.word)
+      || !(TAGS[pair.tag].terms?.[pair.subjectId] || []).includes(pair.term)
+      || seenPairs.has(key)) {
+      err("英単語と教科の手作業ペアが LINK_TAGS・StudyDesk の単語リストと一致しません（" + key + "）");
+    }
+    seenPairs.add(key);
+  }
+  for (const tag of ["industry", "environment", "energy", "pastPresent", "information"]) {
+    for (const word of TAGS[tag]?.terms?.english || []) {
+      if (!englishLinkPairs.some(pair => pair.tag === tag && pair.word === word)) {
+        err("新テーマ「" + tag + "」の英単語「" + word + "」に手作業の対応づけがありません");
+      }
+    }
+  }
+}
 {
   const englishSubject = loaded.find(s => s.id === "english");
   const display = w => w.proper ? w.word[0].toUpperCase() + w.word.slice(1) : w.word;
