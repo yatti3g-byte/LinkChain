@@ -556,6 +556,22 @@ else {
   if (await missingSubject.load()) err("公民データが読み込めないときに、公民が休みになりません");
   else console.log("公民データが読めない場合：教科は休止");
 }
+// 社会だけを選んだ場合も30問続け、公民が20%以上になることを確認する。
+if (socialSubjects.length === 3) {
+  const socialPool = socialSubjects.flatMap(subject => subject.questions({ grade: "3" }));
+  const state = LC.fresh(); let last = null, civicsCount = 0, seed = 7331;
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < 30; i++) {
+    const next = LC.pickNext({ pool: socialPool, last, state, weak: new Set(), rnd });
+    if (!next.q || !socialPool.some(item => item.id === next.q.id)) err(`社会だけの${i + 1}問目を出題できません`);
+    else {
+      if (next.q.subject === "civics") civicsCount++;
+      LC.record(state, next.q, true, false, false, next.mode, next.via); last = next.q;
+    }
+  }
+  if (civicsCount < 6) err(`社会だけ30問で公民が20%未満です（${civicsCount}問）`);
+  console.log(`社会だけ30問：地理・歴史・公民の出題を確認（公民${civicsCount}問）`);
+}
 // 公民だけを選んでも30問連続して出題できる。
 if (civicsSubject) {
   const civicsPool = civicsSubject.questions({ grade: "3" });
@@ -1332,7 +1348,7 @@ for (const grade of ["5", "4", "3"]) {
       return LC.pickNext({ ...args, maxThemeShare: 0.5 });
     };
     const afterPicker = args => {
-      setGroupWeights(0.8, 2.0);
+      setGroupWeights(1.5, 1.5);
       return LC.pickNext({ ...args, maxThemeShare: 0.5 });
     };
     const afterPicker2 = args => {
@@ -1340,7 +1356,7 @@ for (const grade of ["5", "4", "3"]) {
       return LC.pickNext({ ...args, maxThemeShare: 0.5 });
     };
     const afterPicker40 = args => {
-      setGroupWeights(0.8, 2.0);
+      setGroupWeights(1.5, 1.5);
       return LC.pickNext({ ...args, maxThemeShare: 0.4 });
     };
     const kanjiBeforePool = pool.filter(q => !(q.subject === "kokugo" && q.id.startsWith("kokugo:kj")));
@@ -1473,7 +1489,10 @@ for (const grade of ["5", "4", "3"]) {
       console.log(`    link/related最長 ${after.maxTagStreak}問、最大テーマ ${after.maxThemeCount}問`);
       console.log(`    直近30問以内の同じ答え ${showPct(after.repeatedAnswers)}、テーマのない英単語 ${showPct(after.untaggedEnglish)}`);
       if (accuracy === 0.65 && weakCount === 30) {
-        if (after.englishGrades["3"] < 0.55) err(`英語3級までで3級の出題割合が55%未満です（${showPct(after.englishGrades["3"])}）`);
+        for (const [grade, minimum, maximum] of [["3", 0.55, 0.65], ["4", 0.20, 0.30], ["5", 0.10, 0.20]]) {
+          const share = after.englishGrades[grade];
+          if (share < minimum || share > maximum) err(`英語の${grade}級の割合が目標範囲外です（${showPct(share)}）`);
+        }
         for (const mode of ["new", "link", "weak"]) {
           const data = after.englishGradesByMode[mode];
           if (data.total < 10 || data.shares["3"] < 0.55) {
