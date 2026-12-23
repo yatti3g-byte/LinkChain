@@ -70,7 +70,7 @@ const groupTestPool = [
   ...socialSubjects.map(subject => ({ id: "group-test:" + subject.id, subject: subject.id, tags: [] })),
   { id: "group-test:science", subject: "science", tags: [] },
 ];
-const groupTest = LC.pickNext({ pool: groupTestPool, last: null, state: LC.fresh(), weak: new Set(), rnd: () => 0.45 });
+const groupTest = LC.pickNext({ pool: groupTestPool, last: null, state: LC.fresh(), weak: new Set(), rnd: () => 0.7 });
 if (groupTest.q.subject !== "science") err("社会3分野が1グループとして数えられず、新しい知識の選択で社会が重複して数えられています");
 const linkGroupTestPrevious = { id: "group-link:previous", subject: "english", tags: ["group-link"] };
 const linkGroupTestPool = [
@@ -88,8 +88,19 @@ if (socialSubjects.length !== 3 || !["geography", "history", "civics"].every(id 
   || new Set(socialSubjects.map(subject => subject.groupWeight)).size !== 1) {
   err("地理・歴史・公民が同じ出題グループ・同じ正の重みで登録されていません");
 }
+if (socialSubjects.some(subject => !Number.isFinite(subject.groupMemberWeight) || subject.groupMemberWeight <= 0)) {
+  err("社会グループの分野に正の groupMemberWeight が設定されていません");
+}
 if (LC.subjects.some(subject => subject.id !== "geography" && subject.id !== "history" && subject.id !== "civics" && subject.group === "social")) {
   err("社会グループに地理・歴史・公民以外の教科が含まれています");
+}
+// 3級の英語リンク候補がない場合も、英語を飛ばさず3級の新しい知識へ切り替える。
+{
+  const previous = { id: "grade-fallback:previous", subject: "geography", tags: ["grade-fallback"] };
+  const linkedGradeFour = { id: "grade-fallback:en4", subject: "english", grade: "4", gradeWeight: 25, word: "gradefour", tags: ["grade-fallback"] };
+  const freshGradeThree = { id: "grade-fallback:en3", subject: "english", grade: "3", gradeWeight: 60, word: "gradethree", tags: [] };
+  const next = LC.pickNext({ pool: [previous, linkedGradeFour, freshGradeThree], last: previous, state: LC.fresh(), weak: new Set(), rnd: () => 0 });
+  if (next.q.id !== freshGradeThree.id || next.mode !== "new") err("英語の3級リンク候補がないとき、3級の新しい知識へ切り替わっていません");
 }
 
 const historyData = vm.runInContext("typeof historyQuestions !== 'undefined' ? historyQuestions : null", ctx);
