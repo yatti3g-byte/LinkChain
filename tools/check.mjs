@@ -870,7 +870,7 @@ const expectedEnglishTerms = {
   sea: ["sea", "ocean", "beach", "fish", "island", "ship", "boat", "water", "swim", "pollution"],
   river: ["river", "water", "fish", "boat", "bridge", "pollution"],
   forest: ["forest", "tree", "bird", "animal", "bear", "flower", "nature"],
-  japan: ["japan", "history", "culture", "traditional", "tradition", "cultural", "technology"],
+  japan: ["japan", "history", "culture", "traditional", "tradition", "cultural"],
 };
 for (const [theme, expected] of Object.entries(expectedEnglishTerms)) {
   const actual = TAGS[theme]?.terms?.english || [];
@@ -885,9 +885,26 @@ const excludedThemeEnglishTerms = {
   river: ["across", "length", "direction"],
   mountain: ["danger", "dangerous", "safety", "safely", "strength", "length"],
 };
-for (const [theme, excluded] of Object.entries(excludedThemeEnglishTerms)) {
-  const actual = TAGS[theme]?.terms?.english || [];
-  for (const word of excluded) if (actual.includes(word)) err(`英語の「${theme}」テーマに関係の薄い「${word}」が残っています`);
+// テーマ別に整理した除外語。別テーマへ移しても復活しないよう、一覧の全語を全テーマ横断で検査する。
+const excludedThemeEnglishTerms = {
+  rain: ["condition", "sudden", "suddenly"],
+  snow: ["condition", "sudden", "suddenly"],
+  wind: ["direction", "power", "powerful", "strength"],
+  season: ["festival", "activity", "event", "ceremony"],
+  sea: ["abroad", "foreign", "international", "journey"],
+  river: ["across", "length", "direction"],
+  mountain: ["danger", "dangerous", "safety", "safely", "strength", "length"],
+  earthquakeVolcano: ["power", "powerful", "suddenly"],
+  society: ["activity", "event", "ceremony", "resource"],
+  life: ["condition"],
+  farm: ["technology", "machine", "resource"],
+  japan: ["technology"],
+};
+const excludedEnglishWords = new Set(Object.values(excludedThemeEnglishTerms).flat());
+for (const [theme, data] of Object.entries(TAGS)) {
+  for (const word of data.terms?.english || []) {
+    if (excludedEnglishWords.has(word)) err(`英単語「${word}」は除外対象のため「${theme}」テーマにも登録できません`);
+  }
 }
 for (const [theme, excluded] of Object.entries({
   wind: ["cold", "warm"],
@@ -897,6 +914,15 @@ for (const [theme, excluded] of Object.entries({
 })) {
   const actual = TAGS[theme]?.terms?.english || [];
   for (const word of excluded) if (actual.includes(word)) err(`英語の「${theme}」テーマに関係の薄い「${word}」が残っています`);
+}
+const themesForEnglishWord = word => Object.entries(TAGS)
+  .filter(([, data]) => (data.terms?.english || []).includes(word))
+  .map(([theme]) => theme);
+for (const [word, expectedTheme] of [["gardener", "farm"], ["international", "society"], ["sudden", "earthquakeVolcano"]]) {
+  const actual = themesForEnglishWord(word);
+  if (actual.length !== 1 || actual[0] !== expectedTheme) {
+    err(`英単語「${word}」は「${expectedTheme}」テーマだけに登録してください（現在：${actual.join("・") || "なし"}）`);
+  }
 }
 if (!(TAGS.people?.terms?.english || []).includes("language")) err("language は「人々・言葉」テーマに移してください");
 
