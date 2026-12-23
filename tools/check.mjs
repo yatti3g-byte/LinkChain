@@ -65,6 +65,13 @@ const pickNextBeforeBalance = vm.runInContext(
 const loaded = [];
 for (const s of LC.subjects) { if (await s.load()) loaded.push(s); else err(`教科「${s.name}」のデータを読み込めません`); }
 const socialSubjects = loaded.filter(subject => subject.group === "social");
+const groupTestPool = [
+  ...socialSubjects.map(subject => ({ id: "group-test:" + subject.id, subject: subject.id, tags: [] })),
+  { id: "group-test:science", subject: "science", tags: [] },
+];
+const groupTest = LC.pickNext({ pool: groupTestPool, last: null, state: LC.fresh(), weak: new Set(), rnd: () => 0.75 });
+if (groupTest.q.subject !== "science") err("社会3分野が1グループとして数えられず、新しい知識の選択で社会が重複して数えられています");
+
 if (socialSubjects.length !== 3 || socialSubjects.some(subject => !Number.isFinite(subject.groupWeight) || subject.groupWeight <= 0)
   || new Set(socialSubjects.map(subject => subject.groupWeight)).size !== 1) {
   err("社会の3分野が同じ出題グループ・同じ正の重みで登録されていません");
@@ -819,6 +826,13 @@ const englishDisplay = w => w.proper ? w.word[0].toUpperCase() + w.word.slice(1)
 for (const grade of ["5", "4", "3"]) {
   const pool = loaded.flatMap(s => s.questions({ grade }));
   const englishQuestions = pool.filter(q => q.subject === "english");
+  const gradeWeights = { "5": { "5": 100 }, "4": { "4": 65, "5": 35 }, "3": { "3": 60, "4": 25, "5": 15 } }[grade];
+  for (const q of englishQuestions) {
+    const sourceWord = WORDS.find(word => word.word === q.word);
+    if (!sourceWord || q.grade !== sourceWord.grade || q.gradeWeight !== gradeWeights[sourceWord.grade]) {
+      err(`${q.id}（${grade}級まで）：StudyDesk の級と出題重みが一致していません`);
+    }
+  }
   let overlappingChoices = 0;
   for (const q of englishQuestions) {
     const meanings = q.id.startsWith("en:ja2en:")
@@ -1406,7 +1420,7 @@ for (const grade of ["5", "4", "3"]) {
       const modes = x => `つながり ${showPct(x.links)}／まちがいの復習 ${showPct(x.reviews)}／新しい知識 ${showPct(x.newKnowledge)}／苦手 ${showPct(x.weak)}`;
       console.log(`  正答率${Math.round(accuracy*100)}%・要復習${weakCount}語：種類 ${modes(beforeKanji)} → ${modes(afterKanji)}`);
       console.log(`    教科平均（国語1倍）：${Object.keys(afterKanji.subjects).map(id => `${id} ${beforeKanji.subjects[id]}→${afterKanji.subjects[id]}`).join("／")}`);
-      console.log(`    教科平均（国語2倍）：${Object.keys(afterKanji2.subjects).map(id => `${id} ${afterKanji2.subjects[id]}`).join("／")}`);
+      console.log(`    社会グループ重み1.0時の教科平均：${Object.keys(afterKanji2.subjects).map(id => `${id} ${afterKanji2.subjects[id]}`).join("／")}／社会合計 ${afterKanji2.socialAverage}問（重み1.3時 ${afterKanji.socialAverage}問）`);
       console.log(`    国語のテーマ別出題数（平均/100問）：変更前 ${Object.entries(beforeKanji.kokugoThemes).map(([id,n])=>`${id} ${n}`).join("・") || "なし"} → 変更後 ${Object.entries(afterKanji.kokugoThemes).map(([id,n])=>`${id} ${n}`).join("・") || "なし"}`);
       console.log(`    同じテーマの link/related 最長 ${beforeKanji.maxTagStreak}→${afterKanji.maxTagStreak}問、最大テーマ ${beforeKanji.maxThemeCount}→${afterKanji.maxThemeCount}問`);
       console.log(`    直近30問以内の同じ答え ${showPct(beforeKanji.repeatedAnswers)}→${showPct(afterKanji.repeatedAnswers)}、テーマのない英単語 ${showPct(beforeKanji.untaggedEnglish)}→${showPct(afterKanji.untaggedEnglish)}`);
