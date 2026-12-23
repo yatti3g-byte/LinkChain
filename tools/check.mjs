@@ -1670,9 +1670,6 @@ if (runExtendedSimulations) {  const pool = loaded.flatMap(s => s.questions({ gr
        if (afterJapan.maxThemeCount > 50) err("日本地理追加後、1テーマが100問の半分を超えています");
      }
   }
-}
- 
-
   }
 // 地理だけ・英語だけ・国語だけ・6教科のどの場合も、テーマのない問題が「新しい知識」として選ばれる。
 {
@@ -1708,7 +1705,6 @@ if (runExtendedSimulations) {  const pool = loaded.flatMap(s => s.questions({ gr
     if (untagged.size && !seenAsNew.size) err(`${name}でテーマのない問題が新しい知識として出題されていません`);}
 
 
-    }
     // 理科を追加する前（既存3教科）と後（4教科）を、乱数を変えて20回×300問で比較する。
 if (runExtendedSimulations) {
   const fullPool = loaded.flatMap(s => s.questions({ grade: "3" }));
