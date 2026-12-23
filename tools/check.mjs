@@ -9,6 +9,7 @@ import vm from "node:vm";
 import { fileURLToPath } from "node:url";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const checkStartedAt = Date.now();
 const [studyDir = "../ThinkTrace", geoDir = "../GeoDrill"] = process.argv.slice(2).map(p => path.resolve(p));
 const errors = [], notes = [];
 const err = m => errors.push(m), note = m => notes.push(m);
@@ -1816,6 +1817,7 @@ for (const grade of ["5", "4", "3"]) {
   if (state.recentBySubject.history.length !== 12) err("教科ごとの直近問題が12問分記録されていません");
 }
 
+console.log(`検査時間：${((Date.now() - checkStartedAt) / 1000).toFixed(1)}秒`);
 if (notes.length) console.log(`\n注意 ${notes.length}件\n` + notes.map(s => "  - " + s).join("\n"));
 if (errors.length) { console.error(`\nエラー ${errors.length}件\n` + errors.map(s => "  ✗ " + s).join("\n")); process.exit(1); }
 console.log("\nエラーはありません ✓");
