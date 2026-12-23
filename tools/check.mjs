@@ -874,6 +874,19 @@ for (const [theme, expected] of Object.entries(expectedEnglishTerms)) {
   const actual = TAGS[theme]?.terms?.english || [];
   if (actual.join("|") !== expected.join("|")) err(`英語の「${theme}」テーマは関連語だけを正しい順で登録してください`);
 }
+const excludedThemeEnglishTerms = {
+  rain: ["condition", "sudden", "suddenly"],
+  snow: ["condition", "sudden", "suddenly"],
+  wind: ["direction", "power", "powerful", "strength"],
+  season: ["festival", "activity", "event", "ceremony"],
+  sea: ["abroad", "foreign", "international", "journey"],
+  river: ["across", "length", "direction"],
+  mountain: ["danger", "dangerous", "safety", "safely", "strength", "length"],
+};
+for (const [theme, excluded] of Object.entries(excludedThemeEnglishTerms)) {
+  const actual = TAGS[theme]?.terms?.english || [];
+  for (const word of excluded) if (actual.includes(word)) err(`英語の「${theme}」テーマに関係の薄い「${word}」が残っています`);
+}
 for (const [theme, excluded] of Object.entries({
   wind: ["cold", "warm"],
   snow: ["mountain"],
