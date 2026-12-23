@@ -1311,11 +1311,13 @@ for (const grade of ["5", "4", "3"]) {
     // main 時点にはなかった今回追加の英語タグを外し、変更前の候補を再現する。
     const addedPeopleTerms = new Set(["citizen", "community", "youth", "volunteer"]);
     const addedLifeTerms = new Set(["industry", "product", "customer", "service"]);
+    const addedSocietyTerms = new Set(["youth"]);
     const baselinePool = pool.map(q => ({
       ...q,
       tags: q.subject !== "english" ? [...(q.tags || [])] : (q.tags || []).filter(tag =>
         !(tag === "people" && addedPeopleTerms.has(q.word))
         && !(tag === "life" && addedLifeTerms.has(q.word))
+        && !(tag === "society" && addedSocietyTerms.has(q.word))
       ),
     }));
     const baselinePicker = args => pickNextBeforeBalance({ ...args, maxThemeShare: 0.5 });
