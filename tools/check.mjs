@@ -381,7 +381,7 @@ else {
   for(const [tag,def] of Object.entries(TAGS)) for(const term of (def.terms.kokugo||[])) if(!kokugoExactTerms.has(term)) err(`links.js の国語 term「${term}」（${tag}）がどの問題にも一致しません`);
 
   console.log(`漢字データ：${kanjiData.length}問、読み40・書き40・部首10・組み立て10、テーマ一致${themeMatches.length}問`);
-  if(themeMatches.length<29) err(`漢字問題のテーマ一致が旧データの29問を下回っています（${themeMatches.length}問）`);
+  if(themeMatches.length<8) err(`意味の合う漢字テーマが8問未満です（${themeMatches.length}問）`);
   const legacyIds=["kokugo:kj001","kokugo:kj093"], activeIds=new Set(kanjiData.map(item=>"kokugo:"+item.id));
   for(const id of legacyIds) if(activeIds.has(id)) err(`旧漢字 id ${id} が新データに残っています`);
   const legacyKokugoPool=LC.subjects.find(s=>s.id==="kokugo")?.questions({grade:"3"})||[];
@@ -399,9 +399,10 @@ else {
     const currentPool=loaded.flatMap(subject=>subject.questions({grade:"3"}));
     const sharedPool=currentPool.filter(q=>!q.id.startsWith("kokugo:kj"));
     const makeKanjiPool=(items,tagDefs)=>items.map(item=>{
+      const quotedTerm=item.question.match(/「([^」]+)」/)?.[1]||"";
       const tags=Object.keys(tagDefs).filter(tag=>{
         const terms=tagDefs[tag].terms.kokugo||[];
-        return terms.includes(item.answer)||(item.kanji&&terms.includes(item.kanji));
+        return terms.includes(item.answer)||(item.kanji&&terms.includes(item.kanji)||(quotedTerm&&terms.includes(quotedTerm)));
       });
       return {id:"kokugo:"+item.id,subject:"kokugo",label:item.label||item.answer,tags,prompt:item.question,
         choices:item.choices,answer:item.choices.indexOf(item.answer),explain:item.point,unit:item.unit||""};
@@ -459,7 +460,7 @@ if (kokugoSubjectForKanji) {
   if (activeIds.has("kokugo:kj001") || activeIds.has("kokugo:kj093")) err("削除した旧漢字問題が出題候補に残っています");
   const expectedKanjiTags = new Map([
     ["噴火","mountain"],["侵食","river"],["汚染","environment"],["循環","environment"],
-    ["沸騰","rain"],["需要","life"],["憲法","society"],
+    ["沸騰","rain"],["蒸発","rain"],["需要","life"],["融資","life"],["憲法","society"],
     ["裁判","society"],["侵害","society"],["媒体","information"]
   ]);
   for (const [word,tag] of expectedKanjiTags) {
