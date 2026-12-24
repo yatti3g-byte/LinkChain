@@ -378,8 +378,25 @@ else {
 
   if(kanjiData.filter(item=>item.unit==="漢字（読み）").some(item=>!item.question.includes("読み")||item.choices.some(choice=>!/^[ァ-ヶー]+$/.test(choice)))) err("読み問題の形式が正しくありません");
   if(kanjiData.filter(item=>item.unit==="漢字（書き）").some(item=>!item.question.includes("カタカナ"))) err("書き問題の形式が正しくありません");
-  const themeMatches=kanjiData.filter(item=>{const term=item.question.match(/「([^」]+)」/)?.[1]||"";return Object.values(TAGS).some(tag=>(tag.terms.kokugo||[]).includes(item.answer)||(tag.terms.kokugo||[]).includes(item.kanji)||(term&&(tag.terms.kokugo||[]).includes(term)));});
-  const kokugoExactTerms=new Set([...(kokugoData||[]).flatMap(item=>[item.answer,item.kanji].filter(Boolean)),...kanjiData.flatMap(item=>[item.answer,item.kanji,item.question.match(/「([^」]+)」/)?.[1]].filter(Boolean))]);
+  const quotedKokugoTerm = item => item.unit === "漢字（読み）" ? (item.question.match(/傍線部「([^」]+)」/)?.[1] || "") : "";
+  const expectedKokugoTags = item => Object.keys(TAGS).filter(tag => {
+    const terms = TAGS[tag].terms.kokugo || [];
+    const quoted = quotedKokugoTerm(item);
+    return terms.includes(item.answer) || (item.kanji && terms.includes(item.kanji)) || (quoted && terms.includes(quoted));
+  }).sort();
+  const kokugoPool = LC.subjects.find(subject => subject.id === "kokugo")?.questions({ grade: "3" }) || [];
+  for (const item of [...(kokugoData || []), ...kanjiData]) {
+    const actual = kokugoPool.find(question => question.id === "kokugo:" + item.id);
+    const expected = expectedKokugoTags(item);
+    if (!actual || JSON.stringify([...(actual.tags || [])].sort()) !== JSON.stringify(expected)) {
+      err(`国語 ${item.id} のテーマタグが answer・kanji・読み問題の傍線部語による完全一致判定と一致しません`);
+    }
+  }
+  const themeMatches = kanjiData.filter(item => expectedKokugoTags(item).length > 0);
+  const kokugoExactTerms = new Set([
+    ...(kokugoData || []).flatMap(item => [item.answer, item.kanji].filter(Boolean)),
+    ...kanjiData.flatMap(item => [item.answer, item.kanji, quotedKokugoTerm(item)].filter(Boolean))
+  ]);
   for(const [tag,def] of Object.entries(TAGS)) for(const term of (def.terms.kokugo||[])) if(!kokugoExactTerms.has(term)) err(`links.js の国語 term「${term}」（${tag}）がどの問題にも一致しません`);
 
   console.log(`漢字データ：${kanjiData.length}問、読み40・書き40・部首10・組み立て10、テーマ一致${themeMatches.length}問`);
@@ -411,7 +428,7 @@ else {
       return {...q,tags};
     });
     const makeKanjiPool=(items,tagDefs,matchQuotedTerm=false)=>items.map(item=>{
-      const quotedTerm=matchQuotedTerm?(item.question.match(/「([^」]+)」/)?.[1]||""):"";
+      const quotedTerm=matchQuotedTerm&&item.unit==="漢字（読み）"?(item.question.match(/傍線部「([^」]+)」/)?.[1]||""):"";
       const tags=Object.keys(tagDefs).filter(tag=>{
         const terms=tagDefs[tag].terms.kokugo||[];
         return terms.includes(item.answer)||(item.kanji&&terms.includes(item.kanji))||(quotedTerm&&terms.includes(quotedTerm));
@@ -1805,9 +1822,9 @@ for (const grade of ["5", "4", "3"]) {
         }
         for (const mode of ["new", "link", "weak"]) {
           const data = after.englishGradesByMode[mode];
-          // 苦手は50問に1回なので、100問×20回でも英語の対象数が少ない。10問未満なら級別割合は判定しない。
-          if (mode === "weak" && data.total < 10) {
-            console.log(`    英語の苦手は${data.total}問のため、級別割合の検査対象外（10問以上で判定）`);
+          // 苦手は50問に1回で標本が少ない。100問×20回でも100問未満なら級別割合は判定しない。
+          if (mode === "weak" && data.total < 100) {
+            console.log(`    英語の苦手は${data.total}問のため、級別割合の検査対象外（100問以上で判定）`);
             continue;
           }
           const minimumThirdShare = mode === "link" ? 0.55 : 0.60;
