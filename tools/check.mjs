@@ -14,6 +14,12 @@ const [studyDir = "../ThinkTrace", geoDir = "../GeoDrill"] = process.argv.slice(
 const errors = [], notes = [];
 const err = m => errors.push(m), note = m => notes.push(m);
 
+// 説明ファイルに、改行として誤入力された「\\n」が残っていないか確認する。
+for (const file of ["README.md", "CLAUDE.md", "AGENTS.md"]) {
+  const content = fs.readFileSync(path.join(root, file), "utf8");
+  if (content.includes("\\n")) err(`${file} に文字の「\\\\n」が残っています。実際の改行に直してください`);
+}
+
 // index.html の src なし script は、ブラウザで実行する前に構文だけを検査する。
 {
   const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
