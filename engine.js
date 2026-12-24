@@ -253,7 +253,7 @@ const LinkChain = (() => {
     // 教科名・テーマ名に依存せず、タグの連続数だけで判断する。
     const breakThemeChain = state.tagStreak >= maxTagStreak && !!state.streakTag;
     // 「さっきの問題に出た」専用問題は、通常の link 候補と同じ抽選に加える。
-    // 復習の期限は消さずに保留できる。直近20問に復習が3問あれば、ほかの問題を先に出す。
+    // 復習の期限は消さずに保留できる。直近50問に復習が1問あれば、ほかの問題を先に出す。
     const due = pool.filter(q => (state.miss[q.id] || 0) > 0 && (!last || q.id !== last.id) && !recentWord(q) && state.due[q.id] !== undefined && state.due[q.id] <= state.attempts)
       .sort((a, b) => state.due[a.id] - state.due[b.id]);
     if (due.length && reviewCount < reviewLimit) {
@@ -324,7 +324,7 @@ const LinkChain = (() => {
       if (q) return { q, mode: "new" };
     }
 
-    // 8問に1回を目安に、ほかのアプリの苦手を復習する。
+    // 50問に1回を目安に、ほかのアプリの苦手を復習する。
     // 前の問題とテーマがつながる苦手を優先するが、mode は weak のままにして
     // 「つないだ数」の意味（通常の link 出題だけ）を変えない。
     if (weakEnabled && weakEvery > 0 && state.attempts % weakEvery === weakEvery - 1) {
