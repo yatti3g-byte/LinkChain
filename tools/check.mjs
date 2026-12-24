@@ -423,6 +423,7 @@ else {
       for(const id of ["geography","english","history","science","civics","kokugo"]){
         console.log("  "+id+" "+(before.shares[id]*100).toFixed(1)+"%→"+(after.shares[id]*100).toFixed(1)+"%");
         if(Math.abs(before.shares[id]-after.shares[id])>0.10) err(label+"："+id+" のテーマなし問題割合が main から10ポイントを超えて変化しています");
+        if(before.shares[id]<0.10||after.shares[id]<0.10) err(label+"："+id+" のテーマなし問題が10%未満です");
       }
       if(Math.abs(before.kokugo-after.kokugo)>3) err(label+"：国語の出題数が main から100問あたり3問を超えて変化しています");
       if(before.total===0||after.total===0) err(label+"：テーマのない新しい知識の比較対象がありません");
@@ -444,7 +445,7 @@ if (kokugoSubjectForKanji) {
     ["斬","people"],["緻","people"],["概","information"],["謀","society"],["襲","society"],
     ["慰","people"],["繊","people"],["鋭","people"],["隠","people"],["逸","society"],
     ["騒","people"],["需","life"],["憲","japan"],["裁","japan"],["濫","society"],
-    ["賄","society"],["媒","information"],["妥","people"],["侵","society"],["謹","people"],
+    ["賄","society"],["媒","information"],["錯","information"],["妥","people"],["侵","society"],["謹","people"],
     ["遡","society"],["罷","society"],["措","society"]
   ]);
   for (const [kanji,tag] of expectedKanjiTags) {
