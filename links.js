@@ -37,26 +37,26 @@ const LINK_TAGS = {
   people:   { label: "人々・言葉", terms: { geography: ["人口", "人々", "言語", "過密", "過疎", "三大都市圏", "働く世代の減少と地域の担い手不足"],       english: ["people", "language", "english", "family", "friend", "student", "teacher", "boy", "girl", "man", "woman", "child", "brother", "sister", "father", "mother", "uncle", "cousin", "nurse", "doctor", "citizen", "community", "youth", "volunteer", "audience", "artist", "author", "designer", "inventor", "librarian", "owner", "reader", "listener", "reporter", "user", "friendship", "neighbor", "passenger", "patient", "scientist", "judge", "behavior", "opinion", "thought", "speech", "attention", "patience", "ability", "achievement", "agreement", "disagree", "childhood", "neighborhood", "importance", "invitation", "medical", "popularity", "challenge", "creative", "announce", "invention", "invent", "imagination", "interest", "opportunity", "peaceful", "peace", "freedom"], history: ["アイヌ民族", "琉球王国", "朝鮮通信使"], civics: ["基本的人権の尊重", "平等権", "自由権", "社会権", "生存権", "参政権", "請求権", "公共の福祉", "消費者"], kokugo: ["切磋琢磨","尊敬語","謙譲語"] } },
   japan:    { label: "日本",     terms: { geography: [],                              english: ["japan", "history", "culture", "traditional", "tradition", "cultural"], history: ["大日本帝国憲法", "日本国憲法", "廃藩置県", "学制", "五箇条の御誓文", "版籍奉還", "大化の改新"], science: ["日本列島", "太平洋プレート"], civics: ["国民主権", "基本的人権の尊重", "平和主義", "三権分立", "立法権", "行政権", "司法権", "国会", "二院制", "内閣総理大臣", "議院内閣制", "国政調査権", "違憲審査権", "最高裁判所", "日本銀行"], kokugo: ["枕草子","方丈記","徒然草","おくのほそ道","源氏物語","平家物語"] } },
   life: { label: "くらし", terms: { kokugo: ["需要","融資"], geography: ["近郊農業", "太平洋ベルト", "中京工業地帯", "京浜工業地帯", "阪神工業地帯", "瀬戸内工業地域"], english: ["money", "price", "shop", "job", "work", "industry", "product", "customer", "service", "choice", "value", "experience", "habit", "health", "future", "goal", "necessary", "important", "decision", "improvement", "quality", "research", "solution", "strategy", "valuable", "active", "healthy", "successful", "practical", "purpose", "pressure", "effort", "support", "success"], civics: ["需要", "供給", "需要と供給", "市場経済", "価格", "消費者", "株式会社", "企業", "直接税", "間接税", "国税", "地方税", "日本銀行"] } },
-  society: { label: "社会のしくみ", terms: { kokugo: ["憲法","裁判","侵害","義務","選挙"], geography: ["過密", "過疎", "三大都市圏", "働く世代の減少と地域の担い手不足"], english: ["society", "peace", "freedom", "citizen", "community", "volunteer", "youth", "education", "development", "progress", "contest", "competition", "tournament", "performance", "stage", "information", "pollution", "international", "movement", "action", "act"], history: ["大正デモクラシー", "普通選挙法"], civics: ["平和主義", "地方自治", "地方公共団体", "直接請求", "地方議会", "国際連合", "安全保障理事会", "普通選挙", "参政権", "秘密選挙", "小選挙区制", "比例代表制"] } },
-  earthquakeVolcano: { label: "地震・火山", terms: { geography: ["火山"], english: ["earthquake", "danger", "dangerous", "safety", "safely", "safe", "sudden", "protect", "protection", "serious"], history: ["浅間山", "関東大震災"], science: ["P波", "S波", "震度", "マグニチュード", "火山灰", "成層火山"], kokugo: ["噴火","震源","噴出"] } },
+  society: { label: "社会のしくみ", terms: { kokugo: ["憲法","裁判","侵害","義務","選挙"], geography: ["過密", "過疎", "三大都市圏", "働く世代の減少と地域の担い手不足"], english: ["society", "peace", "freedom", "citizen", "community", "volunteer", "youth", "education", "development", "progress", "contest", "competition", "tournament", "performance", "stage", "information", "pollution", "international", "movement", "action", "act", "people", "family", "school", "city", "country", "town", "home", "friend"], history: ["大正デモクラシー", "普通選挙法"], civics: ["平和主義", "地方自治", "地方公共団体", "直接請求", "地方議会", "国際連合", "安全保障理事会", "普通選挙", "参政権", "秘密選挙", "小選挙区制", "比例代表制"] } },
+  earthquakeVolcano: { label: "地震・火山", terms: { geography: ["火山"], english: ["earthquake", "danger", "dangerous", "safety", "safely", "safe", "sudden", "protect", "protection", "serious", "mountain", "stone", "hot"], history: ["浅間山", "関東大震災"], science: ["P波", "S波", "震度", "マグニチュード", "火山灰", "成層火山"], kokugo: ["噴火","震源","噴出"] } },
 
   industry: { label: "工業・ものづくり", terms: {
     geography: ["太平洋ベルト", "中京工業地帯", "京浜工業地帯", "阪神工業地帯", "瀬戸内工業地域"],
     history: ["殖産興業", "富岡製糸場", "生糸"],
     civics: ["生産", "生産要素"],
     kokugo: ["貿易","繊維"],
-    english: ["industry", "product", "develop", "technology", "machine", "engine"]
+    english: ["industry", "product", "develop", "technology", "machine", "engine", "work", "job", "shop", "market", "sell", "make", "buy"]
   } },
   environment: { label: "環境", terms: { kokugo: ["汚染","循環","排出"],
     geography: ["林業", "人工林", "天然林"],
     science: ["地球温暖化", "温室効果ガス", "リサイクル", "光合成"],
     civics: ["水俣病", "循環型社会"],
-    english: ["environment", "pollution", "recycle", "reduce", "reuse", "waste"]
+    english: ["environment", "pollution", "recycle", "reduce", "reuse", "waste", "air", "water", "tree", "nature", "clean", "forest", "plant", "animal", "world"]
   } },
   energy: { label: "電気・エネルギー", terms: {
     geography: ["山地を流れる川", "高低差を利用しやすいから"], kokugo: ["資源","排出"],
     science: ["化石燃料", "再生可能エネルギー", "太陽光発電", "電力"],
-    english: ["energy", "power", "engine", "resource"]
+    english: ["energy", "power", "engine", "resource", "sun", "wind", "light", "hot", "warm", "water"]
   } },
   pastPresent: { label: "昔と今", terms: {
     history: ["学制", "五箇条の御誓文", "文明開化"],
