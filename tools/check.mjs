@@ -1118,22 +1118,22 @@ for (const grade of ["5", "4", "3"]) {
   }
 }
 
-// 記録の単体チェック：つながり数は横断出題だけ、まちがいは5問後に復習できる。
+// 記録の単体チェック：つながり数は横断出題だけ、まちがいは50問後・150問後に復習できる。
 {
   const state = LC.fresh();
   const q = { id: "test:linked", label: "テスト" };
   LC.record(state, q, false);
-  if (state.due[q.id] !== 6) err("最初のまちがいの復習予定が5問後になっていません");
+  if (state.due[q.id] !== 51) err("最初のまちがいの復習予定が50問後になっていません");
   if (state.links !== 0) err("横断出題でない問題まで「つないだ数」に加算されています");
   LC.record(state, q, false, true);
   if (state.links !== 0) err("教科をまたいだ問題をまちがえたのに「つないだ数」に加算されています");
-  if (state.due[q.id] !== 22) err("2回目のまちがいの復習予定が20問後になっていません");
+  if (state.due[q.id] !== 152) err("2回目のまちがいの復習予定が150問後になっていません");
   const many = LC.fresh();
   for (let i = 0; i < 405; i++) {
     const item = { id: `test:pending:${i}`, label: `未復習${i}` };
     LC.record(many, item, false);
   }
-  if (Object.keys(many.due).length !== 405 || !Object.prototype.hasOwnProperty.call(many.due, "test:pending:0")) err("未復習のまちがいが400件を超えたときに古い記録が削除されています");
+  if (Object.keys(many.due).length !== 30 || !Object.prototype.hasOwnProperty.call(many.due, "test:pending:0") || Object.prototype.hasOwnProperty.call(many.due, "test:pending:30")) err("復習予定が30問を超えたとき、期限の古い予定が優先されていません");
   LC.record(state, q, true, true);
   if (state.links !== 1) err("教科をまたいだ問題が「つないだ数」に加算されていません");
 }
@@ -1151,23 +1151,23 @@ for (const grade of ["5", "4", "3"]) {
   const state = LC.fresh();
   const missed = { id: "test:missed", label: "まちがえた問題", subject: "geography", tags: [] };
   LC.record(state, missed, false);
-  const fillers = [1, 2, 3, 4, 5].map(i => ({ id: `test:next:${i}`, label: `次の問題${i}`, subject: "english", tags: [] }));
+  const fillers = Array.from({ length: 50 }, (_, i) => ({ id: `test:next:${i}`, label: `次の問題${i}`, subject: "english", tags: [] }));
   for (const q of fillers) LC.record(state, q, true);
   const next = LC.pickNext({ pool: [missed, ...fillers], last: fillers[4], state, weak: new Set(), rnd: () => 0 });
-  if (next.q.id !== missed.id || next.mode !== "review") err("まちがえた問題が、5問解いたあとに復習として出てきません");
+  if (next.q.id !== missed.id || next.mode !== "review") err("まちがえた問題が、50問解いたあとに復習として出てきません");
 }
 
-// 2回目のまちがいは20問後まで待ち、復習上限に達しても期限を消さず保留する。
+// 2回目のまちがいは150問後まで待ち、復習上限に達しても期限を消さず保留する。
 {
   const state = LC.fresh();
   const missed = { id: "test:repeat-miss", label: "再度まちがえた問題", subject: "history", tags: [] };
   LC.record(state, missed, false);
-  const fillers = Array.from({ length: 5 }, (_, i) => ({ id: `test:repeat-fill:${i}`, label: `間の問題${i}`, subject: "geography", tags: [] }));
+  const fillers = Array.from({ length: 50 }, (_, i) => ({ id: `test:repeat-fill:${i}`, label: `間の問題${i}`, subject: "geography", tags: [] }));
   for (const q of fillers) LC.record(state, q, true);
   const firstReview = LC.pickNext({ pool: [missed, ...fillers], last: fillers[4], state, weak: new Set(), rnd: () => 0 });
-  if (firstReview.mode !== "review") err("最初のまちがいを5問後に復習できません");
+  if (firstReview.mode !== "review") err("最初のまちがいを50問後に復習できません");
   LC.record(state, missed, false, false, false, "review");
-  if (state.due[missed.id] !== state.attempts + 20) err("復習でもまちがえた問題が20問後に再設定されていません");
+  if (state.due[missed.id] !== state.attempts + 150) err("復習でもまちがえた問題が150問後に再設定されていません");
 
   const capped = LC.fresh();
   capped.attempts = 20;
@@ -1176,14 +1176,14 @@ for (const grade of ["5", "4", "3"]) {
   capped.modeRecent = ["review", "new", "new", "new", "new", "new", "review", "new", "new", "new", "new", "new", "review", "new", "new", "new", "new", "new", "new", "new"];
   const other = { id: "test:cap-other", label: "別の問題", subject: "geography", tags: [] };
   const held = LC.pickNext({ pool: [missed, other], last: null, state: capped, weak: new Set(), rnd: () => 0 });
-  if (held.q.id !== other.id || held.mode === "review") err("直近20問に復習が3問あるとき、4問目の復習を保留できません");
+  if (held.q.id !== other.id || held.mode === "review") err("直近50問に復習があるとき、2問目の復習を保留できません");
   if (capped.due[missed.id] !== 1 || capped.miss[missed.id] !== 1) err("上限で保留した復習の記録が消えています");
   capped.modeRecent = Array(20).fill("new");
   const released = LC.pickNext({ pool: [missed, other], last: other, state: capped, weak: new Set(), rnd: () => 0 });
   if (released.q.id !== missed.id || released.mode !== "review") err("復習枠が空いたあと、期限切れのまちがいを再開できません");
 }
 
-// 英単語は英→日・日→英を同じ単語として50問避け、他教科も同じ問題を直近12問避ける。
+// 英単語は英→日・日→英を同じ単語として50問避け、他教科も同じ問題を全体50問・教科別12問避ける。
 {
   const word = { id: "en:ja2en:meat", word: "meat", subject: "english", label: "meat", tags: [] };
   const reverse = { id: "en:en2ja:meat", word: "meat", subject: "english", label: "meat", tags: [] };
@@ -1210,7 +1210,7 @@ for (const grade of ["5", "4", "3"]) {
   const last = { id: "test:last", subject: "geography", tags: ["shared"] };
   const weakTagged = { id: "test:weak-tagged", subject: "english", tags: ["shared"] };
   const weakUntagged = { id: "test:weak-untagged", subject: "english", tags: [] };
-  const state = { ...LC.fresh(), attempts: 7 };
+  const state = { ...LC.fresh(), attempts: 49 };
   const next = LC.pickNext({ pool: [weakUntagged, weakTagged], last, state, weak: new Set([weakUntagged.id, weakTagged.id]), rnd: () => 0 });
   if (next.mode !== "weak" || next.q.id !== weakTagged.id) err("テーマがつながる苦手より、テーマのない苦手を優先しています");
   LC.record(state, next.q, true, next.mode === "link", false, next.mode);
@@ -1220,7 +1220,7 @@ for (const grade of ["5", "4", "3"]) {
   const last = { id: "test:last-untagged", subject: "english", tags: [] };
   const weak = { id: "test:weak-untagged", subject: "english", tags: [] };
   const tagged = { id: "test:tagged", subject: "history", tags: ["theme"] };
-  const state = { ...LC.fresh(), attempts: 7 };
+  const state = { ...LC.fresh(), attempts: 49 };
   const first = LC.pickNext({ pool: [weak, tagged], last, state, weak: new Set([weak.id]), rnd: () => 0 });
   if (first.mode !== "weak" || first.q.id !== weak.id) err("テーマのない苦手を復習として出せません");
   LC.record(state, first.q, true, false, false, first.mode);
