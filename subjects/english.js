@@ -97,6 +97,39 @@
           explain: `${show(w)}：${short(w.ja)}（英検${w.grade}級）`,
         });
       }
+      // 問題文の言葉から英単語へつなぐ問題。元の問題が選択中の教科にある場合だけ、
+      // index.html が出題プールへ残し、元の問題と一時タグで結びつける。
+      for (const pair of WORD_LINK_PAIRS) {
+        const w = pool.find(item => item.word === pair.word);
+        if (!w) continue;
+        const meanings = new Set(meaningParts(w.ja));
+        const candidates = pool.filter(item => item !== w && item.grade === w.grade && samePos(item)
+          && !meaningParts(item.ja).some(part => meanings.has(part)));
+        const wrong = [];
+        const usedWords = new Set([w.word]);
+        const usedMeanings = new Set(meanings);
+        for (const candidate of LinkChain.shuffle(candidates, rnd)) {
+          const parts = meaningParts(candidate.ja);
+          if (usedWords.has(candidate.word) || parts.some(part => usedMeanings.has(part))) continue;
+          wrong.push(candidate);
+          usedWords.add(candidate.word);
+          for (const part of parts) usedMeanings.add(part);
+          if (wrong.length === 3) break;
+        }
+        if (wrong.length < 3) continue;
+        out.push({
+          id: `en:phrase:${pair.id}:${w.word}`, subject: "english", label: show(w),
+          tags: [pair.tag], word: w.word, grade: w.grade,
+          gradeWeight: gradeWeights[w.grade] || 0,
+          linkGradeWeight: linkGradeWeights[w.grade] || 0,
+          newGradeWeight: newGradeWeights[w.grade] || 0,
+          weakGradeWeight: weakGradeWeights[w.grade] || 0,
+          wordLinkPairId: pair.id,
+          prompt: `さっきの問題に出た「${pair.term}」は英語で？`,
+          choices: [show(w), ...wrong.map(show)], answer: 0, lang: "en",
+          explain: `「${pair.term}」は ${show(w)}（${short(w.ja)}）です。`,
+        });
+      }
       return out;
     },
     // StudyDesk の単語カードで「要復習」の単語
