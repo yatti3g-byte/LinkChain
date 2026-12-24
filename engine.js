@@ -362,7 +362,8 @@ const LinkChain = (() => {
       state.recentBySubject[q.subject] = [...(state.recentBySubject[q.subject] || []), q.id].slice(-12);
     }
     state.modeRecent = [...(state.modeRecent || []), mode].slice(-20);
-    state.recentEnglishWords = [...(state.recentEnglishWords || []), q.subject === "english" ? q.word || null : null].slice(-50);
+    // linkOnly は直前問題の文脈で出す専用出題。通常の英単語の直近履歴には加えず、級別候補を偏らせない。
+    state.recentEnglishWords = [...(state.recentEnglishWords || []), q.subject === "english" && !q.linkOnly ? q.word || null : null].slice(-50);
     state.themeCounts = state.themeCounts || {};
     const currentTags = [...new Set(q.tags || [])];
     if (mode === "weak" && currentTags.length === 0) state.forceTaggedNext = true;
