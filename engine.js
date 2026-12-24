@@ -82,6 +82,11 @@ const LinkChain = (() => {
       s.streakTag = longestTag ? longestTag[0] : null;
       s.tagStreak = longestTag ? longestTag[1] : 0;
       for (const k of ["due", "miss"]) if (!s[k] || typeof s[k] !== "object" || Array.isArray(s[k])) s[k] = {};
+      for (const [id, misses] of Object.entries(s.miss)) {
+        const count = Number(misses);
+        if (!Number.isFinite(count) || count < 1) delete s.miss[id];
+        else s.miss[id] = Math.floor(count);
+      }
       // 古い保存形式の復習予定は、まちがえた時点が分からないため現在の回数から新しい期限を付け直す。
       if (needsReviewMigration) {
         for (const id of Object.keys(s.miss)) {
@@ -112,7 +117,7 @@ const LinkChain = (() => {
   function readOther(key) { try { return JSON.parse(localStorage.getItem(key)); } catch (e) { return null; } }
 
   // ---- 次の問題の選び方 ----
-  // 自分でまちがえた問題は、最初は5問後、再度まちがえたら20問後に復習。直近20問の15%を上限にする。
+  // 自分でまちがえた問題は50問後／150問後に復習。直近50問の2%（最大1問）を上限にする。
   // テーマのある苦手を優先し、テーマのない苦手の次は必ずテーマのある問題へ戻す。
   function pickNext({ pool, last, state, weak, rnd, weakEnabled = state.weakEnabled !== false, maxTagStreak = 10, maxThemeShare = 0.5, reviewLimit = REVIEW_LIMIT, reviewWindow = REVIEW_WINDOW, weakEvery = WEAK_EVERY, weakRepeatWindow = WEAK_REPEAT_WINDOW, subjectRecentLimit = 12, subjectRecentForAll = true, recentEnglishWordWindow = 50 }) {
     // linkOnly は通常候補から外し、直前の元問題と一致した「つながり」でだけ別に選ぶ。
