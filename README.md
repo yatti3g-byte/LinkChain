@@ -9,7 +9,7 @@
 
 ## しくみ
 
-世界地理は GeoDrill、日本地理は LinkChain 内の独立した問題データを使います。英語は同じアドレス（`yatti3g-byte.github.io`）にある別のアプリのデータを読み込み、歴史・理科・公民・国語は `data/history.js`・`data/science.js`・`data/civics.js`・`data/kokugo.js` の独立した問題データを読み込みます。漢字問題は `data/kanji.js` に分け、画面では国語としてまとめて出します。`subjects/history.js`・`subjects/science.js`・`subjects/civics.js`・`subjects/kokugo.js` は、データを LinkChain の出題形式に変換します。
+世界地理は GeoDrill、日本地理は LinkChain 内の独立した問題データを使います。英語は同じアドレス（`yatti3g-byte.github.io`）にある別のアプリのデータを読み込み、歴史・理科・公民・国語は `data/history.js`・`data/science.js`・`data/civics.js`・`data/kokugo.js` の独立した問題データを読み込みます。漢字問題は `data/kanji.js` に分け、画面では国語としてまとめて出します。漢字は中学で学ぶ常用漢字を中心に、公立高校入試の標準レベルを想定した読み・書き・部首・熟語の組み立てを収録し、id は `kj101` から始まります。`subjects/history.js`・`subjects/science.js`・`subjects/civics.js`・`subjects/kokugo.js` は、データを LinkChain の出題形式に変換します。
 
 | 教科 | 問題のもと | 復習に使う記録（読むだけ） |
 |---|---|---|
