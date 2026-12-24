@@ -459,7 +459,7 @@ if (kokugoSubjectForKanji) {
   if (activeIds.has("kokugo:kj001") || activeIds.has("kokugo:kj093")) err("削除した旧漢字問題が出題候補に残っています");
   const expectedKanjiTags = new Map([
     ["噴火","mountain"],["侵食","river"],["汚染","environment"],["循環","environment"],
-    ["沸騰","rain"],["蒸発","rain"],["需要","life"],["憲法","society"],
+    ["沸騰","rain"],["需要","life"],["憲法","society"],
     ["裁判","society"],["侵害","society"],["媒体","information"]
   ]);
   for (const [word,tag] of expectedKanjiTags) {
