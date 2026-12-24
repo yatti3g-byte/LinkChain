@@ -97,6 +97,39 @@
           explain: `${show(w)}：${short(w.ja)}（英検${w.grade}級）`,
         });
       }
+      // 問題文の言葉から英単語へつなぐ専用問題。元の問題 id との一致だけで直後の link 候補にする。
+      for (const pair of WORD_LINK_PAIRS) {
+        const w = pool.find(item => item.word === pair.word);
+        if (!w) continue;
+        const meanings = new Set(meaningParts(w.ja));
+        const samePosForPair = item => item.pos.split("・").some(pos => w.pos.split("・").includes(pos));
+        const candidates = pool.filter(item => item !== w && item.grade === w.grade && samePosForPair(item)
+          && !meaningParts(item.ja).some(part => meanings.has(part)));
+        const wrong = [];
+        const usedWords = new Set([w.word]);
+        const usedMeanings = new Set(meanings);
+        for (const candidate of LinkChain.shuffle(candidates, rnd)) {
+          const parts = meaningParts(candidate.ja);
+          if (usedWords.has(candidate.word) || parts.some(part => usedMeanings.has(part))) continue;
+          wrong.push(candidate);
+          usedWords.add(candidate.word);
+          for (const part of parts) usedMeanings.add(part);
+          if (wrong.length === 3) break;
+        }
+        if (wrong.length < 3) continue;
+        out.push({
+          id: `en:phrase:${pair.id}:${w.word}`, subject: "english", label: show(w),
+          tags: [], word: w.word, grade: w.grade,
+          gradeWeight: gradeWeights[w.grade] || 0,
+          linkGradeWeight: linkGradeWeights[w.grade] || 0,
+          newGradeWeight: newGradeWeights[w.grade] || 0,
+          weakGradeWeight: weakGradeWeights[w.grade] || 0,
+          wordLinkPairId: pair.id, linkOnly: true,
+          prompt: `さっきの問題に出た「${pair.term}」は英語で？`,
+          choices: [show(w), ...wrong.map(show)], answer: 0, lang: "en",
+          explain: `「${pair.term}」は ${show(w)}（${short(w.ja)}）です。`,
+        });
+      }
       return out;
     },
     // StudyDesk の単語カードで「要復習」の単語
@@ -107,6 +140,9 @@
       return set;
     },
     bridge(q, from, via) {
+      if (typeof via === "string" && via.startsWith("wordLink:")) {
+        return "🔗 さっきの問題の言葉から英語へ";
+      }
       const t = via && LINK_TAGS[via];
       return t ? `🔗 テーマ「${t.label}」：「${from.label}」から英語へ` : "";
     },

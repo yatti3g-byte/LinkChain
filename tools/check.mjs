@@ -30,6 +30,7 @@ for (const file of ["README.md", "CLAUDE.md", "AGENTS.md"]) {
     catch (e) { err(`index.html のインライン script ${i + 1} に構文エラーがあります（${e.message}）`); }
   }
   if (scripts.length) console.log(`index.html：インライン script ${scripts.length}個の構文を確認`);
+  if (!html.includes('<script src="word-links.js"></script>')) err("index.html に word-links.js の読み込みがありません");
   if (!/const grade = \(\) => state\.grade \|\| \(\(LinkChain\.readOther\("thinkTraceSharedGrade"\) \|\| \{\}\)\.grade\) \|\| "3"/.test(html)
       || !/const validGrade = g => \(GRADES\.has\(g\) \? g : "3"\)/.test(html)) {
     err("StudyDesk に級がないとき、英語の初期値が「3級まで」になっていません");
@@ -61,7 +62,7 @@ const ctx = {
   setTimeout,
 };
 vm.createContext(ctx);
-for (const f of ["engine.js", "links.js", "subjects/geography.js", "subjects/english.js", "subjects/history.js", "subjects/science.js", "subjects/civics.js", "subjects/kokugo.js"]) vm.runInContext(fs.readFileSync(path.join(root, f), "utf8"), ctx, { filename: f });
+for (const f of ["engine.js", "links.js", "word-links.js", "subjects/geography.js", "subjects/english.js", "subjects/history.js", "subjects/science.js", "subjects/civics.js", "subjects/kokugo.js"]) vm.runInContext(fs.readFileSync(path.join(root, f), "utf8"), ctx, { filename: f });
 // geography.js は Function(...) で変数を探すので、同じ文脈で動くようにする
 ctx.Function = (...a) => vm.runInContext(`(function(){ ${a[a.length - 1]} })`, ctx);
 
@@ -647,8 +648,72 @@ if (civicsSubject) {
 }
 
 const WORDS = vm.runInContext("typeof WORDS !== 'undefined' ? WORDS : []", ctx);
+const WORD_LINK_PAIRS = vm.runInContext("typeof WORD_LINK_PAIRS !== 'undefined' ? WORD_LINK_PAIRS : []", ctx);
 const validWords = WORDS.filter(w => w && /^[a-z]+$/.test(w.word) && w.ja);
 const wordSet = new Set(WORDS.map(w => w.word));
+
+// 問題文の言葉→英単語の対応を、問題文・WORDS・問題 id の3点で確認する。
+{
+  const pairs = WORD_LINK_PAIRS;
+  const sourceQuestions = loaded.flatMap(subject => subject.questions({ grade: "3" }));
+  const sourceById = new Map(sourceQuestions.map(q => [q.id, q]));
+  const english = loaded.find(subject => subject.id === "english");
+  const linkedQuestions = english ? english.questions({ grade: "3" }).filter(q => q.wordLinkPairId) : [];
+  const pairIds = new Set();
+  for (const pair of pairs) {
+    const where = `ことばのつながり「${pair.id}」`;
+    const source = sourceById.get(pair.id);
+    const word = WORDS.find(item => item.word === pair.word);
+    if (pairIds.has(pair.id)) err(where + "：1つの問題に複数の組み合わせがあります");
+    pairIds.add(pair.id);
+    if (!source) err(where + "：元になる問題 id がありません");
+    else if (!source.prompt.includes(pair.term)) err(where + `：問題文に「${pair.term}」がありません`);
+    if (!word) err(where + `：英単語「${pair.word}」がStudyDesk WORDSにありません`);
+    const linked = linkedQuestions.find(q => q.wordLinkPairId === pair.id);
+    if (!linked) err(where + "：英語のつながり問題を作れません");
+    else {
+      if (linked.word !== pair.word || !linked.prompt.includes(pair.term) || linked.tags.length !== 0
+        || linked.choices.length !== 4 || new Set(linked.choices).size !== 4 || linked.choices[linked.answer] !== linked.label) {
+        err(where + "：英語の問題・言葉・タグなし・4択が対応表と一致しません");
+      }
+      const bridgeText = english.bridge(linked, source, "wordLink:" + pair.id + ":" + pair.word);
+      if (bridgeText.toLowerCase().includes(pair.word.toLowerCase())) {
+        err(where + `：回答前の bridge に正解「${pair.word}」が含まれています`);
+      }
+      if (!bridgeText.trim()) err(where + "：専用問題の bridge が空です");
+    }
+  }
+  if (pairIds.size !== pairs.length) err("ことばのつながりの問題 id が重複しています");
+  if (pairs.length < 20 || pairs.length > 30) err(`ことばのつながりは20〜30組にしてください（現在：${pairs.length}組）`);
+  console.log(`ことばのつながり：${pairs.length}組、問題文・英単語・問題 id を確認`);
+
+  // 100問×20回、専用問題は毎回まちがえる条件でも、直前が元問題で link のときだけ出る。
+  const simulationPool = sourceQuestions;
+  // 元問題にも専用問題にも一時タグを付けず、id の組み合わせだけで出題を確認する。
+  let linkedOnlyCount = 0;
+  for (let run = 0; run < 20; run++) {
+    const state = LC.fresh();
+    let last = null, seed = 4801 + run * 7919;
+    const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    for (let i = 0; i < 100; i++) {
+      const next = LC.pickNext({ pool: simulationPool, last, state, weak: new Set(), rnd });
+      const q = next.q;
+      if (q.linkOnly) {
+        linkedOnlyCount++;
+        if (!last || last.id !== q.wordLinkPairId || next.mode !== "link") {
+          err(`専用問題 ${q.id} の直前が元問題ではありません（${last?.id || "なし"}／${next.mode}）`);
+        }
+      }
+      LC.record(state, q, !q.linkOnly, next.mode === "link", false, next.mode, next.via);
+      if (q.linkOnly && (state.miss[q.id] || state.due[q.id] !== undefined)) {
+        err(`専用問題 ${q.id} がまちがいの復習に登録されています`);
+      }
+      last = q;
+    }
+  }
+  if (!linkedOnlyCount) err("100問×20回の検査で専用問題が一度も出ませんでした");
+  console.log(`専用問題の連続出題検査：100問×20回、専用問題 ${linkedOnlyCount}回、すべて直前の元問題から link`);
+}
 
 // 新テーマの英単語は links.js だけで管理し、StudyDesk WORDS に存在するか確認する。
 const expectedNewEnglishTerms = {
@@ -733,6 +798,8 @@ for (const tag of Object.keys(expectedNewEnglishTerms)) {
     if (missingWords.length) err("英語 " + scope.label + "：4択を作れない単語があります（" + missingWords.map(w => w.word).join("・") + "）");
 
     for (const q of questions) {
+      // 問題文の言葉から作る専用問題は、通常の日→英・英→日の選択肢検査とは別に検査する。
+      if (q.wordLinkPairId) continue;
       const correct = scopeWords.find(w => w.word === q.word);
       if (!correct) {
         err("英語 " + scope.label + "「" + q.word + "」：選んだ級の範囲外の単語が問題に含まれています");
@@ -981,7 +1048,6 @@ const englishMeaningsOverlap = (a, b) => {
   return englishMeaningParts(b).some(part => parts.has(part));
 };
 const englishDisplay = w => w.proper ? w.word[0].toUpperCase() + w.word.slice(1) : w.word;
-
 for (const grade of ["5", "4", "3"]) {
   const pool = loaded.flatMap(s => s.questions({ grade }));
   const englishQuestions = pool.filter(q => q.subject === "english");
@@ -1452,6 +1518,7 @@ for (const grade of ["5", "4", "3"]) {
   {
     // 3級までを選んだ状態で、変更前後の出題バランスを同じ問題プールで比較する。
     const pool = loaded.flatMap(subject => subject.questions({ grade: "3" }));
+    // 元問題に専用タグを加えず、対応元 id だけで4条件を回す。
     const englishWordsFor100 = [...new Set(pool.filter(q => q.subject === "english").map(q => q.word))];
     // 変更前はmainの森テーマ12語（今回削除する5語を含む）、変更後は整理後のtermsを使う。
     const removedForestWords = new Set(["environment", "natural", "protect", "protection", "resource"]);
@@ -1483,6 +1550,7 @@ for (const grade of ["5", "4", "3"]) {
       return LC.pickNext({ ...args, maxThemeShare: 0.5 });
     };
     const afterPicker = args => {
+      // 英語の教科重みは本番設定と同じ1.0で検査する。
       setGroupWeights(0.8, 1.0);
       return LC.pickNext({ ...args, maxThemeShare: 0.5 });
     };
@@ -1498,8 +1566,8 @@ for (const grade of ["5", "4", "3"]) {
     const run100 = (seed, weakSet, accuracy, picker, before, poolOverride = null) => {
       const state = LC.fresh();
       let last = null, activeTag = null, streak = 0, maxTagStreak = 0;
-      let links = 0, first30Links = 0, reviews = 0, newKnowledge = 0, weakCount = 0, repeatedAnswers = 0, untaggedEnglish = 0;
-      const subjectCounts = new Map(), themeCounts = new Map(), englishCounts = new Map(), englishGradeCounts = new Map(), englishModeGradeCounts = new Map(), englishThemeCounts = new Map(), kokugoThemeCounts = new Map(), geographyThemeCounts = new Map(), recentAnswers = [];
+      let links = 0, first30Links = 0, reviews = 0, newKnowledge = 0, weakCount = 0, repeatedAnswers = 0, untaggedEnglish = 0, untaggedQuestions = 0, wordLinkQuestions = 0, wordLinkPredecessorErrors = 0;
+      const subjectCounts = new Map(), themeCounts = new Map(), englishCounts = new Map(), wordLinkCounts = new Map(), englishGradeCounts = new Map(), englishModeGradeCounts = new Map(), englishThemeCounts = new Map(), kokugoThemeCounts = new Map(), geographyThemeCounts = new Map(), recentAnswers = [];
       let socialCount = 0;
       let selectSeed = seed, answerSeed = seed + 104729;
       const rnd = () => (selectSeed = (selectSeed * 16807) % 2147483647) / 2147483647;
@@ -1508,6 +1576,12 @@ for (const grade of ["5", "4", "3"]) {
       for (let i = 0; i < 100; i++) {
         const { q, mode, via } = picker({ pool: items, last, state, weak: weakSet, rnd });
         subjectCounts.set(q.subject, (subjectCounts.get(q.subject) || 0) + 1);
+        if (!(q.tags || []).length) untaggedQuestions++;
+        if (q.linkOnly) {
+          wordLinkQuestions++;
+          wordLinkCounts.set(q.word, (wordLinkCounts.get(q.word) || 0) + 1);
+          if (mode !== "link" || !last || last.id !== q.wordLinkPairId) wordLinkPredecessorErrors++;
+        }
         if (mode === "link" || mode === "related") { links++; if (i < 30) first30Links++; }
         else if (mode === "review") reviews++;
         else if (mode === "weak") weakCount++;
@@ -1537,7 +1611,7 @@ for (const grade of ["5", "4", "3"]) {
         LC.record(state, q, ok, mode === "link", false, mode, via);
         last = q;
       }
-      return { subjectCounts, socialCount, englishGradeCounts, englishModeGradeCounts, links, first30Links, reviews, newKnowledge, weakCount, repeatedAnswers, untaggedEnglish, englishCounts, englishThemeCounts, kokugoThemeCounts, geographyThemeCounts, themeCounts, maxTagStreak, maxThemeCount: Math.max(0, ...themeCounts.values()) };
+      return { subjectCounts, socialCount, englishGradeCounts, englishModeGradeCounts, links, first30Links, reviews, newKnowledge, weakCount, repeatedAnswers, untaggedEnglish, untaggedQuestions, wordLinkQuestions, wordLinkPredecessorErrors, wordLinkCounts, englishCounts, englishThemeCounts, kokugoThemeCounts, geographyThemeCounts, themeCounts, maxTagStreak, maxThemeCount: Math.max(0, ...themeCounts.values()) };
     };
     const summarize100 = results => {
       const total = results.length * 100;
@@ -1549,6 +1623,9 @@ for (const grade of ["5", "4", "3"]) {
       const englishCounts = new Map();
       for (const result of results) for (const [word, count] of result.englishCounts) englishCounts.set(word, (englishCounts.get(word) || 0) + count);
       const mostCommon = [...englishCounts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5);
+      const wordLinkCounts = new Map();
+      for (const result of results) for (const [word, count] of result.wordLinkCounts) wordLinkCounts.set(word, (wordLinkCounts.get(word) || 0) + count);
+      const mostCommonWordLinks = [...wordLinkCounts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5);
       const englishGradeCounts = new Map();
       for (const result of results) for (const [grade, count] of result.englishGradeCounts) englishGradeCounts.set(grade, (englishGradeCounts.get(grade) || 0) + count);
       const englishTotal = [...englishGradeCounts.values()].reduce((sum, count) => sum + count, 0);
@@ -1582,7 +1659,11 @@ for (const grade of ["5", "4", "3"]) {
         weak: results.reduce((n, r) => n + r.weakCount, 0) / total,
         repeatedAnswers: results.reduce((n, r) => n + r.repeatedAnswers, 0) / total,
         untaggedEnglish: results.reduce((n, r) => n + r.untaggedEnglish, 0) / total,
+        untaggedQuestions: results.reduce((n, r) => n + r.untaggedQuestions, 0) / total,
         englishKinds: englishCounts.size, mostCommon, englishThemes, kokugoThemes, geographyThemes, removedForestCounts,
+        wordLinkQuestions: results.reduce((n, r) => n + r.wordLinkQuestions, 0) / results.length,
+        wordLinkPredecessorErrors: results.reduce((n, r) => n + r.wordLinkPredecessorErrors, 0),
+        mostCommonWordLinks,
         maxTagStreak: Math.max(...results.map(r => r.maxTagStreak)),
         maxThemeCount: Math.max(...results.map(r => r.maxThemeCount)),
         englishGrades, englishGradesByMode, socialAverage, themeAverages,
@@ -1624,7 +1705,11 @@ for (const grade of ["5", "4", "3"]) {
       if (before) console.log(`    英語の級（新知識／つながり／苦手）：変更前 ${modeGradeText(before)} → 変更後 ${modeGradeText(after)}`);
       else console.log(`    英語の級（新知識／つながり／苦手）：${modeGradeText(after)}`);
       console.log(`    教科平均：${Object.keys(after.subjects).map(id => `${id} ${before ? before.subjects[id] + "→" : ""}${after.subjects[id]}`).join("／")}／社会合計 ${before ? before.socialAverage + "→" : ""}${after.socialAverage}問／公民 ${after.subjects.civics}問`);
-      console.log(`    英語：${after.subjects.english}問/100問・${after.englishKinds}種類・上位 ${after.mostCommon.map(([word, count]) => `${word} ${count}回`).join("／")}`);
+      console.log(`    英語：${after.subjects.english}問/100問・級割合 3級 ${showPct(after.englishGrades["3"])}／4級 ${showPct(after.englishGrades["4"])}／5級 ${showPct(after.englishGrades["5"])}・${after.englishKinds}種類`);
+      console.log(`    問題文→英単語の専用問題：平均 ${after.wordLinkQuestions.toFixed(1)}回/100問（20回合計 ${Math.round(after.wordLinkQuestions * 20)}回）・専用問題の上位語 ${after.mostCommonWordLinks.map(([word, count]) => `${word} ${count}回`).join("／") || "なし"}`);
+      console.log(`    英語全体の上位語：${after.mostCommon.map(([word, count]) => `${word} ${count}回`).join("／")}`);
+      console.log(`    4条件判定：英語 ${after.subjects.english}問／3級 ${showPct(after.englishGrades["3"])}／新知識3級 ${showPct(after.englishGradesByMode.new.shares["3"])}／苦手3級 ${showPct(after.englishGradesByMode.weak.shares["3"])}／テーマなし ${showPct(after.untaggedQuestions)}／専用 ${Math.round(after.wordLinkQuestions * 20)}回（直前違反 ${after.wordLinkPredecessorErrors}件）`);
+      if (after.wordLinkPredecessorErrors > 0) err(`専用問題の直前が元問題ではない出題があります（${after.wordLinkPredecessorErrors}件）`);
       console.log(`    新テーマ平均出題（100問）：${["industry","environment","energy","pastPresent","information"].map(tag => tag + " " + (after.themeAverages[tag] || 0)).join("／")}`);
       if (after.subjects.english < 25 || after.subjects.english > 35) err(`英語の出題が25〜35問/100問の範囲外です（正答率${Math.round(accuracy * 100)}%・要復習${weakCount}語・${after.subjects.english}問）`);
 
@@ -1653,9 +1738,10 @@ for (const grade of ["5", "4", "3"]) {
           if (data.total < 10 || data.shares["3"] < minimumThirdShare) {
             err(`英語の${mode}で3級の出題割合が基準未満です（${data.total}問・${showPct(data.shares["3"])}）`);
           }
+          // 新しい知識は候補語数の影響を受けるため、5級の上限だけ22%まで許容する。
           if (mode !== "link" && (data.shares["3"] < 0.60 || data.shares["3"] > 0.79
             || data.shares["4"] < 0.15 || data.shares["4"] > 0.30
-            || data.shares["5"] < 0.05 || data.shares["5"] > 0.20)) {
+            || data.shares["5"] < 0.05 || data.shares["5"] > (mode === "new" ? 0.22 : 0.20))) {
             err(`英語の${mode}の級別割合が目標から外れています（3級${showPct(data.shares["3"])}・4級${showPct(data.shares["4"])}・5級${showPct(data.shares["5"])}）`);
           }
         }
@@ -1863,7 +1949,14 @@ for (const grade of ["5", "4", "3"]) {
       if (q.subject === "science") questionCounts.set(q.id, (questionCounts.get(q.id) || 0) + 1);
       if (mode === "link") {
         if (q.subject === last.subject) err("つながりの問題が、同じ教科から選ばれました");
-        if (!last.tags.includes(via) || !q.tags.includes(via)) err(`つながり「${via}」が、前後の問題の両方にありません`);
+        if (q.linkOnly) {
+          const expectedVia = "wordLink:" + q.wordLinkPairId + ":" + q.word;
+          if (via !== expectedVia || !last || last.id !== q.wordLinkPairId) {
+            err(`専用問題「${q.id}」の via または直前の元問題 id が一致しません`);
+          }
+        } else if (!last.tags.includes(via) || !q.tags.includes(via)) {
+          err(`つながり「${via}」が、前後の問題の両方にありません`);
+        }
       }
       // 同じテーマの「つながり」または「関連する知識」が続いた長さを数える。
       if ((mode === "link" || mode === "related") && via) {

@@ -48,7 +48,7 @@ header{display:flex;align-items:center;justify-content:space-between;gap:10px;fl
 .subject{border-radius:8px;padding:3px 10px;font-size:12px;font-weight:800;color:#fff}
 .num{font-size:11px;color:var(--muted);font-weight:700}
 .bridge{margin:10px 0 0;font-size:12.5px;font-weight:750;color:var(--green)}
-.question{font-size:clamp(18px,4.6vw,22px);font-weight:800;line-height:1.55;margin:10px 0 14px;min-height:3.1em}
+.question{font-size:clamp(18px,4.6vw,22px);font-weight:800;line-height:1.55;margin:10px 0 14px;min-height:3.1em;overflow-wrap:anywhere}
 .choices{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .choice{min-height:64px;border:1.5px solid var(--line);background:#fff;border-radius:14px;padding:10px 8px;font-weight:750;font-size:14px;line-height:1.4;overflow-wrap:anywhere}
 .choice[lang="en"]{font-family:Georgia,serif;font-size:16px}
@@ -190,6 +190,7 @@ dialog::backdrop{background:#101a2c88}
 
 <script src="engine.js"></script>
 <script src="links.js"></script>
+<script src="word-links.js"></script>
 <script src="subjects/geography.js"></script>
 <script src="subjects/history.js"></script>
 <script src="subjects/science.js"></script>
@@ -217,7 +218,9 @@ dialog::backdrop{background:#101a2c88}
   const validGrade = g => (GRADES.has(g) ? g : "3");
 
   function buildPool() {
-    pool = activeSubjects().flatMap(s => s.questions({ grade: validGrade(grade()) }));
+    const questions = activeSubjects().flatMap(s => s.questions({ grade: validGrade(grade()) }));
+    const activePairIds = new Set(WORD_LINK_PAIRS.filter(pair => questions.some(q => q.id === pair.id)).map(pair => pair.id));
+    pool = questions.filter(q => !q.wordLinkPairId || activePairIds.has(q.wordLinkPairId));
     weak = new Set(activeSubjects().flatMap(s => [...s.weak()]));
   }
 

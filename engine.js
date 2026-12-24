@@ -88,6 +88,9 @@ const LinkChain = (() => {
   // 自分でまちがえた問題は、最初は5問後、再度まちがえたら20問後に復習。直近20問の15%を上限にする。
   // テーマのある苦手を優先し、テーマのない苦手の次は必ずテーマのある問題へ戻す。
   function pickNext({ pool, last, state, weak, rnd, weakEnabled = state.weakEnabled !== false, maxTagStreak = 10, maxThemeShare = 0.5, reviewLimit = 3, reviewWindow = 20, subjectRecentLimit = 12, subjectRecentForAll = true, recentEnglishWordWindow = 50 }) {
+    // linkOnly は通常候補から外し、直前の元問題と一致した「つながり」でだけ別に選ぶ。
+    const linkOnlyPool = pool.filter(q => q.linkOnly);
+    pool = pool.filter(q => !q.linkOnly);
     const recentIds = new Set(state.recentIds || []);
     const recentBySubject = state.recentBySubject || {};
     const gradedBySubject = new Map();
@@ -196,7 +199,8 @@ const LinkChain = (() => {
         || overusedTheme(item)
         || (avoidPreviousTags && (item.tags || []).some(tag => (last.tags || []).includes(tag)));
       if (!isAvoided(q)) return q;
-      const alternatives = pool.filter(item => item.subject === q.subject && fresh(item) && !isAvoided(item));
+      const alternatives = pool.concat(linkOnlyPool.filter(item => !breakThemeChain && item.wordLinkPairId === last?.id))
+        .filter(item => item.subject === q.subject && fresh(item) && !isAvoided(item));
       const sameTags = alternatives.filter(item => {
         const a = [...(item.tags || [])].sort(), b = [...(q.tags || [])].sort();
         return a.length === b.length && a.every((tag, i) => tag === b[i]);
@@ -216,6 +220,7 @@ const LinkChain = (() => {
     // 同じテーマが続きすぎたら、次はそのテーマと重ならない新しい問題へ切り替える。
     // 教科名・テーマ名に依存せず、タグの連続数だけで判断する。
     const breakThemeChain = state.tagStreak >= maxTagStreak && !!state.streakTag;
+    // 「さっきの問題に出た」専用問題は、通常の link 候補と同じ抽選に加える。
     // 復習の期限は消さずに保留できる。直近20問に復習が3問あれば、ほかの問題を先に出す。
     const due = pool.filter(q => (state.miss[q.id] || 0) > 0 && (!last || q.id !== last.id) && !recentWord(q) && state.due[q.id] !== undefined && state.due[q.id] <= state.attempts)
       .sort((a, b) => state.due[a.id] - state.due[b.id]);
@@ -297,13 +302,20 @@ const LinkChain = (() => {
         if (q) return { q, mode: "weak" };
       }
     }
-    if (last && last.tags && last.tags.length) {
-      const share = q => q.tags && q.tags.some(t => last.tags.includes(t));
-      const cross = pool.filter(q => fresh(q) && q.subject !== last.subject && share(q));
+    if (last) {
+      const share = q => q.tags && q.tags.some(t => (last.tags || []).includes(t));
+      const cross = pool.concat(linkOnlyPool).filter(q => fresh(q) && q.subject !== last.subject && (
+        q.linkOnly
+          ? (!breakThemeChain && q.wordLinkPairId === last.id
+            && !subjectRecent(q.subject).includes(q.id) && !overusedTheme(q))
+          : share(q)
+      ));
       if (cross.length) {
         const q = pickWithinSubject(cross, { avoidPreviousTags: breakThemeChain, preferShared: !breakThemeChain });
         if (q) {
-          const via = last.tags.find(t => q.tags && q.tags.includes(t));
+          const via = q.linkOnly
+            ? "wordLink:" + q.wordLinkPairId + ":" + q.word
+            : (last.tags || []).find(t => q.tags && q.tags.includes(t));
           if (!breakThemeChain && via && !overusedTheme(q) && !subjectRecent(q.subject).includes(q.id)) return { q, mode: "link", via };
           return { q, mode: "new" };
         }
@@ -337,8 +349,11 @@ const LinkChain = (() => {
       delete state.due[q.id];
     } else {
       state.combo = 0;
-      state.miss[q.id] = (state.miss[q.id] || 0) + 1;
-      state.due[q.id] = state.attempts + (state.miss[q.id] === 1 ? 5 : 20);
+      // 専用の「さっきの問題」自体は復習にせず、通常の英語問題だけを復習対象にする。
+      if (!q.linkOnly) {
+        state.miss[q.id] = (state.miss[q.id] || 0) + 1;
+        state.due[q.id] = state.attempts + (state.miss[q.id] === 1 ? 5 : 20);
+      }
     }
     state.recent = [...state.recent, q.label].slice(-12);
     state.recentIds = [...(state.recentIds || []), q.id].slice(-8);
@@ -347,7 +362,8 @@ const LinkChain = (() => {
       state.recentBySubject[q.subject] = [...(state.recentBySubject[q.subject] || []), q.id].slice(-12);
     }
     state.modeRecent = [...(state.modeRecent || []), mode].slice(-20);
-    state.recentEnglishWords = [...(state.recentEnglishWords || []), q.subject === "english" ? q.word || null : null].slice(-50);
+    // linkOnly は直前問題の文脈で出す専用出題。通常の英単語の直近履歴には加えず、級別候補を偏らせない。
+    state.recentEnglishWords = [...(state.recentEnglishWords || []), q.subject === "english" && !q.linkOnly ? q.word || null : null].slice(-50);
     state.themeCounts = state.themeCounts || {};
     const currentTags = [...new Set(q.tags || [])];
     if (mode === "weak" && currentTags.length === 0) state.forceTaggedNext = true;
