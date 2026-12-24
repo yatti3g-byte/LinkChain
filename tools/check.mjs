@@ -2121,6 +2121,7 @@ for (const grade of ["5", "4", "3"]) {
   const tooSoon = LC.pickNext({ pool: [weakQuestion, weakOther], last: null, state: weakState, weak: new Set([weakQuestion.id]), rnd: () => 0 });
   if (tooSoon.mode === "weak") err("同じ苦手が150問未満で再出題されています");
   weakState.attempts = 249;
+  weakState.recentIds = [];
   weakState.miss = {};
   weakState.due = {};
   const afterCooldown = LC.pickNext({ pool: [weakQuestion, weakOther], last: null, state: weakState, weak: new Set([weakQuestion.id]), rnd: () => 0 });
