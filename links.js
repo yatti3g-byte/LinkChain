@@ -55,7 +55,7 @@ const LINK_TAGS = {
   energy: { label: "電気・エネルギー", terms: {
     geography: ["山地を流れる川", "高低差を利用しやすいから"],
     science: ["化石燃料", "再生可能エネルギー", "太陽光発電", "電力"],
-    english: ["energy", "power", "engine"]
+    english: ["energy", "power", "engine", "resource"]
   } },
   pastPresent: { label: "昔と今", terms: {
     history: ["学制", "五箇条の御誓文", "文明開化"],
