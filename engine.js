@@ -88,6 +88,9 @@ const LinkChain = (() => {
   // 自分でまちがえた問題は、最初は5問後、再度まちがえたら20問後に復習。直近20問の15%を上限にする。
   // テーマのある苦手を優先し、テーマのない苦手の次は必ずテーマのある問題へ戻す。
   function pickNext({ pool, last, state, weak, rnd, weakEnabled = state.weakEnabled !== false, maxTagStreak = 10, maxThemeShare = 0.5, reviewLimit = 3, reviewWindow = 20, subjectRecentLimit = 12, subjectRecentForAll = true, recentEnglishWordWindow = 50 }) {
+    // linkOnly は通常候補から外し、直前の元問題と一致した「つながり」でだけ別に選ぶ。
+    const linkOnlyPool = pool.filter(q => q.linkOnly);
+    pool = pool.filter(q => !q.linkOnly);
     const recentIds = new Set(state.recentIds || []);
     const recentBySubject = state.recentBySubject || {};
     const gradedBySubject = new Map();
@@ -216,6 +219,15 @@ const LinkChain = (() => {
     // 同じテーマが続きすぎたら、次はそのテーマと重ならない新しい問題へ切り替える。
     // 教科名・テーマ名に依存せず、タグの連続数だけで判断する。
     const breakThemeChain = state.tagStreak >= maxTagStreak && !!state.streakTag;
+    // 「さっきの問題に出た」専用問題は、元問題の直後の link としてだけ出す。
+    const directLinks = linkOnlyPool.filter(q => last && q.wordLinkPairId === last.id && q.subject !== last.subject
+      && (q.tags || []).some(tag => (last.tags || []).includes(tag))
+      && fresh(q) && !overusedTheme(q) && !breakThemeChain);
+    if (directLinks.length) {
+      const q = pickQuestion(directLinks, "linkGradeWeight");
+      const via = (last.tags || []).find(tag => (q.tags || []).includes(tag));
+      if (via) return { q, mode: "link", via };
+    }
     // 復習の期限は消さずに保留できる。直近20問に復習が3問あれば、ほかの問題を先に出す。
     const due = pool.filter(q => (state.miss[q.id] || 0) > 0 && (!last || q.id !== last.id) && !recentWord(q) && state.due[q.id] !== undefined && state.due[q.id] <= state.attempts)
       .sort((a, b) => state.due[a.id] - state.due[b.id]);
@@ -337,8 +349,11 @@ const LinkChain = (() => {
       delete state.due[q.id];
     } else {
       state.combo = 0;
-      state.miss[q.id] = (state.miss[q.id] || 0) + 1;
-      state.due[q.id] = state.attempts + (state.miss[q.id] === 1 ? 5 : 20);
+      // 専用の「さっきの問題」自体は復習にせず、通常の英語問題だけを復習対象にする。
+      if (!q.linkOnly) {
+        state.miss[q.id] = (state.miss[q.id] || 0) + 1;
+        state.due[q.id] = state.attempts + (state.miss[q.id] === 1 ? 5 : 20);
+      }
     }
     state.recent = [...state.recent, q.label].slice(-12);
     state.recentIds = [...(state.recentIds || []), q.id].slice(-8);
