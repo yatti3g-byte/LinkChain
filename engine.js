@@ -12,6 +12,15 @@
 const LinkChain = (() => {
   "use strict";
   const KEY = "linkChainV1";
+  // 復習・苦手の頻度は、教科や級に依存しない共通設定にする。
+  const REVIEW_FIRST_INTERVAL = 50;
+  const REVIEW_REPEAT_INTERVAL = 150;
+  const REVIEW_MAX_MISSES = 2;
+  const REVIEW_QUEUE_LIMIT = 30;
+  const REVIEW_LIMIT = 1;
+  const REVIEW_WINDOW = 50;
+  const WEAK_EVERY = 50;
+  const WEAK_REPEAT_WINDOW = 150;
   const subjects = [];
   const addSubject = s => { subjects.push(s); };
 
@@ -36,17 +45,19 @@ const LinkChain = (() => {
   }
 
   // ---- 記録（読めない・こわれているときは、はじめからにする） ----
-  const fresh = () => ({ v: 1, combo: 0, best: 0, links: 0, attempts: 0, recent: [], recentIds: [], recentBySubject: {}, themeRecent: [], themeCounts: {}, tagStreaks: {}, streakTag: null, tagStreak: 0, due: {}, miss: {}, subjects: null, grade: null, weakEnabled: true, forceTaggedNext: false, modeRecent: [], recentEnglishWords: [] });
+  const fresh = () => ({ v: 1, combo: 0, best: 0, links: 0, attempts: 0, recent: [], recentIds: [], recentBySubject: {}, themeRecent: [], themeCounts: {}, tagStreaks: {}, streakTag: null, tagStreak: 0, due: {}, miss: {}, subjects: null, grade: null, weakEnabled: true, forceTaggedNext: false, modeRecent: [], recentEnglishWords: [], weakLastShown: {}, reviewScheduleVersion: 2 });
   function load() {
     try {
       const v = JSON.parse(localStorage.getItem(KEY));
       if (!v || typeof v !== "object" || Array.isArray(v)) return fresh();
+      const needsReviewMigration = v.reviewScheduleVersion !== 2;
       const s = { ...fresh(), ...v };
       for (const k of ["combo", "best", "links", "attempts"]) s[k] = Number.isFinite(+s[k]) && +s[k] >= 0 ? Math.floor(+s[k]) : 0;
       if (!Array.isArray(s.recent)) s.recent = [];
       if (!Array.isArray(s.recentIds)) s.recentIds = [];
+      s.recentIds = s.recentIds.filter(id => typeof id === "string").slice(-50);
       if (!Array.isArray(s.modeRecent)) s.modeRecent = [];
-      s.modeRecent = s.modeRecent.filter(mode => ["link", "related", "weak", "new", "review"].includes(mode)).slice(-20);
+      s.modeRecent = s.modeRecent.filter(mode => ["link", "related", "weak", "new", "review"].includes(mode)).slice(-REVIEW_WINDOW);
       if (!Array.isArray(s.recentEnglishWords)) s.recentEnglishWords = [];
       s.recentEnglishWords = s.recentEnglishWords.slice(-50).map(word => typeof word === "string" ? word : null);
       if (!s.recentBySubject || typeof s.recentBySubject !== "object" || Array.isArray(s.recentBySubject)) s.recentBySubject = {};
@@ -71,8 +82,29 @@ const LinkChain = (() => {
       s.streakTag = longestTag ? longestTag[0] : null;
       s.tagStreak = longestTag ? longestTag[1] : 0;
       for (const k of ["due", "miss"]) if (!s[k] || typeof s[k] !== "object" || Array.isArray(s[k])) s[k] = {};
-      // 古い記録に残った「正解した問題の再出題予定」を整理する。
-      for (const id of Object.keys(s.due)) if (!Object.prototype.hasOwnProperty.call(s.miss, id) || !(s.miss[id] > 0)) delete s.due[id];
+      for (const [id, misses] of Object.entries(s.miss)) {
+        const count = Number(misses);
+        if (!Number.isFinite(count) || count < 1) delete s.miss[id];
+        else s.miss[id] = Math.floor(count);
+      }
+      // 古い保存形式の復習予定は、まちがえた時点が分からないため現在の回数から新しい期限を付け直す。
+      if (needsReviewMigration) {
+        for (const id of Object.keys(s.miss)) {
+          const misses = Number(s.miss[id]);
+          if (!Number.isFinite(misses) || misses < 1) { delete s.miss[id]; delete s.due[id]; continue; }
+          if (misses > REVIEW_MAX_MISSES) { delete s.due[id]; continue; }
+          s.due[id] = s.attempts + (misses === 1 ? REVIEW_FIRST_INTERVAL : REVIEW_REPEAT_INTERVAL);
+        }
+        s.reviewScheduleVersion = 2;
+      }
+      for (const id of Object.keys(s.due)) if (!Object.prototype.hasOwnProperty.call(s.miss, id) || !(s.miss[id] > 0) || s.miss[id] > REVIEW_MAX_MISSES) delete s.due[id];
+      // 復習予定が30問を超えたら、期限の古い予定から削除して新しい予定を残す。
+      const dueEntries = Object.entries(s.due).filter(([, due]) => Number.isFinite(due)).sort((a, b) => a[1] - b[1]);
+      s.due = Object.fromEntries(dueEntries.slice(-REVIEW_QUEUE_LIMIT));
+      if (!s.weakLastShown || typeof s.weakLastShown !== "object" || Array.isArray(s.weakLastShown)) s.weakLastShown = {};
+      for (const [id, shownAt] of Object.entries(s.weakLastShown)) {
+        if (!Number.isFinite(shownAt) || shownAt < s.attempts - WEAK_REPEAT_WINDOW || shownAt > s.attempts) delete s.weakLastShown[id];
+      }
       if (s.subjects !== null && !Array.isArray(s.subjects)) s.subjects = null;
       if (!["5", "4", "3"].includes(s.grade)) s.grade = null;
       if (typeof s.weakEnabled !== "boolean") s.weakEnabled = true;
@@ -85,9 +117,9 @@ const LinkChain = (() => {
   function readOther(key) { try { return JSON.parse(localStorage.getItem(key)); } catch (e) { return null; } }
 
   // ---- 次の問題の選び方 ----
-  // 自分でまちがえた問題は、最初は5問後、再度まちがえたら20問後に復習。直近20問の15%を上限にする。
+  // 自分でまちがえた問題は50問後／150問後に復習。直近50問の2%（最大1問）を上限にする。
   // テーマのある苦手を優先し、テーマのない苦手の次は必ずテーマのある問題へ戻す。
-  function pickNext({ pool, last, state, weak, rnd, weakEnabled = state.weakEnabled !== false, maxTagStreak = 10, maxThemeShare = 0.5, reviewLimit = 3, reviewWindow = 20, subjectRecentLimit = 12, subjectRecentForAll = true, recentEnglishWordWindow = 50 }) {
+  function pickNext({ pool, last, state, weak, rnd, weakEnabled = state.weakEnabled !== false, maxTagStreak = 10, maxThemeShare = 0.5, reviewLimit = REVIEW_LIMIT, reviewWindow = REVIEW_WINDOW, weakEvery = WEAK_EVERY, weakRepeatWindow = WEAK_REPEAT_WINDOW, weakAvoidRecent = true, subjectRecentLimit = 12, subjectRecentForAll = true, recentEnglishWordWindow = 50 }) {
     // linkOnly は通常候補から外し、直前の元問題と一致した「つながり」でだけ別に選ぶ。
     const linkOnlyPool = pool.filter(q => q.linkOnly);
     pool = pool.filter(q => !q.linkOnly);
@@ -104,7 +136,7 @@ const LinkChain = (() => {
     const subjectSizes = new Map();
     for (const q of pool) if (q.subject) subjectSizes.set(q.subject, (subjectSizes.get(q.subject) || 0) + 1);
     const smallestSubjectSize = Math.min(...subjectSizes.values());
-    // 全教科で直近12問を避ける。英単語は英→日・日→英を同じ単語として直近50問から除外する。
+    // 全教科で同じ問題を直近50問から避け、教科ごとの直近12問も避ける。英単語は英→日・日→英を同じ単語として直近50問から除外する。
     const subjectRecent = subject => {
       if (subjectRecentForAll) return (recentBySubject[subject] || []).slice(-subjectRecentLimit);
       return (subjectSizes.get(subject) || Infinity) <= smallestSubjectSize * 1.2
@@ -221,7 +253,7 @@ const LinkChain = (() => {
     // 教科名・テーマ名に依存せず、タグの連続数だけで判断する。
     const breakThemeChain = state.tagStreak >= maxTagStreak && !!state.streakTag;
     // 「さっきの問題に出た」専用問題は、通常の link 候補と同じ抽選に加える。
-    // 復習の期限は消さずに保留できる。直近20問に復習が3問あれば、ほかの問題を先に出す。
+    // 復習の期限は消さずに保留できる。直近50問に復習が1問あれば、ほかの問題を先に出す。
     const due = pool.filter(q => (state.miss[q.id] || 0) > 0 && (!last || q.id !== last.id) && !recentWord(q) && state.due[q.id] !== undefined && state.due[q.id] <= state.attempts)
       .sort((a, b) => state.due[a.id] - state.due[b.id]);
     if (due.length && reviewCount < reviewLimit) {
@@ -292,11 +324,14 @@ const LinkChain = (() => {
       if (q) return { q, mode: "new" };
     }
 
-    // 8問に1回を目安に、ほかのアプリの苦手を復習する。
+    // 50問に1回を目安に、ほかのアプリの苦手を復習する。
     // 前の問題とテーマがつながる苦手を優先するが、mode は weak のままにして
     // 「つないだ数」の意味（通常の link 出題だけ）を変えない。
-    if (weakEnabled && state.attempts % 8 === 7) {
-      const others = pool.filter(q => weak.has(q.id));
+    if (weakEnabled && weakEvery > 0 && state.attempts % weakEvery === weakEvery - 1) {
+      const lastWeakShown = state.weakLastShown || {};
+      const others = pool.filter(q => weak.has(q.id)
+        && (!weakAvoidRecent || (!recentIds.has(q.id) && !recentWord(q) && (!last || q.id !== last.id)))
+        && (!weakRepeatWindow || lastWeakShown[q.id] === undefined || state.attempts - lastWeakShown[q.id] >= weakRepeatWindow));
       if (others.length) {
         const q = pickBalancedFresh(others, { preferShared: true });
         if (q) return { q, mode: "weak" };
@@ -337,10 +372,10 @@ const LinkChain = (() => {
     return { q: pickNewKnowledge(cand.length ? cand : pool), mode: "new" };
   }
 
-  // 答えたあとの記録の更新。最初のまちがいは5問後、復習でもまちがえたら20問後に再度出す。
+  // 答えたあとの記録の更新。最初のまちがいは50問後、復習でもまちがえたら150問後に再度出す。2回復習したら予定には戻さない。
   // linked は、直前の問題から別の教科へつなぐ問題として出題したときだけ true。つないだ数は正解したときだけ増やす。
   // hinted は、ヒント（まちがいの答えを2つ消す）を使ったとき true。正解でも連続正解には足さない（0 にも戻さない）。
-  function record(state, q, ok, linked = false, hinted = false, mode = "new", via = null) {
+  function record(state, q, ok, linked = false, hinted = false, mode = "new", via = null, settings = {}) {
     state.attempts += 1;
     if (linked && ok) state.links += 1;
     if (ok) {
@@ -352,18 +387,31 @@ const LinkChain = (() => {
       // 専用の「さっきの問題」自体は復習にせず、通常の英語問題だけを復習対象にする。
       if (!q.linkOnly) {
         state.miss[q.id] = (state.miss[q.id] || 0) + 1;
-        state.due[q.id] = state.attempts + (state.miss[q.id] === 1 ? 5 : 20);
+        const maxMisses = settings.reviewMaxMisses ?? REVIEW_MAX_MISSES;
+        if (state.miss[q.id] <= maxMisses) {
+          const firstInterval = settings.reviewFirstInterval ?? REVIEW_FIRST_INTERVAL;
+          const repeatInterval = settings.reviewRepeatInterval ?? REVIEW_REPEAT_INTERVAL;
+          state.due[q.id] = state.attempts + (state.miss[q.id] === 1 ? firstInterval : repeatInterval);
+          const queueLimit = settings.reviewQueueLimit ?? REVIEW_QUEUE_LIMIT;
+          const dueEntries = Object.entries(state.due).sort((a, b) => a[1] - b[1]);
+          state.due = Object.fromEntries(dueEntries.slice(-queueLimit));
+        } else delete state.due[q.id];
       }
     }
     state.recent = [...state.recent, q.label].slice(-12);
-    state.recentIds = [...(state.recentIds || []), q.id].slice(-8);
+    state.recentIds = [...(state.recentIds || []), q.id].slice(-50);
     if (q.subject) {
       state.recentBySubject = state.recentBySubject || {};
       state.recentBySubject[q.subject] = [...(state.recentBySubject[q.subject] || []), q.id].slice(-12);
     }
-    state.modeRecent = [...(state.modeRecent || []), mode].slice(-20);
+    state.modeRecent = [...(state.modeRecent || []), mode].slice(-REVIEW_WINDOW);
     // linkOnly は直前問題の文脈で出す専用出題。通常の英単語の直近履歴には加えず、級別候補を偏らせない。
     state.recentEnglishWords = [...(state.recentEnglishWords || []), q.subject === "english" && !q.linkOnly ? q.word || null : null].slice(-50);
+    if (mode === "weak") {
+      state.weakLastShown = state.weakLastShown || {};
+      state.weakLastShown[q.id] = state.attempts;
+      for (const [id, shownAt] of Object.entries(state.weakLastShown)) if (shownAt < state.attempts - WEAK_REPEAT_WINDOW) delete state.weakLastShown[id];
+    }
     state.themeCounts = state.themeCounts || {};
     const currentTags = [...new Set(q.tags || [])];
     if (mode === "weak" && currentTags.length === 0) state.forceTaggedNext = true;
