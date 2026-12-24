@@ -1547,7 +1547,8 @@ for (const grade of ["5", "4", "3"]) {
       return LC.pickNext({ ...args, maxThemeShare: 0.5 });
     };
     const afterPicker = args => {
-      setGroupWeights(0.8, 0.9);
+      // 英語の教科重みは本番設定と同じ1.0で検査する。
+      setGroupWeights(0.8, 1.0);
       return LC.pickNext({ ...args, maxThemeShare: 0.5 });
     };
     const afterPicker2 = args => {
