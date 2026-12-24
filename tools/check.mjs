@@ -364,20 +364,29 @@ else {
 const kokugoSubjectForKanji = LC.subjects.find(s => s.id === "kokugo");
 if (kokugoSubjectForKanji) {
   const taggedKokugo = kokugoSubjectForKanji.questions({ grade: "3" });
-  const staleRiverLinks = taggedKokugo.filter(q => ["kokugo:kj057", "kokugo:kj060"].includes(q.id) && (q.tags || []).includes("river"));
-  const harvestReading = taggedKokugo.find(q => q.id === "kokugo:kj012");
-  const expectedHarvestTags = Object.keys(TAGS).filter(tag =>
-    (TAGS[tag].terms.kokugo || []).includes("穫") || (TAGS[tag].terms.kokugo || []).includes("シュウカク")
-  ).sort();
-  if (!harvestReading || [...(harvestReading.tags || [])].sort().join("|") !== expectedHarvestTags.join("|")) {
-    err("kj012：kanji を「穀」から「穫」に直した後のテーマタグが想定と一致しません");
-  } else {
-    console.log(`  kj012「収穫」のタグ：${expectedHarvestTags.join("・") || "なし"}（kanji=穫）`);
+  const activeIds = new Set(taggedKokugo.map(q=>q.id));
+  if (activeIds.has("kokugo:kj001") || activeIds.has("kokugo:kj093")) err("削除した旧漢字問題が出題候補に残っています");
+  const expectedKanjiTags = new Map([
+    ["携","people"],["穏","people"],["拒","people"],["謙","people"],["憂","people"],
+    ["膨","heat"],["顕","information"],["促","people"],["献","farm"],["譲","people"],
+    ["撤","society"],["遵","society"],["握","information"],["脅","society"],["諾","people"],
+    ["斬","people"],["緻","people"],["概","information"],["謀","society"],["襲","society"],
+    ["慰","people"],["繊","people"],["鋭","people"],["隠","people"],["逸","society"],
+    ["騒","people"],["需","life"],["憲","japan"],["裁","japan"],["濫","society"],
+    ["賄","society"],["媒","information"],["妥","people"],["侵","society"],["謹","people"],
+    ["遡","society"],["罷","society"],["措","society"]
+  ]);
+  for (const [kanji,tag] of expectedKanjiTags) {
+    const item = kanjiData.find(q=>q.kanji===kanji);
+    if (!item || !taggedKokugo.some(q=>q.id==="kokugo:"+item.id && (q.tags||[]).includes(tag))) {
+      err(`漢字「${kanji}」の ${tag} テーマが正しく付いていません`);
+    }
   }
-  if (staleRiverLinks.length) err("漢字の書き問題に、対象外の川テーマが付いています");
-  for (const [tag, def] of Object.entries(TAGS)) {
-    const ids = taggedKokugo.filter(q => (q.tags || []).includes(tag)).map(q => q.id.replace(/^kokugo:/, ""));
-    if (ids.length) console.log(`  国語テーマ「${def.label}」：${ids.join("・")}`);
+  console.log(`漢字のテーマタグ：対象字${expectedKanjiTags.size}字を確認`);
+  for (const [tag,def] of Object.entries(TAGS)) {
+    const terms=def.terms.kokugo||[];
+    const count=taggedKokugo.filter(q=>terms.includes(q.label)||terms.includes(q.id.startsWith("kokugo:kj") ? (kanjiData.find(item=>"kokugo:"+item.id===q.id)?.kanji||"") : "")).length;
+    if(count>0) console.log(`  国語テーマ「${def.label}」：${count}問`);
   }
 }
 const historySubject = LC.subjects.find(s => s.id === "history");
