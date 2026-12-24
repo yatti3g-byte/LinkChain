@@ -683,7 +683,7 @@ const wordSet = new Set(WORDS.map(w => w.word));
   console.log(`ことばのつながり：${pairs.length}組、問題文・英単語・問題 id を確認`);
 
   // 100問×20回、専用問題は毎回まちがえる条件でも、直前が元問題で link のときだけ出る。
-  const simulationPool = sourceQuestions.concat(linkedQuestions);
+  const simulationPool = sourceQuestions;
   for (const pair of pairs) {
     const source = sourceById.get(pair.id);
     if (source) source.tags = [...new Set([...(source.tags || []), pair.tag])];
