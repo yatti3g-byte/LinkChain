@@ -1511,11 +1511,7 @@ for (const grade of ["5", "4", "3"]) {
   {
     // 3級までを選んだ状態で、変更前後の出題バランスを同じ問題プールで比較する。
     const pool = loaded.flatMap(subject => subject.questions({ grade: "3" }));
-    // 画面の buildPool() と同じく、専用問題の元問題に対応タグを付けてから4条件を回す。
-    for (const pair of WORD_LINK_PAIRS) {
-      const source = pool.find(q => q.id === pair.id);
-      // 元問題に一時タグは追加しない。
-    }
+    // 元問題に専用タグを加えず、対応元 id だけで4条件を回す。
     const englishWordsFor100 = [...new Set(pool.filter(q => q.subject === "english").map(q => q.word))];
     // 変更前はmainの森テーマ12語（今回削除する5語を含む）、変更後は整理後のtermsを使う。
     const removedForestWords = new Set(["environment", "natural", "protect", "protection", "resource"]);
@@ -1945,7 +1941,14 @@ for (const grade of ["5", "4", "3"]) {
       if (q.subject === "science") questionCounts.set(q.id, (questionCounts.get(q.id) || 0) + 1);
       if (mode === "link") {
         if (q.subject === last.subject) err("つながりの問題が、同じ教科から選ばれました");
-        if (!last.tags.includes(via) || !q.tags.includes(via)) err(`つながり「${via}」が、前後の問題の両方にありません`);
+        if (q.linkOnly) {
+          const expectedVia = "wordLink:" + q.wordLinkPairId + ":" + q.word;
+          if (via !== expectedVia || !last || last.id !== q.wordLinkPairId) {
+            err(`専用問題「${q.id}」の via または直前の元問題 id が一致しません`);
+          }
+        } else if (!last.tags.includes(via) || !q.tags.includes(via)) {
+          err(`つながり「${via}」が、前後の問題の両方にありません`);
+        }
       }
       // 同じテーマの「つながり」または「関連する知識」が続いた長さを数える。
       if ((mode === "link" || mode === "related") && via) {
