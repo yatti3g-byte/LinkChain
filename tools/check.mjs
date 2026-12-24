@@ -2161,7 +2161,7 @@ for (const grade of ["5", "4", "3"]) {
     let weakRepeatViolations = 0;
     for (let i = 0; i < length; i++) {
       const options = baseline
-        ? { reviewLimit: 3, reviewWindow: 20, weakEvery: 8, weakRepeatWindow: 0 }
+        ? { reviewLimit: 3, reviewWindow: 20, weakEvery: 8, weakRepeatWindow: 0, weakAvoidRecent: false }
         : {};
       const next = LC.pickNext({ pool: simulationPool, last, state, weak: weakSet, rnd, ...options });
       const { q, mode, via } = next;
