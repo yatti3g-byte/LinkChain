@@ -5,9 +5,10 @@
   const SRC = "data/kokugo.js";
   const KANJI_SRC = "data/kanji.js";
   let items = [];
-  const tagsOf = (answer, kanji) => Object.keys(LINK_TAGS).filter(tag => {
+  const tagsOf = (answer, kanji, question) => Object.keys(LINK_TAGS).filter(tag => {
     const terms = LINK_TAGS[tag].terms.kokugo || [];
-    return terms.includes(answer) || (kanji && terms.includes(kanji));
+    const quotedTerm = question.match(/「([^」]+)」/)?.[1] || "";
+    return terms.includes(answer) || (kanji && terms.includes(kanji)) || (quotedTerm && terms.includes(quotedTerm));
   });
   LinkChain.addSubject({
     id:"kokugo", name:"国語", color:"#8b5cf6",
@@ -22,7 +23,7 @@
     questions({ rnd = Math.random } = {}) {
       return items.map(item => {
         const choices = LinkChain.shuffle(item.choices, rnd);
-        return { id:"kokugo:"+item.id, subject:"kokugo", label:item.label || item.answer, tags:tagsOf(item.answer, item.kanji), prompt:item.question, choices, answer:choices.indexOf(item.answer), explain:item.point, unit:item.unit || "" };
+        return { id:"kokugo:"+item.id, subject:"kokugo", label:item.label || item.answer, tags:tagsOf(item.answer, item.kanji, item.question), prompt:item.question, choices, answer:choices.indexOf(item.answer), explain:item.point, unit:item.unit || "" };
       });
     },
     weak() { return new Set(); },
