@@ -39,5 +39,32 @@ const LINK_TAGS = {
   life: { label: "くらし", terms: { geography: ["近郊農業", "太平洋ベルト", "中京工業地帯", "京浜工業地帯", "阪神工業地帯", "瀬戸内工業地域"], english: ["money", "price", "shop", "job", "work", "industry", "product", "customer", "service", "choice", "value", "experience", "habit", "health", "future", "goal", "necessary", "important", "decision", "improvement", "quality", "research", "solution", "strategy", "valuable", "active", "healthy", "successful", "practical", "purpose", "pressure", "effort", "support", "success"], civics: ["需要", "供給", "需要と供給", "市場経済", "価格", "消費者", "株式会社", "企業", "直接税", "間接税", "国税", "地方税", "日本銀行"] } },
   society: { label: "社会のしくみ", terms: { geography: ["過密", "過疎", "三大都市圏", "働く世代の減少と地域の担い手不足"], english: ["society", "peace", "freedom", "citizen", "community", "volunteer", "youth", "education", "development", "progress", "contest", "competition", "tournament", "performance", "stage", "information", "pollution", "international", "movement", "action", "act"], history: ["大正デモクラシー", "普通選挙法"], civics: ["平和主義", "地方自治", "地方公共団体", "直接請求", "地方議会", "国際連合", "安全保障理事会", "普通選挙", "参政権", "秘密選挙", "小選挙区制", "比例代表制"] } },
   earthquakeVolcano: { label: "地震・火山", terms: { geography: ["火山"], english: ["earthquake", "danger", "dangerous", "safety", "safely", "safe", "sudden", "protect", "protection", "serious"], history: ["浅間山", "関東大震災"], science: ["P波", "S波", "震度", "マグニチュード", "火山灰", "成層火山"] } },
+
+  industry: { label: "工業・ものづくり", terms: {
+    geography: ["太平洋ベルト", "中京工業地帯", "京浜工業地帯", "阪神工業地帯", "瀬戸内工業地域"],
+    history: ["殖産興業", "富岡製糸場", "生糸"],
+    civics: ["生産", "生産要素"],
+    english: ["industry", "product", "develop", "technology", "machine", "engine"]
+  } },
+  environment: { label: "環境", terms: {
+    geography: ["林業", "人工林", "天然林"],
+    science: ["地球温暖化", "温室効果ガス", "リサイクル", "光合成"],
+    civics: ["水俣病", "循環型社会"],
+    english: ["environment", "pollution", "recycle", "reduce", "reuse", "waste"]
+  } },
+  energy: { label: "電気・エネルギー", terms: {
+    geography: ["山地を流れる川", "高低差を利用しやすいから"],
+    science: ["化石燃料", "再生可能エネルギー", "太陽光発電", "電力"],
+    english: ["energy", "power", "engine", "resource"]
+  } },
+  pastPresent: { label: "昔と今", terms: {
+    history: ["学制", "五箇条の御誓文", "文明開化"],
+    english: ["ancient", "modern", "village", "invent", "invention", "progress"]
+  } },
+  information: { label: "情報・伝える", terms: {
+    kokugo: ["でんたつ", "新聞や放送などで、社会の出来事を広く伝えること", "情報を伝えるための手段や仲立ちとなるもの", "離れた場所にいる相手と情報をやり取りすること"],
+    civics: ["個人情報", "情報化社会"],
+    english: ["information", "message", "report", "article", "internet", "explain"]
+  } },
 };
 if (typeof module !== "undefined") module.exports = LINK_TAGS;
