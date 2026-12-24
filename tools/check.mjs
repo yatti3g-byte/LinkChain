@@ -659,23 +659,21 @@ const wordSet = new Set(WORDS.map(w => w.word));
   const sourceById = new Map(sourceQuestions.map(q => [q.id, q]));
   const english = loaded.find(subject => subject.id === "english");
   const linkedQuestions = english ? english.questions({ grade: "3" }).filter(q => q.wordLinkPairId) : [];
-  const pairIds = new Set(), pairTags = new Set();
+  const pairIds = new Set();
   for (const pair of pairs) {
     const where = `ことばのつながり「${pair.id}」`;
     const source = sourceById.get(pair.id);
     const word = WORDS.find(item => item.word === pair.word);
     if (pairIds.has(pair.id)) err(where + "：1つの問題に複数の組み合わせがあります");
-    if (pairTags.has(pair.tag)) err(where + "：一時タグが重複しています");
     pairIds.add(pair.id);
-    pairTags.add(pair.tag);
     if (!source) err(where + "：元になる問題 id がありません");
     else if (!source.prompt.includes(pair.term)) err(where + `：問題文に「${pair.term}」がありません`);
     if (!word) err(where + `：英単語「${pair.word}」がStudyDesk WORDSにありません`);
     const linked = linkedQuestions.find(q => q.wordLinkPairId === pair.id);
     if (!linked) err(where + "：英語のつながり問題を作れません");
-    else if (linked.word !== pair.word || !linked.prompt.includes(pair.term) || linked.tags.join("|") !== pair.tag
+    else if (linked.word !== pair.word || !linked.prompt.includes(pair.term) || linked.tags.length !== 0
       || linked.choices.length !== 4 || new Set(linked.choices).size !== 4 || linked.choices[linked.answer] !== linked.label) {
-      err(where + "：英語の問題・言葉・つながりタグ・4択が対応表と一致しません");
+      err(where + "：英語の問題・言葉・タグなし・4択が対応表と一致しません");
     }
   }
   if (pairIds.size !== pairs.length) err("ことばのつながりの問題 id が重複しています");
@@ -684,10 +682,7 @@ const wordSet = new Set(WORDS.map(w => w.word));
 
   // 100問×20回、専用問題は毎回まちがえる条件でも、直前が元問題で link のときだけ出る。
   const simulationPool = sourceQuestions;
-  for (const pair of pairs) {
-    const source = sourceById.get(pair.id);
-    if (source) source.tags = [...new Set([...(source.tags || []), pair.tag])];
-  }
+  // 元問題にも専用問題にも一時タグを付けず、id の組み合わせだけで出題を確認する。
   let linkedOnlyCount = 0;
   for (let run = 0; run < 20; run++) {
     const state = LC.fresh();
@@ -1046,8 +1041,6 @@ const englishMeaningsOverlap = (a, b) => {
   return englishMeaningParts(b).some(part => parts.has(part));
 };
 const englishDisplay = w => w.proper ? w.word[0].toUpperCase() + w.word.slice(1) : w.word;
-const wordLinkTags = new Set(WORD_LINK_PAIRS.map(pair => pair.tag));
-
 for (const grade of ["5", "4", "3"]) {
   const pool = loaded.flatMap(s => s.questions({ grade }));
   const englishQuestions = pool.filter(q => q.subject === "english");
@@ -1088,7 +1081,7 @@ for (const grade of ["5", "4", "3"]) {
     if (!q.prompt || !q.explain || !q.label) err(`${where}：問題文・解説・名前のどれかがありません`);
     if (!Array.isArray(q.choices) || q.choices.length !== 4 || new Set(q.choices).size !== 4) err(`${where}：答えの候補が4つ（ちがうもの）になっていません`);
     if (!(q.answer >= 0 && q.answer < q.choices.length)) err(`${where}：正解の番号が正しくありません`);
-    for (const t of q.tags || []) if (!TAGS[t] && !wordLinkTags.has(t)) err(`${where}：知らないつながり「${t}」`);
+    for (const t of q.tags || []) if (!TAGS[t]) err(`${where}：知らないつながり「${t}」`);
   }
   if (ids.size !== pool.length) err(`${grade}級の設定：問題 id に重複があります（${pool.length - ids.size}件）`);
   else console.log(`  問題 id：${ids.size}件、重複なし`);
@@ -1521,7 +1514,7 @@ for (const grade of ["5", "4", "3"]) {
     // 画面の buildPool() と同じく、専用問題の元問題に対応タグを付けてから4条件を回す。
     for (const pair of WORD_LINK_PAIRS) {
       const source = pool.find(q => q.id === pair.id);
-      if (source) source.tags = [...new Set([...(source.tags || []), pair.tag])];
+      // 元問題に一時タグは追加しない。
     }
     const englishWordsFor100 = [...new Set(pool.filter(q => q.subject === "english").map(q => q.word))];
     // 変更前はmainの森テーマ12語（今回削除する5語を含む）、変更後は整理後のtermsを使う。
@@ -1713,7 +1706,6 @@ for (const grade of ["5", "4", "3"]) {
       console.log(`    英語全体の上位語：${after.mostCommon.map(([word, count]) => `${word} ${count}回`).join("／")}`);
       console.log(`    4条件判定：英語 ${after.subjects.english}問／3級 ${showPct(after.englishGrades["3"])}／新知識3級 ${showPct(after.englishGradesByMode.new.shares["3"])}／苦手3級 ${showPct(after.englishGradesByMode.weak.shares["3"])}／テーマなし ${showPct(after.untaggedQuestions)}／専用 ${Math.round(after.wordLinkQuestions * 20)}回（直前違反 ${after.wordLinkPredecessorErrors}件）`);
       if (after.wordLinkPredecessorErrors > 0) err(`専用問題の直前が元問題ではない出題があります（${after.wordLinkPredecessorErrors}件）`);
-      if (after.untaggedQuestions < 0.10) err(`テーマのない問題が10%未満です（${showPct(after.untaggedQuestions)}）`);
       console.log(`    新テーマ平均出題（100問）：${["industry","environment","energy","pastPresent","information"].map(tag => tag + " " + (after.themeAverages[tag] || 0)).join("／")}`);
       if (after.subjects.english < 25 || after.subjects.english > 35) err(`英語の出題が25〜35問/100問の範囲外です（正答率${Math.round(accuracy * 100)}%・要復習${weakCount}語・${after.subjects.english}問）`);
 

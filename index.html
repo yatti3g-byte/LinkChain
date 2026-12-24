@@ -219,12 +219,7 @@ dialog::backdrop{background:#101a2c88}
 
   function buildPool() {
     const questions = activeSubjects().flatMap(s => s.questions({ grade: validGrade(grade()) }));
-    const activePairs = WORD_LINK_PAIRS.filter(pair => questions.some(q => q.id === pair.id));
-    for (const pair of activePairs) {
-      const source = questions.find(q => q.id === pair.id);
-      source.tags = [...new Set([...(source.tags || []), pair.tag])];
-    }
-    const activePairIds = new Set(activePairs.map(pair => pair.id));
+    const activePairIds = new Set(WORD_LINK_PAIRS.filter(pair => questions.some(q => q.id === pair.id)).map(pair => pair.id));
     pool = questions.filter(q => !q.wordLinkPairId || activePairIds.has(q.wordLinkPairId));
     weak = new Set(activeSubjects().flatMap(s => [...s.weak()]));
   }

@@ -97,8 +97,7 @@
           explain: `${show(w)}：${short(w.ja)}（英検${w.grade}級）`,
         });
       }
-      // 問題文の言葉から英単語へつなぐ問題。元の問題が選択中の教科にある場合だけ、
-      // index.html が出題プールへ残し、元の問題と一時タグで結びつける。
+      // 問題文の言葉から英単語へつなぐ専用問題。元の問題 id との一致だけで直後の link 候補にする。
       for (const pair of WORD_LINK_PAIRS) {
         const w = pool.find(item => item.word === pair.word);
         if (!w) continue;
@@ -120,7 +119,7 @@
         if (wrong.length < 3) continue;
         out.push({
           id: `en:phrase:${pair.id}:${w.word}`, subject: "english", label: show(w),
-          tags: [pair.tag], word: w.word, grade: w.grade,
+          tags: [], word: w.word, grade: w.grade,
           gradeWeight: gradeWeights[w.grade] || 0,
           linkGradeWeight: linkGradeWeights[w.grade] || 0,
           newGradeWeight: newGradeWeights[w.grade] || 0,

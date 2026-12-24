@@ -302,15 +302,20 @@ const LinkChain = (() => {
         if (q) return { q, mode: "weak" };
       }
     }
-    if (last && last.tags && last.tags.length) {
-      const share = q => q.tags && q.tags.some(t => last.tags.includes(t));
-      const cross = pool.concat(linkOnlyPool).filter(q => fresh(q) && q.subject !== last.subject && share(q)
-        && (!q.linkOnly || (!breakThemeChain && q.wordLinkPairId === last.id
-          && !subjectRecent(q.subject).includes(q.id) && !overusedTheme(q))));
+    if (last) {
+      const share = q => q.tags && q.tags.some(t => (last.tags || []).includes(t));
+      const cross = pool.concat(linkOnlyPool).filter(q => fresh(q) && q.subject !== last.subject && (
+        q.linkOnly
+          ? (!breakThemeChain && q.wordLinkPairId === last.id
+            && !subjectRecent(q.subject).includes(q.id) && !overusedTheme(q))
+          : share(q)
+      ));
       if (cross.length) {
         const q = pickWithinSubject(cross, { avoidPreviousTags: breakThemeChain, preferShared: !breakThemeChain });
         if (q) {
-          const via = last.tags.find(t => q.tags && q.tags.includes(t));
+          const via = q.linkOnly
+            ? "wordLink:" + q.wordLinkPairId + ":" + q.word
+            : (last.tags || []).find(t => q.tags && q.tags.includes(t));
           if (!breakThemeChain && via && !overusedTheme(q) && !subjectRecent(q.subject).includes(q.id)) return { q, mode: "link", via };
           return { q, mode: "new" };
         }
