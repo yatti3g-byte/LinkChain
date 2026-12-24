@@ -22,6 +22,5 @@ const WORD_LINK_PAIRS = [
   { id: "science:s021", term: "続ける", word: "continue", tag: "wordLink:s021" },
   { id: "science:s041", term: "圧力", word: "pressure", tag: "wordLink:s041" },
   { id: "science:s055", term: "方向", word: "direction", tag: "wordLink:s055" },
-  { id: "science:s058", term: "大きさ", word: "size", tag: "wordLink:s058" },
 ];
 if (typeof module !== "undefined") module.exports = WORD_LINK_PAIRS;
