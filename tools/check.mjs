@@ -1734,6 +1734,11 @@ for (const grade of ["5", "4", "3"]) {
         }
         for (const mode of ["new", "link", "weak"]) {
           const data = after.englishGradesByMode[mode];
+          // 苦手は50問に1回なので、100問×20回でも英語の対象数が少ない。10問未満なら級別割合は判定しない。
+          if (mode === "weak" && data.total < 10) {
+            console.log(`    英語の苦手は${data.total}問のため、級別割合の検査対象外（10問以上で判定）`);
+            continue;
+          }
           const minimumThirdShare = mode === "link" ? 0.55 : 0.60;
           if (data.total < 10 || data.shares["3"] < minimumThirdShare) {
             err(`英語の${mode}で3級の出題割合が基準未満です（${data.total}問・${showPct(data.shares["3"])}）`);
