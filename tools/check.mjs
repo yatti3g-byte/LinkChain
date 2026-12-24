@@ -2073,6 +2073,7 @@ for (const grade of ["5", "4", "3"]) {
   LC.record(state, first, false, false, false, "review");
   if (state.due[first.id] !== undefined || state.miss[first.id] !== 3) err("3回目のまちがいで復習予定が作られています");
 
+  const other = { id: "test:other", subject: "science", label: "別問題", tags: [] };
   const recentState = LC.fresh();
   recentState.recentIds = [first.id];
   const notRepeated = LC.pickNext({ pool: [first, other], last: null, state: recentState, weak: new Set(), rnd: () => 0 });
@@ -2083,7 +2084,6 @@ for (const grade of ["5", "4", "3"]) {
   cappedState.modeRecent = ["review"];
   cappedState.due = { "test:due": 101 };
   cappedState.miss = { "test:due": 1 };
-  const other = { id: "test:other", subject: "science", label: "別問題", tags: [] };
   const capped = LC.pickNext({ pool: [{ ...first, id: "test:due" }, other], last: null, state: cappedState, weak: new Set(), rnd: () => 0 });
   if (capped.mode === "review") err("直近50問に復習があるのに、2問目の復習を出しています");
 
