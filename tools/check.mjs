@@ -398,17 +398,17 @@ else {
     const baselineTags=vm.runInNewContext(baselineLinksSource+"\n;LINK_TAGS");
     const currentPool=loaded.flatMap(subject=>subject.questions({grade:"3"}));
     const sharedPool=currentPool.filter(q=>!q.id.startsWith("kokugo:kj"));
-    const makeKanjiPool=(items,tagDefs)=>items.map(item=>{
-      const quotedTerm=item.question.match(/「([^」]+)」/)?.[1]||"";
+    const makeKanjiPool=(items,tagDefs,matchQuotedTerm=false)=>items.map(item=>{
+      const quotedTerm=matchQuotedTerm?(item.question.match(/「([^」]+)」/)?.[1]||""):"";
       const tags=Object.keys(tagDefs).filter(tag=>{
         const terms=tagDefs[tag].terms.kokugo||[];
-        return terms.includes(item.answer)||(item.kanji&&terms.includes(item.kanji)||(quotedTerm&&terms.includes(quotedTerm)));
+        return terms.includes(item.answer)||(item.kanji&&terms.includes(item.kanji))||(quotedTerm&&terms.includes(quotedTerm));
       });
       return {id:"kokugo:"+item.id,subject:"kokugo",label:item.label||item.answer,tags,prompt:item.question,
         choices:item.choices,answer:item.choices.indexOf(item.answer),explain:item.point,unit:item.unit||""};
     });
-    const pools={main:[...sharedPool,...makeKanjiPool(baselineKanji,baselineTags)],
-      after:[...sharedPool,...makeKanjiPool(kanjiData,TAGS)]};
+    const pools={main:[...sharedPool,...makeKanjiPool(baselineKanji,baselineTags,false)],
+      after:[...sharedPool,...makeKanjiPool(kanjiData,TAGS,true)]};
     const englishWords=[...new Set(currentPool.filter(q=>q.subject==="english").map(q=>q.word))];
     const geoWeakIds=currentPool.filter(q=>q.subject==="geography").slice(0,30).map(q=>q.id);
     const run=(pool,seed,accuracy,weakSet)=>{
