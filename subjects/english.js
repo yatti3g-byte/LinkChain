@@ -41,9 +41,7 @@
     const parts = new Set(meaningParts(a));
     return meaningParts(b).some(part => parts.has(part));
   };
-  const tagsOf = word => [...new Set([
-    ...Object.keys(LINK_TAGS).filter(t => (LINK_TAGS[t].terms.english || []).includes(word)),
-  ])];
+  const tagsOf = word => Object.keys(LINK_TAGS).filter(t => (LINK_TAGS[t].terms.english || []).includes(word));
 
   LinkChain.addSubject({
     id: "english", name: "英語", color: "#7a5af8", groupWeight: 1.0,
