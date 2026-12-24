@@ -2179,7 +2179,8 @@ for (const grade of ["5", "4", "3"]) {
       maxDue = Math.max(maxDue, Object.keys(state.due).length);
       last = q;
     }
-    return { counts, repeatedWithin50, englishCount, englishGrade3, wordLinkErrors, maxDue, weakRepeatViolations };
+    const finalDue = Object.keys(state.due).length;
+    return { counts, repeatedWithin50, englishCount, englishGrade3, wordLinkErrors, maxDue, finalDue, weakRepeatViolations };
   };
   const summarizeFrequency = runs => {
     const n = runs.length, total = runs.reduce((sum, r) => sum + r.counts.link + r.counts.new + r.counts.review + r.counts.weak, 0);
@@ -2192,6 +2193,8 @@ for (const grade of ["5", "4", "3"]) {
       grade3: sum("englishGrade3") / Math.max(1, sum("englishCount")),
       maxDue: Math.max(...runs.map(r => r.maxDue)),
       averageDue: sum("maxDue") / n,
+      maxFinalDue: Math.max(...runs.map(r => r.finalDue)),
+      averageFinalDue: sum("finalDue") / n,
       weakRepeatViolations: sum("weakRepeatViolations"),
       wordLinkErrors: sum("wordLinkErrors"),
     };
@@ -2213,7 +2216,8 @@ for (const grade of ["5", "4", "3"]) {
         + "／苦手 " + fmt(before.counts.weak) + "→" + fmt(after.counts.weak));
       console.log("  同じ問題/単語が50問以内 main→変更後：" + fmt(before.repeated) + "→" + fmt(after.repeated));
       console.log("  英語平均：" + before.englishPer100.toFixed(1) + "→" + after.englishPer100.toFixed(1) + "問/100問、3級割合（変更後）" + fmt(after.grade3));
-      console.log("  復習予定数（各seedの最大・平均） main→変更後：" + before.maxDue + "（平均" + before.averageDue.toFixed(1) + "）→" + after.maxDue + "（平均" + after.averageDue.toFixed(1) + "）");
+      console.log("  300問終了時の復習予定数 main→変更後：" + before.averageFinalDue.toFixed(1) + "（最大" + before.maxFinalDue + "）→" + after.averageFinalDue.toFixed(1) + "（最大" + after.maxFinalDue + "）");
+      console.log("  実行中の復習予定ピーク main→変更後：" + before.maxDue + "→" + after.maxDue);
       if (after.counts.review > 0.025 || after.counts.weak > 0.025) err(label + "：復習または苦手が約2%を超えています");
       if (after.repeated >= before.repeated) err(label + "：50問以内の同一問題再出題率がmainより減っていません");
       if (after.maxDue > 30) err(label + "：復習予定が30問を超えています");
