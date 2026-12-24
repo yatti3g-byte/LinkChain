@@ -2082,7 +2082,7 @@ for (const grade of ["5", "4", "3"]) {
   const cappedState = LC.fresh();
   cappedState.attempts = 100;
   cappedState.modeRecent = ["review"];
-  cappedState.due = { "test:due": 101 };
+  cappedState.due = { "test:due": 100 };
   cappedState.miss = { "test:due": 1 };
   const capped = LC.pickNext({ pool: [{ ...first, id: "test:due" }, other], last: null, state: cappedState, weak: new Set(), rnd: () => 0 });
   if (capped.mode === "review") err("直近50問に復習があるのに、2問目の復習を出しています");
@@ -2190,6 +2190,7 @@ for (const grade of ["5", "4", "3"]) {
       englishPer100: sum("englishCount") / n / (total / n) * 100,
       grade3: sum("englishGrade3") / Math.max(1, sum("englishCount")),
       maxDue: Math.max(...runs.map(r => r.maxDue)),
+      averageDue: sum("maxDue") / n,
       weakRepeatViolations: sum("weakRepeatViolations"),
       wordLinkErrors: sum("wordLinkErrors"),
     };
@@ -2211,8 +2212,8 @@ for (const grade of ["5", "4", "3"]) {
         + "／苦手 " + fmt(before.counts.weak) + "→" + fmt(after.counts.weak));
       console.log("  同じ問題/単語が50問以内 main→変更後：" + fmt(before.repeated) + "→" + fmt(after.repeated));
       console.log("  英語平均：" + before.englishPer100.toFixed(1) + "→" + after.englishPer100.toFixed(1) + "問/100問、3級割合（変更後）" + fmt(after.grade3));
-      console.log("  復習予定の最大数 main→変更後：" + before.maxDue + "→" + after.maxDue);
-      if (after.counts.review > 0.03 || after.counts.weak > 0.03) err(label + "：復習または苦手が3%を超えています");
+      console.log("  復習予定数（各seedの最大・平均） main→変更後：" + before.maxDue + "（平均" + before.averageDue.toFixed(1) + "）→" + after.maxDue + "（平均" + after.averageDue.toFixed(1) + "）");
+      if (after.counts.review > 0.025 || after.counts.weak > 0.025) err(label + "：復習または苦手が約2%を超えています");
       if (after.repeated >= before.repeated) err(label + "：50問以内の同一問題再出題率がmainより減っていません");
       if (after.maxDue > 30) err(label + "：復習予定が30問を超えています");
       if (after.weakRepeatViolations > 0) err(label + "：同じ苦手が150問未満で再出題されています");
