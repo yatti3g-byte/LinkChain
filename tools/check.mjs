@@ -2153,7 +2153,8 @@ for (const grade of ["5", "4", "3"]) {
         : {};
       const next = LC.pickNext({ pool: simulationPool, last, state, weak: weakSet, rnd, ...options });
       const { q, mode, via } = next;
-      counts[mode] = (counts[mode] || 0) + 1;
+      const category = mode === "related" ? "link" : mode;
+      counts[category] = (counts[category] || 0) + 1;
       const key = q.subject === "english" ? "english:" + q.word : q.id;
       if (recentKeys.slice(-50).includes(key)) repeatedWithin50++;
       recentKeys.push(key);
