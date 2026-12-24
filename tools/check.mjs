@@ -463,7 +463,7 @@ if (kokugoSubjectForKanji) {
     ["裁判","society"],["侵害","society"],["媒体","information"]
   ]);
   for (const [word,tag] of expectedKanjiTags) {
-    const item = kanjiData.find(q=>q.answer===word);
+    const item = kanjiData.find(q=>q.answer===word || q.question.includes("「"+word+"」"));
     if (!item || !taggedKokugo.some(q=>q.id==="kokugo:"+item.id && (q.tags||[]).includes(tag))) {
       err(`漢字の語「${word}」に ${tag} テーマが正しく付いていません`);
     }
