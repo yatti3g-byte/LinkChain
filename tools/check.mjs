@@ -351,7 +351,7 @@ else {
   console.log(`小学校配当漢字：${elementaryCount}/${kanjiData.length}問（${(elementaryRatio*100).toFixed(1)}%）`);
   if(elementaryRatio>0.20) err("小学校配当漢字が20%を超えています");
   const expectedUnits={"漢字（読み）":40,"漢字（書き）":40,"漢字（部首）":10,"漢字（組み立て）":10};
-  const expectedRadicals = new Map([["輸","くるまへん"],["鋼","かねへん"],["闘","もんがまえ"],["壁","つち"],["懸","こころ"],["織","いとへん"],["鏡","かねへん"],["潔","さんずい"],["燃","ひへん"],["魅","おに"]]);
+  const expectedRadicals = new Map([["輸","くるまへん"],["鋼","かねへん"],["闘","もんがまえ"],["壁","つち"],["惑","こころ"],["織","いとへん"],["鏡","かねへん"],["潔","さんずい"],["燃","ひへん"],["魅","おに"]]);
   for(const [kanji,answer] of expectedRadicals){const item=kanjiData.find(q=>q.kanji===kanji&&q.unit==="漢字（部首）");if(!item||item.answer!==answer)err(`漢字「${kanji}」の部首が正しくありません（期待：${answer}）`);}
   const expectedStructures=new Map([["優劣","反対の意味の字を重ねる"],["興亡","反対の意味の字を重ねる"],["是非","反対の意味の字を重ねる"],["盛衰","反対の意味の字を重ねる"],["疲労","似た意味の字を重ねる"],["損傷","似た意味の字を重ねる"],["日没","主語と述語の関係"],["就任","下の字が上の字の目的・対象を表す"],["地震","主語と述語の関係"],["激増","上の字が下の字を修飾する"]]);
   for(const [term,answer] of expectedStructures){const item=kanjiData.find(q=>q.unit==="漢字（組み立て）"&&q.question.includes("「"+term+"」"));if(!item||item.answer!==answer)err(`熟語「${term}」の組み立てが正しくありません（期待：${answer}）`);}
@@ -366,6 +366,8 @@ else {
       else vocabularyUses.push({word,id:item.id});
     } else if(item.unit==="漢字（書き）") vocabularyUses.push({word:item.answer,id:item.id});
   }
+  const readingWritingKanji=new Set(kanjiData.filter(item=>item.unit==="漢字（読み）"||item.unit==="漢字（書き）").map(item=>item.kanji));
+  for(const item of kanjiData.filter(item=>item.unit==="漢字（部首）")) if(readingWritingKanji.has(item.kanji)) err(`部首問題 ${item.id} の対象字「${item.kanji}」が読み・書き問題と重複しています`);
   const vocabularySeen=new Map();
   for(const item of vocabularyUses) {
     if(vocabularySeen.has(item.word)) err(`読み・書きで同じ語「${item.word}」が重複しています（${vocabularySeen.get(item.word)}・${item.id}）`);
