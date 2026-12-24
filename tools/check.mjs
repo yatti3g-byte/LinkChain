@@ -764,6 +764,8 @@ for (const tag of Object.keys(expectedNewEnglishTerms)) {
     if (missingWords.length) err("英語 " + scope.label + "：4択を作れない単語があります（" + missingWords.map(w => w.word).join("・") + "）");
 
     for (const q of questions) {
+      // 問題文の言葉から作る専用問題は、通常の日→英・英→日の選択肢検査とは別に検査する。
+      if (q.wordLinkPairId) continue;
       const correct = scopeWords.find(w => w.word === q.word);
       if (!correct) {
         err("英語 " + scope.label + "「" + q.word + "」：選んだ級の範囲外の単語が問題に含まれています");
