@@ -304,7 +304,7 @@ else {
     ["k057", "でんたつ"],
     ["k058", "新聞や放送などで、社会の出来事を広く伝えること"],
     ["k059", "情報を伝えるための手段や仲立ちとなるもの"],
-    ["k060", "似た意味の漢字を重ねたもの"],
+    ["k060", "離れた場所にいる相手と情報をやり取りすること"],
   ]);
   for (const [id, answer] of infoQuestions) {
     const item = kokugoData.find(q => q.id === id);
@@ -648,7 +648,7 @@ const wordSet = new Set(WORDS.map(w => w.word));
 const expectedNewEnglishTerms = {
   industry: ["industry", "product", "develop", "technology", "machine", "engine"],
   environment: ["environment", "pollution", "recycle", "reduce", "reuse", "waste"],
-  energy: ["energy", "power", "generation", "engine"],
+  energy: ["energy", "power", "engine", "resource"],
   pastPresent: ["ancient", "modern", "village", "invent", "invention", "progress"],
   information: ["information", "message", "report", "article", "internet", "explain"],
 };
