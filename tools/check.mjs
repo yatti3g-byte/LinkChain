@@ -1014,6 +1014,7 @@ const englishMeaningsOverlap = (a, b) => {
   return englishMeaningParts(b).some(part => parts.has(part));
 };
 const englishDisplay = w => w.proper ? w.word[0].toUpperCase() + w.word.slice(1) : w.word;
+const wordLinkTags = new Set(WORD_LINK_PAIRS.map(pair => pair.tag));
 
 for (const grade of ["5", "4", "3"]) {
   const pool = loaded.flatMap(s => s.questions({ grade }));
@@ -1055,7 +1056,7 @@ for (const grade of ["5", "4", "3"]) {
     if (!q.prompt || !q.explain || !q.label) err(`${where}：問題文・解説・名前のどれかがありません`);
     if (!Array.isArray(q.choices) || q.choices.length !== 4 || new Set(q.choices).size !== 4) err(`${where}：答えの候補が4つ（ちがうもの）になっていません`);
     if (!(q.answer >= 0 && q.answer < q.choices.length)) err(`${where}：正解の番号が正しくありません`);
-    for (const t of q.tags || []) if (!TAGS[t]) err(`${where}：知らないつながり「${t}」`);
+    for (const t of q.tags || []) if (!TAGS[t] && !wordLinkTags.has(t)) err(`${where}：知らないつながり「${t}」`);
   }
   if (ids.size !== pool.length) err(`${grade}級の設定：問題 id に重複があります（${pool.length - ids.size}件）`);
   else console.log(`  問題 id：${ids.size}件、重複なし`);
