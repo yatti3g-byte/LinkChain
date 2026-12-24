@@ -1133,7 +1133,7 @@ for (const grade of ["5", "4", "3"]) {
     const item = { id: `test:pending:${i}`, label: `未復習${i}` };
     LC.record(many, item, false);
   }
-  if (Object.keys(many.due).length !== 30 || !Object.prototype.hasOwnProperty.call(many.due, "test:pending:0") || Object.prototype.hasOwnProperty.call(many.due, "test:pending:30")) err("復習予定が30問を超えたとき、期限の古い予定が優先されていません");
+  if (Object.keys(many.due).length !== 30 || Object.prototype.hasOwnProperty.call(many.due, "test:pending:0") || !Object.prototype.hasOwnProperty.call(many.due, "test:pending:404")) err("復習予定が30問を超えたとき、期限の古い予定から削除されていません");
   LC.record(state, q, true, true);
   if (state.links !== 1) err("教科をまたいだ問題が「つないだ数」に加算されていません");
 }
@@ -2094,9 +2094,9 @@ for (const grade of ["5", "4", "3"]) {
   }
   LC.record(queueState, { id: "test:queue-new", subject: "history", label: "新規", tags: [] }, false);
   if (Object.keys(queueState.due).length !== 30
-    || !Object.prototype.hasOwnProperty.call(queueState.due, "test:queued:0")
-    || Object.prototype.hasOwnProperty.call(queueState.due, "test:queued:30")) {
-    err("復習予定が30問に制限されず、期限の古い予定が優先されていません");
+    || Object.prototype.hasOwnProperty.call(queueState.due, "test:queued:0")
+    || !Object.prototype.hasOwnProperty.call(queueState.due, "test:queued:30")) {
+    err("復習予定が30問に制限されず、期限の古い予定から削除されていません");
   }
 
   const weakQuestion = { id: "test:weak", subject: "geography", label: "苦手", tags: ["weak-theme"] };
