@@ -351,13 +351,29 @@ else {
   console.log(`小学校配当漢字：${elementaryCount}/${kanjiData.length}問（${(elementaryRatio*100).toFixed(1)}%）`);
   if(elementaryRatio>0.20) err("小学校配当漢字が20%を超えています");
   const expectedUnits={"漢字（読み）":40,"漢字（書き）":40,"漢字（部首）":10,"漢字（組み立て）":10};
-  const expectedRadicals = new Map([["携","てへん"],["穏","のぎへん"],["拒","てへん"],["謙","ごんべん"],["憂","こころ"],["膨","にくづき"],["顕","おおがい"],["促","にんべん"],["献","いぬ"],["譲","ごんべん"]]);
+  const expectedRadicals = new Map([["輸","くるまへん"],["鋼","かねへん"],["闘","もんがまえ"],["壁","つち"],["懸","こころ"],["織","いとへん"],["鏡","かねへん"],["潔","さんずい"],["燃","ひへん"],["魅","おに"]]);
   for(const [kanji,answer] of expectedRadicals){const item=kanjiData.find(q=>q.kanji===kanji&&q.unit==="漢字（部首）");if(!item||item.answer!==answer)err(`漢字「${kanji}」の部首が正しくありません（期待：${answer}）`);}
-  const expectedStructures=new Map([["左右","対義"],["上下","対義"],["明暗","対義"],["増減","対義"],["温暖","類義"],["河川","類義"],["国営","主述"],["読書","動賓"],["地震","主述"],["急増","修飾"]]);
+  const expectedStructures=new Map([["優劣","反対の意味の字を重ねる"],["興亡","反対の意味の字を重ねる"],["是非","反対の意味の字を重ねる"],["盛衰","反対の意味の字を重ねる"],["疲労","似た意味の字を重ねる"],["損傷","似た意味の字を重ねる"],["日没","主語と述語の関係"],["就任","下の字が上の字の目的・対象を表す"],["地震","主語と述語の関係"],["激増","上の字が下の字を修飾する"]]);
   for(const [term,answer] of expectedStructures){const item=kanjiData.find(q=>q.unit==="漢字（組み立て）"&&q.question.includes("「"+term+"」"));if(!item||item.answer!==answer)err(`熟語「${term}」の組み立てが正しくありません（期待：${answer}）`);}
 
 
   for(const [unit,count] of Object.entries(expectedUnits)) if((unitCounts.get(unit)||0)!==count) err(`${unit}は${count}問にしてください（${unitCounts.get(unit)||0}問）`);
+  const vocabularyUses=[];
+  for(const item of kanjiData) {
+    if(item.unit==="漢字（読み）") {
+      const word=item.question.match(/傍線部「([^」]+)」/)?.[1];
+      if(!word) err(`漢字問題 ${item.id}：読みの対象語を取り出せません`);
+      else vocabularyUses.push({word,id:item.id});
+    } else if(item.unit==="漢字（書き）") vocabularyUses.push({word:item.answer,id:item.id});
+  }
+  const vocabularySeen=new Map();
+  for(const item of vocabularyUses) {
+    if(vocabularySeen.has(item.word)) err(`読み・書きで同じ語「${item.word}」が重複しています（${vocabularySeen.get(item.word)}・${item.id}）`);
+    else vocabularySeen.set(item.word,item.id);
+  }
+  const overlyAdvancedKanji=new Set([..."遡斬緻賂罷謀襲賄濫"]);
+  for(const item of kanjiData) if([...item.question+item.answer+item.kanji].some(ch=>overlyAdvancedKanji.has(ch))) err(`漢字問題 ${item.id}：入試標準を超える難字が残っています`);
+
   if(kanjiData.filter(item=>item.unit==="漢字（読み）").some(item=>!item.question.includes("読み")||item.choices.some(choice=>!/^[ァ-ヶー]+$/.test(choice)))) err("読み問題の形式が正しくありません");
   if(kanjiData.filter(item=>item.unit==="漢字（書き）").some(item=>!item.question.includes("カタカナ"))) err("書き問題の形式が正しくありません");
   const themeMatches=kanjiData.filter(item=>Object.values(TAGS).some(tag=>(tag.terms.kokugo||[]).includes(item.answer)||(tag.terms.kokugo||[]).includes(item.kanji)));
@@ -442,16 +458,21 @@ if (kokugoSubjectForKanji) {
   const activeIds = new Set(taggedKokugo.map(q=>q.id));
   if (activeIds.has("kokugo:kj001") || activeIds.has("kokugo:kj093")) err("削除した旧漢字問題が出題候補に残っています");
   const expectedKanjiTags = new Map([
-    ["携","people"],["穏","sea"],["拒","society"],["謙","people"],["憂","people"],
-    ["膨","heat"],["顕","information"],["促","society"],["献","farm"],["譲","people"]
+    ["噴火","mountain"],["侵食","river"],["汚染","environment"],["循環","environment"],
+    ["沸騰","rain"],["蒸発","rain"],["需要","life"],["憲法","society"],
+    ["裁判","society"],["侵害","society"],["媒体","information"]
   ]);
-  for (const [kanji,tag] of expectedKanjiTags) {
-    const item = kanjiData.find(q=>q.kanji===kanji);
+  for (const [word,tag] of expectedKanjiTags) {
+    const item = kanjiData.find(q=>q.answer===word);
     if (!item || !taggedKokugo.some(q=>q.id==="kokugo:"+item.id && (q.tags||[]).includes(tag))) {
-      err(`漢字「${kanji}」の ${tag} テーマが正しく付いていません`);
+      err(`漢字の語「${word}」に ${tag} テーマが正しく付いていません`);
     }
   }
-  console.log(`漢字のテーマタグ：対象字${expectedKanjiTags.size}字を確認`);
+  const kanjiCharacters = new Set(kanjiData.map(q=>q.kanji));
+  for (const [tag,def] of Object.entries(TAGS)) for (const term of (def.terms.kokugo||[])) {
+    if ([...term].length===1 && kanjiCharacters.has(term)) err(`漢字一字「${term}」だけで ${tag} テーマを付けています。意味の合う熟語を登録してください`);
+  }
+  console.log(`漢字の意味に基づくテーマタグ：${expectedKanjiTags.size}語を確認`);
   for (const [tag,def] of Object.entries(TAGS)) {
     const terms=def.terms.kokugo||[];
     const count=taggedKokugo.filter(q=>terms.includes(q.label)||terms.includes(q.id.startsWith("kokugo:kj") ? (kanjiData.find(item=>"kokugo:"+item.id===q.id)?.kanji||"") : "")).length;
