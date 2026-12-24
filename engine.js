@@ -98,9 +98,9 @@ const LinkChain = (() => {
         s.reviewScheduleVersion = 2;
       }
       for (const id of Object.keys(s.due)) if (!Object.prototype.hasOwnProperty.call(s.miss, id) || !(s.miss[id] > 0) || s.miss[id] > REVIEW_MAX_MISSES) delete s.due[id];
-      // 復習予定は期限の古い30問だけを残す。古い予定ほど先に復習できるようにする。
+      // 復習予定が30問を超えたら、期限の古い予定から削除して新しい予定を残す。
       const dueEntries = Object.entries(s.due).filter(([, due]) => Number.isFinite(due)).sort((a, b) => a[1] - b[1]);
-      s.due = Object.fromEntries(dueEntries.slice(0, REVIEW_QUEUE_LIMIT));
+      s.due = Object.fromEntries(dueEntries.slice(-REVIEW_QUEUE_LIMIT));
       if (!s.weakLastShown || typeof s.weakLastShown !== "object" || Array.isArray(s.weakLastShown)) s.weakLastShown = {};
       for (const [id, shownAt] of Object.entries(s.weakLastShown)) {
         if (!Number.isFinite(shownAt) || shownAt < s.attempts - WEAK_REPEAT_WINDOW || shownAt > s.attempts) delete s.weakLastShown[id];
@@ -393,7 +393,7 @@ const LinkChain = (() => {
           state.due[q.id] = state.attempts + (state.miss[q.id] === 1 ? firstInterval : repeatInterval);
           const queueLimit = settings.reviewQueueLimit ?? REVIEW_QUEUE_LIMIT;
           const dueEntries = Object.entries(state.due).sort((a, b) => a[1] - b[1]);
-          state.due = Object.fromEntries(dueEntries.slice(0, queueLimit));
+          state.due = Object.fromEntries(dueEntries.slice(-queueLimit));
         } else delete state.due[q.id];
       }
     }
