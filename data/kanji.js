@@ -714,7 +714,7 @@ const kanjiQuestions = [
     "choices": [
       "遵守",
       "準守",
-      "準守",
+      "順主",
       "純守"
     ],
     "answer": "遵守",
