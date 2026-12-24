@@ -477,10 +477,15 @@ else {
       console.log("  テーマのない新しい知識（教科別割合）");
       for(const id of ["geography","english","history","science","civics","kokugo"]){
         console.log("  "+id+" "+(before.shares[id]*100).toFixed(1)+"%→"+(after.shares[id]*100).toFixed(1)+"%");
-      console.log("  英語3級割合 main→変更後："+(before.english3*100).toFixed(1)+"%→"+(after.english3*100).toFixed(1)+"%、苦手中の3級："+(before.weakEnglish3*100).toFixed(1)+"%→"+(after.weakEnglish3*100).toFixed(1)+"%（苦手英語 "+before.weakEnglishTotal+"→"+after.weakEnglishTotal+"問）");
-      if(before.englishTotal>0 && after.english3+0.03<before.english3) err(label+"：英語3級割合がmainから3ポイントを超えて低下しています");
-      if(before.weakEnglishTotal>=10 && after.weakEnglishTotal>=10 && after.weakEnglish3+0.03<before.weakEnglish3) err(label+"：苦手英語の3級割合がmainから3ポイントを超えて低下しています");
         if(before.shares[id]>=0.10 && Math.abs(before.shares[id]-after.shares[id])>0.10) err(label+"："+id+" のテーマなし問題割合が main から10ポイントを超えて変化しています（mainで10%以上の教科のみ比較）");
+      }
+      console.log("  英語3級割合 main→変更後："+(before.english3*100).toFixed(1)+"%→"+(after.english3*100).toFixed(1)+"%");
+      if(before.englishTotal>0 && after.english3+0.03<before.english3) err(label+"：英語3級割合がmainから3ポイントを超えて低下しています");
+      if(before.weakEnglishTotal>=100 && after.weakEnglishTotal>=100){
+        console.log("  苦手英語の3級割合 main→変更後："+(before.weakEnglish3*100).toFixed(1)+"%→"+(after.weakEnglish3*100).toFixed(1)+"%（苦手英語 "+before.weakEnglishTotal+"→"+after.weakEnglishTotal+"問）");
+        if(after.weakEnglish3+0.03<before.weakEnglish3) err(label+"：苦手英語の3級割合がmainから3ポイントを超えて低下しています");
+      } else {
+        console.log("  苦手英語の級別割合は標本不足のため比較対象外（"+before.weakEnglishTotal+"→"+after.weakEnglishTotal+"問、両方100問以上で判定）");
       }
       if(Math.abs(before.kokugo-after.kokugo)>3) err(label+"：国語の出題数が main から100問あたり3問を超えて変化しています");
       if(before.total===0||after.total===0) err(label+"：テーマのない新しい知識の比較対象がありません");
@@ -496,9 +501,12 @@ if (kokugoSubjectForKanji) {
   const activeIds = new Set(taggedKokugo.map(q=>q.id));
   if (activeIds.has("kokugo:kj001") || activeIds.has("kokugo:kj093")) err("削除した旧漢字問題が出題候補に残っています");
   const expectedKanjiTags = new Map([
-    ["噴火","mountain"],["侵食","river"],["汚染","environment"],["循環","environment"],
-    ["沸騰","rain"],["蒸発","rain"],["需要","life"],["融資","life"],["憲法","society"],
-    ["裁判","society"],["侵害","society"],["媒体","information"]
+    ["震源","earthquakeVolcano"],["貿易","industry"],["噴出","earthquakeVolcano"],["噴火","earthquakeVolcano"],
+    ["侵食","river"],["汚染","environment"],["循環","environment"],["栽培","farm"],
+    ["蒸発","rain"],["浸水","rain"],["義務","society"],["需要","life"],
+    ["憲法","society"],["裁判","society"],["侵害","society"],["選挙","society"],
+    ["資源","energy"],["酪農","farm"],["繊維","industry"],["排出","environment"],
+    ["堆積","river"],["融資","life"],["媒体","information"]
   ]);
   for (const [word,tag] of expectedKanjiTags) {
     const item = kanjiData.find(q=>q.answer===word || q.question.includes("「"+word+"」"));
