@@ -54,7 +54,7 @@ const LINK_TAGS = {
     english: ["environment", "pollution", "recycle", "reduce", "reuse", "waste"]
   } },
   energy: { label: "電気・エネルギー", terms: {
-    geography: ["山地を流れる川", "高低差を利用しやすいから"], kokugo: ["資源"],
+    geography: ["山地を流れる川", "高低差を利用しやすいから"], kokugo: ["資源","排出"],
     science: ["化石燃料", "再生可能エネルギー", "太陽光発電", "電力"],
     english: ["energy", "power", "engine", "resource"]
   } },
