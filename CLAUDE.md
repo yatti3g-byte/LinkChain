@@ -34,7 +34,7 @@
 | 理科の問題 | LinkChain `data/science.js` | トップレベルの `const scienceQuestions` 配列。`{id, type:"choice", question, choices[4], answer, point, unit?}`（LinkChain 専用のタグは含めない） |
 | 公民の問題 | LinkChain `data/civics.js` | トップレベルの `const civicsQuestions` 配列。`{id, type:"choice", question, choices[4], answer, point, unit?, label?}`（label は画面表示用の省略名。LinkChain 専用のタグは含めない） |
 | 国語の既存問題 | LinkChain `data/kokugo.js` | トップレベルの `const kokugoQuestions` 配列。`{id, type:"choice", question, choices[4], answer, point, unit?, label?}`（既存問題は変更しない） |
-| 国語の漢字問題 | LinkChain `data/kanji.js` | トップレベルの `const kanjiQuestions` 配列。`{id, type:"choice", question, choices[4], answer, point, unit?, label?, kanji?}`（kanji? は対象の漢字1字。小学校配当漢字は20%以下、id は kj101 から。漢字のテーマは書きの answer または読み問題の傍線部の語で完全一致させる。一字だけのタグは、その字を使う全問題が同じテーマに合う場合以外は付けない。LinkChain 専用のタグは含めない） |
+| 国語の漢字問題 | LinkChain `data/kanji.js` | トップレベルの `const kanjiQuestions` 配列。`{id, type:"choice", question, choices[4], answer, point, unit?, label?, kanji?}`（kanji? は対象の漢字1字。小学校配当漢字は20%以下、id は kj101 から。国語の通常問題（data/kokugo.js）は answer または kanji の完全一致だけで判定する。漢字問題（data/kanji.js）は answer または kanji の完全一致に加え、unit が「漢字（読み）」の問題に限って、問題文の傍線部「」内の語も完全一致で判定する。書き・部首・組み立て問題の引用語は使わない。一字だけのタグは、その字を使う全問題が同じテーマに合う場合以外は付けない。LinkChain 専用のタグは含めない） |
 | 地理のまちがい | `geoDrillState_v1` | `{wrongIds:[id…]}` |
 | 英単語 | StudyDesk `shared/words.js` | `WORDS = [{word, grade:"5"/"4"/"3", pos, ja}]` |
 | 英単語の要復習 | `wordCardsV1` | `{words:{単語:{review:true}}}` |
