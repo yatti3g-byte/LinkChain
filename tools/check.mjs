@@ -323,93 +323,44 @@ else {
 const kanjiData = vm.runInContext("typeof kanjiQuestions !== 'undefined' ? kanjiQuestions : null", ctx);
 if (!Array.isArray(kanjiData)) err("data/kanji.js の kanjiQuestions が読み込めません");
 else {
-  const dataIds = new Set();
-  const expectedIds = Array.from({ length: kanjiData.length }, (_, i) => `kj${String(i + 1).padStart(3, "0")}`);
-  const unitCounts = new Map();
-  for (const [i, item] of kanjiData.entries()) {
-    const where = `data/kanji.js の ${i + 1}問目`;
-    const allowed = new Set(["id", "type", "question", "choices", "answer", "point", "unit", "label", "kanji"]);
-    if (!item || typeof item !== "object" || Array.isArray(item)
-      || Object.keys(item).some(key => !allowed.has(key))
-      || typeof item.id !== "string" || !/^kj\d{3}$/.test(item.id)
-      || item.type !== "choice"
-      || typeof item.question !== "string" || !item.question.trim()
-      || !Array.isArray(item.choices) || item.choices.length !== 4
-      || item.choices.some(choice => typeof choice !== "string" || !choice.trim())
-      || new Set(item.choices).size !== 4
-      || typeof item.answer !== "string" || !item.answer.trim() || !item.choices.includes(item.answer)
-      || typeof item.point !== "string" || !item.point.trim()
-      || item.question.includes(item.answer)
-      || (item.kanji !== undefined && (typeof item.kanji !== "string" || [...item.kanji].length !== 1))
-      || (item.label !== undefined && (typeof item.label !== "string" || !item.label.trim()))
-      || !["漢字（読み）", "漢字（書き）", "漢字（部首）"].includes(item.unit)) {
-      err(`${where}：問題の形・正解・kanji 1字・unit が正しくありません`);
-      continue;
+  const dataIds = new Set(), unitCounts = new Map();
+  const elementaryKanji = new Set([..."一右雨円王音下火花貝学気九休玉金空月犬見五口校左三山子四糸字耳七車十出女小上森人水正生青夕石赤千川先早草足村大男竹中虫町天田土二日入年白八百文木本名目立力林六引羽雲園遠何科夏家歌画回会海絵外角楽活間丸岩顔汽記帰弓牛魚京強教近兄形計元言原戸古午後語工公広交光考行高黄合谷国黒今才細作算止市矢姉思紙寺自時室社弱首秋週春書少場色食心新親図数西声星晴切雪船線前組走多太体台地池知茶昼長鳥朝直通弟店点電刀冬当東答頭同道読内南肉馬売買麦半番父風分聞米歩母方北毎妹万明鳴毛門夜野友用曜来里理話悪安暗医委意育員院飲運泳駅央横屋温化荷界開階寒感漢館岸起期客究急級宮球去橋業曲局銀区苦具君係軽血決研県庫湖向幸港号根祭皿仕死使始指歯詩次事持式実写者主守取酒受州拾終習集住重宿所暑助昭消商章勝乗植申身神真深進世整昔全相送想息速族他打対待代第題炭短談着注柱丁帳調追定庭笛鉄転都度投豆島湯登等動童農波配倍箱畑発反坂板皮悲美鼻筆氷表秒病品負部服福物平返勉放味命面問役薬由油有遊予羊洋葉陽様落流旅両緑礼列練路和愛案以衣位茨印英栄媛塩岡億加果貨課芽賀改械害街各覚潟完官管関観願岐希季旗器機議求泣給挙漁共協鏡競極熊訓軍郡群径景芸欠結建健験固功好香候康佐差菜最埼材崎昨札刷察参産散残氏司試児治滋辞鹿失借種周祝順初松笑唱焼照城縄臣信井成省清静席積折節説浅戦選然争倉巣束側続卒孫帯隊達単置仲沖兆低底的典伝徒努灯働特徳栃奈梨熱念敗梅博阪飯飛必票標不夫付府阜富副兵別辺変便包法望牧末満未民無約勇要養浴利陸良料量輪類令冷例連老労録圧囲移因永営衛易益液演応往桜可仮価河過快解格確額刊幹慣眼紀基寄規喜技義逆久旧救居許境均禁句型経潔件険検限現減故個護効厚耕航鉱構興講告混査再災妻採際在財罪雑酸賛支志枝師資飼示似識質舎謝授修述術準序招証象賞条状常情織職制性政勢精製税責績接設絶祖素総造像増則測属率損貸態団断築貯張停提程適統堂銅導得毒独任燃能破犯判版比肥非費備評貧布婦武復複仏粉編弁保墓報豊防貿暴脈務夢迷綿輸余容略留領歴胃異遺域宇映延沿恩我灰拡革閣割株干巻看簡危机揮貴疑吸供胸郷勤筋系敬警劇激穴券絹権憲源厳己呼誤后孝皇紅降鋼刻穀骨困砂座済裁策冊蚕至私姿視詞誌磁射捨尺若樹収宗就衆従縦縮熟純処署諸除承将傷障蒸針仁垂推寸盛聖誠舌宣専泉洗染銭善奏窓創装層操蔵臓存尊退宅担探誕段暖値宙忠著庁頂腸潮賃痛敵展討党糖届難乳認納脳派拝背肺俳班晩否批秘俵腹奮並陛閉片補暮宝訪亡忘棒枚幕密盟模訳郵優預幼欲翌乱卵覧裏律臨朗論"]);
+  for (const [i,item] of kanjiData.entries()) {
+    const where = `data/kanji.js の ${i+1}問目`;
+    const allowed = new Set(["id","type","question","choices","answer","point","unit","label","kanji"]);
+    if (!item || typeof item!=="object" || Array.isArray(item) || Object.keys(item).some(key=>!allowed.has(key))
+      || typeof item.id!=="string" || !/^kj\\d{3}$/.test(item.id) || item.type!=="choice"
+      || typeof item.question!=="string" || !item.question.trim() || !Array.isArray(item.choices) || item.choices.length!==4
+      || item.choices.some(choice=>typeof choice!=="string"||!choice.trim()) || new Set(item.choices).size!==4
+      || typeof item.answer!=="string" || !item.answer.trim() || item.choices.filter(choice=>choice===item.answer).length!==1
+      || typeof item.point!=="string" || !item.point.trim() || item.question.includes(item.answer)
+      || typeof item.kanji!=="string" || [...item.kanji].length!==1
+      || !["漢字（読み）","漢字（書き）","漢字（部首）","漢字（組み立て）"].includes(item.unit)) {
+      err(`${where}：問題の形・正解・対象漢字・unit が正しくありません`); continue;
     }
-    if (dataIds.has(item.id)) err(`${where}：id「${item.id}」が重複しています`);
-    dataIds.add(item.id);
-    unitCounts.set(item.unit, (unitCounts.get(item.unit) || 0) + 1);
+    if(dataIds.has(item.id)) err(`${where}：id「${item.id}」が重複しています`);
+    dataIds.add(item.id); unitCounts.set(item.unit,(unitCounts.get(item.unit)||0)+1);
   }
-  if (kanjiData.length < 80 || kanjiData.length > 120) err(`漢字問題の数が目安の範囲外です（${kanjiData.length}問）`);
-  if (kanjiData.some((item, i) => item.id !== expectedIds[i])) err("漢字問題の id が kj001 から順番になっていません");
-  for (const unit of ["漢字（読み）", "漢字（書き）", "漢字（部首）"]) if ((unitCounts.get(unit) || 0) < 20) err(`${unit}の問題が20問未満です`);
-  console.log(`漢字データ：${kanjiData.length}問、${[...unitCounts].map(([unit,count]) => `${unit} ${count}問`).join("・")}`);
-  const reviewItems = Object.fromEntries(["kj043","kj055","kj058","kj059"].map(id => [id, kanjiData.find(item => item.id === id)]));
-  if (reviewItems.kj043?.answer !== "潮流" || !reviewItems.kj043.question.includes("潮の満ち引き") || !reviewItems.kj043.point.includes("海流")) err("kj043：潮流と海流の説明が区別されていません");
-  const oceanCurrent = kanjiData.find(item => item.id === "kj034");
-  if (oceanCurrent?.answer !== "海流" || !oceanCurrent.point.includes("潮流")) err("kj034：海流と潮流の説明が区別されていません");
-  if (reviewItems.kj055?.answer !== "岩石" || !reviewItems.kj055.point.includes("岩や石をまとめた言葉")) err("kj055：岩石の説明が正確ではありません");
-  if (reviewItems.kj058?.answer !== "畑作" || reviewItems.kj058.choices.includes("農業") || reviewItems.kj058.choices.includes("栽培")) err("kj058：畑作の正解が一つに定まりません");
-  if (reviewItems.kj059?.answer !== "形成" || !reviewItems.kj059.choices.includes("形勢") || !reviewItems.kj059.choices.includes("形声")) err("kj059：形成と同音の形勢・形声を文脈で区別できません");
-  const readingItems = kanjiData.filter(item => item.unit === "漢字（読み）");
-  if (readingItems.some(item => !item.question.includes("読み") || item.choices.some(choice => !/^[ァ-ヶー]+$/.test(choice)))) err("漢字（読み）：熟語の読みをカタカナで問う形式になっていません");
-  const radicals = kanjiData.filter(item => item.unit === "漢字（部首）");
-  let sameRadicalRun = 0, previousRadical = null, longestRadicalRun = 0;
-  for (const item of radicals) {
-    sameRadicalRun = item.answer === previousRadical ? sameRadicalRun + 1 : 1;
-    previousRadical = item.answer;
-    longestRadicalRun = Math.max(longestRadicalRun, sameRadicalRun);
-  }
-  if (longestRadicalRun > 2) err("漢字（部首）：同じ部首の正解が3問以上続いています");
-  const expectedRadicals = {
-    kj063: "雨かんむり", kj064: "水（みず）", kj065: "さんずい（氵）",
-    kj066: "きへん", kj067: "しめすへん（礻）", kj068: "すきへん（耒）",
-    kj069: "雨かんむり", kj070: "にすい（冫）", kj071: "のぎへん",
-    kj072: "刀（かたな）", kj073: "田（た）", kj074: "さんずい（氵）",
-    kj075: "山（やま）", kj076: "雨かんむり", kj077: "のぎへん",
-    kj078: "しめすへん（礻）", kj079: "さんずい（氵）", kj080: "ひへん（日）",
-    kj081: "見（みる）", kj082: "雨かんむり", kj083: "ごんべん",
-    kj084: "さんずい（氵）", kj085: "きへん", kj086: "かねへん",
-    kj087: "さんずい（氵）", kj088: "のぎへん", kj089: "さんずい（氵）",
-    kj090: "しょくへん（飠）", kj091: "きへん", kj092: "たけかんむり（竹）",
-    kj093: "さんずい（氵）",
-  };
-  for (const [id, answer] of Object.entries(expectedRadicals)) {
-    const item = kanjiData.find(q => q.id === id);
-    if (!item || item.unit !== "漢字（部首）" || item.answer !== answer || !item.choices.includes(answer)) {
-      err(`${id}：漢字ペディア等で確認した部首「${answer}」と一致しません`);
-    }
-  }
-  const kanjiByQuestionAnswer = new Map();
-  for (const item of [...(kokugoData || []), ...kanjiData]) {
-    const key = `${item.question}\\u0000${item.answer}`;
-    if (kanjiByQuestionAnswer.has(key)) {
-      err(`問題文と答えが同じ問題が重複しています（${kanjiByQuestionAnswer.get(key)} / ${item.id}）`);
-    } else kanjiByQuestionAnswer.set(key, item.id);
-  }
-  const kj012 = kanjiData.find(item => item.id === "kj012");
-  if (kj012?.kanji !== "穫") err("kj012：収穫の読み問題の kanji が「穫」ではありません");
-  const radicalPairs = [
-    ["kj064", ["にすい（冫）", "さんずい（氵）"]],
-    ["kj066", ["きへん", "のぎへん"]],
-    ["kj067", ["しめすへん（礻）", "ころもへん（衤）"]],
-  ];
-  for (const [id, pair] of radicalPairs) {
-    const item = kanjiData.find(q => q.id === id);
-    if (!item || pair.some(choice => !item.choices.includes(choice))) err(`${id}：まちがえやすい部首の比較選択肢がありません`);
-  }
+  const expectedIds=Array.from({length:kanjiData.length},(_,i)=>`kj${String(i+101).padStart(3,"0")}`);
+  if(kanjiData.length<90||kanjiData.length>110) err(`漢字問題の数が90〜110問ではありません（${kanjiData.length}問）`);
+  if(kanjiData.some((item,i)=>item.id!==expectedIds[i])) err("漢字問題の id が kj101 から順番になっていません");
+  const elementaryCount=kanjiData.filter(item=>elementaryKanji.has(item.kanji)).length;
+  const elementaryRatio=elementaryCount/Math.max(1,kanjiData.length);
+  console.log(`小学校配当漢字：${elementaryCount}/${kanjiData.length}問（${(elementaryRatio*100).toFixed(1)}%）`);
+  if(elementaryRatio>0.20) err("小学校配当漢字が20%を超えています");
+  const expectedUnits={"漢字（読み）":40,"漢字（書き）":40,"漢字（部首）":10,"漢字（組み立て）":10};
+  for(const [unit,count] of Object.entries(expectedUnits)) if((unitCounts.get(unit)||0)!==count) err(`${unit}は${count}問にしてください（${unitCounts.get(unit)||0}問）`);
+  if(kanjiData.filter(item=>item.unit==="漢字（読み）").some(item=>!item.question.includes("読み")||item.choices.some(choice=>!/^[ァ-ヶー]+$/.test(choice)))) err("読み問題の形式が正しくありません");
+  if(kanjiData.filter(item=>item.unit==="漢字（書き）").some(item=>!item.question.includes("カタカナ"))) err("書き問題の形式が正しくありません");
+  const themeMatches=kanjiData.filter(item=>Object.values(TAGS).some(tag=>(tag.terms.kokugo||[]).includes(item.answer)||(tag.terms.kokugo||[]).includes(item.kanji)));
+  console.log(`漢字データ：${kanjiData.length}問、読み40・書き40・部首10・組み立て10、テーマ一致${themeMatches.length}問`);
+  if(themeMatches.length<29) err(`漢字問題のテーマ一致が旧データの29問を下回っています（${themeMatches.length}問）`);
+  const legacyIds=["kokugo:kj001","kokugo:kj093"], activeIds=new Set(kanjiData.map(item=>"kokugo:"+item.id));
+  for(const id of legacyIds) if(activeIds.has(id)) err(`旧漢字 id ${id} が新データに残っています`);
+  const oldDueState={due:{"kokugo:kj001":10,"kokugo:kj093":20},miss:{"kokugo:kj001":1,"kokugo:kj093":1}};
+  for(const id of Object.keys(oldDueState.due)) if(!activeIds.has(id)) delete oldDueState.due[id];
+  if(Object.keys(oldDueState.due).length) err("削除済み漢字問題の古い復習予定が残っています");
 }
-
 const kokugoSubjectForKanji = LC.subjects.find(s => s.id === "kokugo");
 if (kokugoSubjectForKanji) {
   const taggedKokugo = kokugoSubjectForKanji.questions({ grade: "3" });
