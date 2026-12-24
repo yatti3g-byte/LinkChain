@@ -30,6 +30,7 @@ for (const file of ["README.md", "CLAUDE.md", "AGENTS.md"]) {
     catch (e) { err(`index.html のインライン script ${i + 1} に構文エラーがあります（${e.message}）`); }
   }
   if (scripts.length) console.log(`index.html：インライン script ${scripts.length}個の構文を確認`);
+  if (!html.includes('<script src="word-links.js"></script>')) err("index.html に word-links.js の読み込みがありません");
   if (!/const grade = \(\) => state\.grade \|\| \(\(LinkChain\.readOther\("thinkTraceSharedGrade"\) \|\| \{\}\)\.grade\) \|\| "3"/.test(html)
       || !/const validGrade = g => \(GRADES\.has\(g\) \? g : "3"\)/.test(html)) {
     err("StudyDesk に級がないとき、英語の初期値が「3級まで」になっていません");
@@ -657,20 +658,23 @@ const wordSet = new Set(WORDS.map(w => w.word));
   const sourceById = new Map(sourceQuestions.map(q => [q.id, q]));
   const english = loaded.find(subject => subject.id === "english");
   const linkedQuestions = english ? english.questions({ grade: "3" }).filter(q => q.wordLinkPairId) : [];
-  const pairIds = new Set();
+  const pairIds = new Set(), pairTags = new Set();
   for (const pair of pairs) {
     const where = `ことばのつながり「${pair.id}」`;
     const source = sourceById.get(pair.id);
     const word = WORDS.find(item => item.word === pair.word);
     if (pairIds.has(pair.id)) err(where + "：問題 id が重複しています");
+    if (pairTags.has(pair.tag)) err(where + "：一時タグが重複しています");
     pairIds.add(pair.id);
+    pairTags.add(pair.tag);
     if (!source) err(where + "：元になる問題 id がありません");
     else if (!source.prompt.includes(pair.term)) err(where + `：問題文に「${pair.term}」がありません`);
     if (!word) err(where + `：英単語「${pair.word}」がStudyDesk WORDSにありません`);
     const linked = linkedQuestions.find(q => q.wordLinkPairId === pair.id);
     if (!linked) err(where + "：英語のつながり問題を作れません");
-    else if (linked.word !== pair.word || !linked.prompt.includes(pair.term) || linked.tags.join("|") !== pair.tag) {
-      err(where + "：英語の問題・言葉・つながりタグが対応表と一致しません");
+    else if (linked.word !== pair.word || !linked.prompt.includes(pair.term) || linked.tags.join("|") !== pair.tag
+      || linked.choices.length !== 4 || new Set(linked.choices).size !== 4 || linked.choices[linked.answer] !== linked.label) {
+      err(where + "：英語の問題・言葉・つながりタグ・4択が対応表と一致しません");
     }
   }
   if (pairIds.size !== pairs.length) err("ことばのつながりの問題 id が重複しています");
