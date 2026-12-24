@@ -125,7 +125,7 @@
           linkGradeWeight: linkGradeWeights[w.grade] || 0,
           newGradeWeight: newGradeWeights[w.grade] || 0,
           weakGradeWeight: weakGradeWeights[w.grade] || 0,
-          wordLinkPairId: pair.id,
+          wordLinkPairId: pair.id, linkOnly: true,
           prompt: `さっきの問題に出た「${pair.term}」は英語で？`,
           choices: [show(w), ...wrong.map(show)], answer: 0, lang: "en",
           explain: `「${pair.term}」は ${show(w)}（${short(w.ja)}）です。`,
