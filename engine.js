@@ -199,7 +199,7 @@ const LinkChain = (() => {
         || overusedTheme(item)
         || (avoidPreviousTags && (item.tags || []).some(tag => (last.tags || []).includes(tag)));
       if (!isAvoided(q)) return q;
-      const alternatives = pool.filter(item => item.subject === q.subject && fresh(item) && !isAvoided(item));
+      const alternatives = pool.concat(linkOnlyPool).filter(item => item.subject === q.subject && fresh(item) && !isAvoided(item));
       const sameTags = alternatives.filter(item => {
         const a = [...(item.tags || [])].sort(), b = [...(q.tags || [])].sort();
         return a.length === b.length && a.every((tag, i) => tag === b[i]);
@@ -219,15 +219,7 @@ const LinkChain = (() => {
     // 同じテーマが続きすぎたら、次はそのテーマと重ならない新しい問題へ切り替える。
     // 教科名・テーマ名に依存せず、タグの連続数だけで判断する。
     const breakThemeChain = state.tagStreak >= maxTagStreak && !!state.streakTag;
-    // 「さっきの問題に出た」専用問題は、元問題の直後の link としてだけ出す。
-    const directLinks = linkOnlyPool.filter(q => last && q.wordLinkPairId === last.id && q.subject !== last.subject
-      && (q.tags || []).some(tag => (last.tags || []).includes(tag))
-      && fresh(q));
-    if (directLinks.length) {
-      const q = pickQuestion(directLinks, "linkGradeWeight");
-      const via = (last.tags || []).find(tag => (q.tags || []).includes(tag));
-      if (via) return { q, mode: "link", via };
-    }
+    // 「さっきの問題に出た」専用問題は、通常の link 候補と同じ抽選に加える。
     // 復習の期限は消さずに保留できる。直近20問に復習が3問あれば、ほかの問題を先に出す。
     const due = pool.filter(q => (state.miss[q.id] || 0) > 0 && (!last || q.id !== last.id) && !recentWord(q) && state.due[q.id] !== undefined && state.due[q.id] <= state.attempts)
       .sort((a, b) => state.due[a.id] - state.due[b.id]);
@@ -311,7 +303,8 @@ const LinkChain = (() => {
     }
     if (last && last.tags && last.tags.length) {
       const share = q => q.tags && q.tags.some(t => last.tags.includes(t));
-      const cross = pool.filter(q => fresh(q) && q.subject !== last.subject && share(q));
+      const cross = pool.concat(linkOnlyPool).filter(q => fresh(q) && q.subject !== last.subject && share(q)
+        && (!q.linkOnly || (!breakThemeChain && q.wordLinkPairId === last.id)));
       if (cross.length) {
         const q = pickWithinSubject(cross, { avoidPreviousTags: breakThemeChain, preferShared: !breakThemeChain });
         if (q) {
