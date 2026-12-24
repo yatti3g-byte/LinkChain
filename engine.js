@@ -55,6 +55,7 @@ const LinkChain = (() => {
       for (const k of ["combo", "best", "links", "attempts"]) s[k] = Number.isFinite(+s[k]) && +s[k] >= 0 ? Math.floor(+s[k]) : 0;
       if (!Array.isArray(s.recent)) s.recent = [];
       if (!Array.isArray(s.recentIds)) s.recentIds = [];
+      s.recentIds = s.recentIds.filter(id => typeof id === "string").slice(-50);
       if (!Array.isArray(s.modeRecent)) s.modeRecent = [];
       s.modeRecent = s.modeRecent.filter(mode => ["link", "related", "weak", "new", "review"].includes(mode)).slice(-REVIEW_WINDOW);
       if (!Array.isArray(s.recentEnglishWords)) s.recentEnglishWords = [];
@@ -130,7 +131,7 @@ const LinkChain = (() => {
     const subjectSizes = new Map();
     for (const q of pool) if (q.subject) subjectSizes.set(q.subject, (subjectSizes.get(q.subject) || 0) + 1);
     const smallestSubjectSize = Math.min(...subjectSizes.values());
-    // 全教科で直近12問を避ける。英単語は英→日・日→英を同じ単語として直近50問から除外する。
+    // 全教科で同じ問題を直近50問から避け、教科ごとの直近12問も避ける。英単語は英→日・日→英を同じ単語として直近50問から除外する。
     const subjectRecent = subject => {
       if (subjectRecentForAll) return (recentBySubject[subject] || []).slice(-subjectRecentLimit);
       return (subjectSizes.get(subject) || Infinity) <= smallestSubjectSize * 1.2
@@ -392,7 +393,7 @@ const LinkChain = (() => {
       }
     }
     state.recent = [...state.recent, q.label].slice(-12);
-    state.recentIds = [...(state.recentIds || []), q.id].slice(-8);
+    state.recentIds = [...(state.recentIds || []), q.id].slice(-50);
     if (q.subject) {
       state.recentBySubject = state.recentBySubject || {};
       state.recentBySubject[q.subject] = [...(state.recentBySubject[q.subject] || []), q.id].slice(-12);
