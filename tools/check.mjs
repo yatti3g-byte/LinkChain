@@ -415,11 +415,12 @@ else {
       const state=LC.fresh();let last=null,value=seed,answerValue=seed+104729;
       const rnd=()=> (value=value*16807%2147483647)/2147483647;
       const answerRnd=()=> (answerValue=answerValue*48271%2147483647)/2147483647;
-      const result={kokugo:0,untaggedNew:Object.fromEntries(["geography","english","history","science","civics","kokugo"].map(id=>[id,0]))};
+      const result={kokugo:0,englishTotal:0,englishGrade3:0,weakEnglishTotal:0,weakEnglishGrade3:0,untaggedNew:Object.fromEntries(["geography","english","history","science","civics","kokugo"].map(id=>[id,0]))};
       for(let i=0;i<100;i++){
         const next=LC.pickNext({pool,last,state,weak:weakSet,rnd});
         const {q,mode,via}=next;
         if(q.subject==="kokugo") result.kokugo++;
+        if(q.subject==="english") { result.englishTotal++; if(String(q.grade)==="3") result.englishGrade3++; if(mode==="weak") { result.weakEnglishTotal++; if(String(q.grade)==="3") result.weakEnglishGrade3++; } }
         if(mode==="new"&&!(q.tags||[]).length) result.untaggedNew[q.subject]=(result.untaggedNew[q.subject]||0)+1;
         LC.record(state,q,answerRnd()<accuracy,mode==="link",false,mode,via);
         last=q;
@@ -427,7 +428,9 @@ else {
       return result;
     };
     for(const accuracy of [0.8,0.65]) for(const weakCount of [0,30]){
-      const weakSet=new Set(weakCount?[...englishWords.slice(0,weakCount).flatMap(word=>["en:ja2en:"+word,"en:en2ja:"+word]),...geoWeakIds]:[]);
+      const byGrade=Object.fromEntries(["3","4","5"].map(grade=>[grade,[...new Set(currentPool.filter(q=>q.subject==="english"&&String(q.grade)===grade).map(q=>q.word))]]));
+      const weakWords=weakCount?[...byGrade["3"].slice(0,18),...byGrade["4"].slice(0,7),...byGrade["5"].slice(0,5)]:[];
+      const weakSet=new Set([...weakWords.flatMap(word=>["en:ja2en:"+word,"en:en2ja:"+word]),...geoWeakIds].filter(Boolean));
       const seeds=Array.from({length:20},(_,i)=>1601+i*7919);
       const summarize=which=>{
         const runs=seeds.map(seed=>run(pools[which],seed,accuracy,weakSet));
@@ -435,7 +438,9 @@ else {
         const counts=Object.fromEntries(["geography","english","history","science","civics","kokugo"].map(id=>[id,runs.reduce((sum,r)=>sum+r.untaggedNew[id],0)]));
         const total=Object.values(counts).reduce((a,b)=>a+b,0);
         const shares=Object.fromEntries(Object.entries(counts).map(([id,n])=>[id,n/Math.max(1,total)]));
-        return {kokugo,counts,shares,total};
+        const englishTotal=runs.reduce((sum,r)=>sum+r.englishTotal,0), englishGrade3=runs.reduce((sum,r)=>sum+r.englishGrade3,0);
+        const weakEnglishTotal=runs.reduce((sum,r)=>sum+r.weakEnglishTotal,0), weakEnglishGrade3=runs.reduce((sum,r)=>sum+r.weakEnglishGrade3,0);
+        return {kokugo,counts,shares,total,englishTotal,english3:englishGrade3/Math.max(1,englishTotal),weakEnglishTotal,weakEnglish3:weakEnglishGrade3/Math.max(1,weakEnglishTotal)};
       };
       const before=summarize("main"),after=summarize("after");
       const label="100問×20回・正答率"+Math.round(accuracy*100)+"%・要復習"+weakCount+"語";
@@ -443,6 +448,9 @@ else {
       console.log("  テーマのない新しい知識（教科別割合）");
       for(const id of ["geography","english","history","science","civics","kokugo"]){
         console.log("  "+id+" "+(before.shares[id]*100).toFixed(1)+"%→"+(after.shares[id]*100).toFixed(1)+"%");
+      console.log("  英語3級割合 main→変更後："+(before.english3*100).toFixed(1)+"%→"+(after.english3*100).toFixed(1)+"%、苦手中の3級："+(before.weakEnglish3*100).toFixed(1)+"%→"+(after.weakEnglish3*100).toFixed(1)+"%（苦手英語 "+before.weakEnglishTotal+"→"+after.weakEnglishTotal+"問）");
+      if(before.englishTotal>0 && after.english3+0.03<before.english3) err(label+"：英語3級割合がmainから3ポイントを超えて低下しています");
+      if(before.weakEnglishTotal>=10 && after.weakEnglishTotal>=10 && after.weakEnglish3+0.03<before.weakEnglish3) err(label+"：苦手英語の3級割合がmainから3ポイントを超えて低下しています");
         if(before.shares[id]>=0.10 && Math.abs(before.shares[id]-after.shares[id])>0.10) err(label+"："+id+" のテーマなし問題割合が main から10ポイントを超えて変化しています（mainで10%以上の教科のみ比較）");
       }
       if(Math.abs(before.kokugo-after.kokugo)>3) err(label+"：国語の出題数が main から100問あたり3問を超えて変化しています");
