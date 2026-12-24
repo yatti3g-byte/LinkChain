@@ -329,7 +329,7 @@ const LinkChain = (() => {
     // 「つないだ数」の意味（通常の link 出題だけ）を変えない。
     if (weakEnabled && weakEvery > 0 && state.attempts % weakEvery === weakEvery - 1) {
       const lastWeakShown = state.weakLastShown || {};
-      const others = pool.filter(q => weak.has(q.id)
+      const others = pool.filter(q => weak.has(q.id) && !recentIds.has(q.id) && (!last || q.id !== last.id)
         && (!weakRepeatWindow || lastWeakShown[q.id] === undefined || state.attempts - lastWeakShown[q.id] >= weakRepeatWindow));
       if (others.length) {
         const q = pickBalancedFresh(others, { preferShared: true });
