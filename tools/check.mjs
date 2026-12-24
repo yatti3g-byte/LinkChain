@@ -61,7 +61,7 @@ const ctx = {
   setTimeout,
 };
 vm.createContext(ctx);
-for (const f of ["engine.js", "links.js", "subjects/geography.js", "subjects/english.js", "subjects/history.js", "subjects/science.js", "subjects/civics.js", "subjects/kokugo.js"]) vm.runInContext(fs.readFileSync(path.join(root, f), "utf8"), ctx, { filename: f });
+for (const f of ["engine.js", "links.js", "word-links.js", "subjects/geography.js", "subjects/english.js", "subjects/history.js", "subjects/science.js", "subjects/civics.js", "subjects/kokugo.js"]) vm.runInContext(fs.readFileSync(path.join(root, f), "utf8"), ctx, { filename: f });
 // geography.js は Function(...) で変数を探すので、同じ文脈で動くようにする
 ctx.Function = (...a) => vm.runInContext(`(function(){ ${a[a.length - 1]} })`, ctx);
 
@@ -649,6 +649,33 @@ if (civicsSubject) {
 const WORDS = vm.runInContext("typeof WORDS !== 'undefined' ? WORDS : []", ctx);
 const validWords = WORDS.filter(w => w && /^[a-z]+$/.test(w.word) && w.ja);
 const wordSet = new Set(WORDS.map(w => w.word));
+
+// 問題文の言葉→英単語の対応を、問題文・WORDS・問題 id の3点で確認する。
+{
+  const pairs = vm.runInContext("WORD_LINK_PAIRS", ctx);
+  const sourceQuestions = loaded.flatMap(subject => subject.questions({ grade: "3" }));
+  const sourceById = new Map(sourceQuestions.map(q => [q.id, q]));
+  const english = loaded.find(subject => subject.id === "english");
+  const linkedQuestions = english ? english.questions({ grade: "3" }).filter(q => q.wordLinkPairId) : [];
+  const pairIds = new Set();
+  for (const pair of pairs) {
+    const where = `ことばのつながり「${pair.id}」`;
+    const source = sourceById.get(pair.id);
+    const word = WORDS.find(item => item.word === pair.word);
+    if (pairIds.has(pair.id)) err(where + "：問題 id が重複しています");
+    pairIds.add(pair.id);
+    if (!source) err(where + "：元になる問題 id がありません");
+    else if (!source.prompt.includes(pair.term)) err(where + `：問題文に「${pair.term}」がありません`);
+    if (!word) err(where + `：英単語「${pair.word}」がStudyDesk WORDSにありません`);
+    const linked = linkedQuestions.find(q => q.wordLinkPairId === pair.id);
+    if (!linked) err(where + "：英語のつながり問題を作れません");
+    else if (linked.word !== pair.word || !linked.prompt.includes(pair.term) || linked.tags.join("|") !== pair.tag) {
+      err(where + "：英語の問題・言葉・つながりタグが対応表と一致しません");
+    }
+  }
+  if (pairIds.size !== pairs.length) err("ことばのつながりの問題 id が重複しています");
+  console.log(`ことばのつながり：${pairs.length}組、問題文・英単語・問題 id を確認`);
+}
 
 // 新テーマの英単語は links.js だけで管理し、StudyDesk WORDS に存在するか確認する。
 const expectedNewEnglishTerms = {
