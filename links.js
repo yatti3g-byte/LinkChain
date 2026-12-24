@@ -62,7 +62,7 @@ const LINK_TAGS = {
     english: ["ancient", "modern", "village", "invent", "invention", "progress"]
   } },
   information: { label: "情報・伝える", terms: {
-    kokugo: ["でんたつ", "新聞や放送などで、社会の出来事を広く伝えること", "情報を伝えるための手段や仲立ちとなるもの", "離れた場所にいる相手と情報をやり取りすること", "媒", "顕", "把", "握", "概"],
+    kokugo: ["でんたつ", "新聞や放送などで、社会の出来事を広く伝えること", "情報を伝えるための手段や仲立ちとなるもの", "離れた場所にいる相手と情報をやり取りすること", "媒", "顕", "把", "握", "概", "錯"],
     civics: ["個人情報", "情報化社会"],
     english: ["information", "message", "report", "article", "internet", "explain"]
   } },
