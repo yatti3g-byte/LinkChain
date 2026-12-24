@@ -2106,6 +2106,12 @@ for (const grade of ["5", "4", "3"]) {
 
   const weakQuestion = { id: "test:weak", subject: "geography", label: "苦手", tags: ["weak-theme"] };
   const weakOther = { id: "test:weak-other", subject: "english", label: "別", tags: ["weak-theme"] };
+  const recentWeakState = LC.fresh();
+  recentWeakState.attempts = 49;
+  recentWeakState.recentIds = [weakQuestion.id];
+  const recentWeak = LC.pickNext({ pool: [weakQuestion, weakOther], last: null, state: recentWeakState, weak: new Set([weakQuestion.id]), rnd: () => 0 });
+  if (recentWeak.mode === "weak") err("直近50問以内に出た問題を、ほかのアプリの苦手として再出題しています");
+
   const weakState = LC.fresh();
   weakState.attempts = 49;
   const weakFirst = LC.pickNext({ pool: [weakQuestion, weakOther], last: null, state: weakState, weak: new Set([weakQuestion.id]), rnd: () => 0 });
