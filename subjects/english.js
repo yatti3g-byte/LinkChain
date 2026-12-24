@@ -103,7 +103,8 @@
         const w = pool.find(item => item.word === pair.word);
         if (!w) continue;
         const meanings = new Set(meaningParts(w.ja));
-        const candidates = pool.filter(item => item !== w && item.grade === w.grade && samePos(item)
+        const samePosForPair = item => item.pos.split("・").some(pos => w.pos.split("・").includes(pos));
+        const candidates = pool.filter(item => item !== w && item.grade === w.grade && samePosForPair(item)
           && !meaningParts(item.ja).some(part => meanings.has(part)));
         const wrong = [];
         const usedWords = new Set([w.word]);
