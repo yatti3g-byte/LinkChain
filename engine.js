@@ -222,7 +222,7 @@ const LinkChain = (() => {
     // 「さっきの問題に出た」専用問題は、元問題の直後の link としてだけ出す。
     const directLinks = linkOnlyPool.filter(q => last && q.wordLinkPairId === last.id && q.subject !== last.subject
       && (q.tags || []).some(tag => (last.tags || []).includes(tag))
-      && fresh(q) && !overusedTheme(q) && !breakThemeChain);
+      && fresh(q));
     if (directLinks.length) {
       const q = pickQuestion(directLinks, "linkGradeWeight");
       const via = (last.tags || []).find(tag => (q.tags || []).includes(tag));
