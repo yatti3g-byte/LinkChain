@@ -378,7 +378,7 @@ else {
 
   if(kanjiData.filter(item=>item.unit==="漢字（読み）").some(item=>!item.question.includes("読み")||item.choices.some(choice=>!/^[ァ-ヶー]+$/.test(choice)))) err("読み問題の形式が正しくありません");
   if(kanjiData.filter(item=>item.unit==="漢字（書き）").some(item=>!item.question.includes("カタカナ"))) err("書き問題の形式が正しくありません");
-  const quotedKokugoTerm = item => item.unit === "漢字（読み）" ? (item.question.match(/傍線部「([^」]+)」/)?.[1] || "") : "";
+  const quotedKokugoTerm = item => item.id.startsWith("kj") && item.unit === "漢字（読み）" ? (item.question.match(/傍線部「([^」]+)」/)?.[1] || "") : "";
   const expectedKokugoTags = item => Object.keys(TAGS).filter(tag => {
     const terms = TAGS[tag].terms.kokugo || [];
     const quoted = quotedKokugoTerm(item);
@@ -428,7 +428,7 @@ else {
       return {...q,tags};
     });
     const makeKanjiPool=(items,tagDefs,matchQuotedTerm=false)=>items.map(item=>{
-      const quotedTerm=matchQuotedTerm&&item.unit==="漢字（読み）"?(item.question.match(/傍線部「([^」]+)」/)?.[1]||""):"";
+      const quotedTerm=matchQuotedTerm&&item.id.startsWith("kj")&&item.unit==="漢字（読み）"?(item.question.match(/傍線部「([^」]+)」/)?.[1]||""):"";
       const tags=Object.keys(tagDefs).filter(tag=>{
         const terms=tagDefs[tag].terms.kokugo||[];
         return terms.includes(item.answer)||(item.kanji&&terms.includes(item.kanji))||(quotedTerm&&terms.includes(quotedTerm));
