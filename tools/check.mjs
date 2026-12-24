@@ -1518,6 +1518,11 @@ for (const grade of ["5", "4", "3"]) {
   {
     // 3級までを選んだ状態で、変更前後の出題バランスを同じ問題プールで比較する。
     const pool = loaded.flatMap(subject => subject.questions({ grade: "3" }));
+    // 画面の buildPool() と同じく、専用問題の元問題に対応タグを付けてから4条件を回す。
+    for (const pair of WORD_LINK_PAIRS) {
+      const source = pool.find(q => q.id === pair.id);
+      if (source) source.tags = [...new Set([...(source.tags || []), pair.tag])];
+    }
     const englishWordsFor100 = [...new Set(pool.filter(q => q.subject === "english").map(q => q.word))];
     // 変更前はmainの森テーマ12語（今回削除する5語を含む）、変更後は整理後のtermsを使う。
     const removedForestWords = new Set(["environment", "natural", "protect", "protection", "resource"]);
