@@ -141,8 +141,7 @@
     },
     bridge(q, from, via) {
       if (typeof via === "string" && via.startsWith("wordLink:")) {
-        const pair = WORD_LINK_PAIRS.find(item => via === "wordLink:" + item.id + ":" + item.word);
-        return pair ? `🔗 問題文「${pair.term}」→ ${pair.word}` : "🔗 問題文の言葉から英単語へ";
+        return "🔗 さっきの問題の言葉から英語へ";
       }
       const t = via && LINK_TAGS[via];
       return t ? `🔗 テーマ「${t.label}」：「${from.label}」から英語へ` : "";

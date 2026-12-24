@@ -671,9 +671,16 @@ const wordSet = new Set(WORDS.map(w => w.word));
     if (!word) err(where + `：英単語「${pair.word}」がStudyDesk WORDSにありません`);
     const linked = linkedQuestions.find(q => q.wordLinkPairId === pair.id);
     if (!linked) err(where + "：英語のつながり問題を作れません");
-    else if (linked.word !== pair.word || !linked.prompt.includes(pair.term) || linked.tags.length !== 0
-      || linked.choices.length !== 4 || new Set(linked.choices).size !== 4 || linked.choices[linked.answer] !== linked.label) {
-      err(where + "：英語の問題・言葉・タグなし・4択が対応表と一致しません");
+    else {
+      if (linked.word !== pair.word || !linked.prompt.includes(pair.term) || linked.tags.length !== 0
+        || linked.choices.length !== 4 || new Set(linked.choices).size !== 4 || linked.choices[linked.answer] !== linked.label) {
+        err(where + "：英語の問題・言葉・タグなし・4択が対応表と一致しません");
+      }
+      const bridgeText = english.bridge(linked, source, "wordLink:" + pair.id + ":" + pair.word);
+      if (bridgeText.toLowerCase().includes(pair.word.toLowerCase())) {
+        err(where + `：回答前の bridge に正解「${pair.word}」が含まれています`);
+      }
+      if (!bridgeText.trim()) err(where + "：専用問題の bridge が空です");
     }
   }
   if (pairIds.size !== pairs.length) err("ことばのつながりの問題 id が重複しています");
