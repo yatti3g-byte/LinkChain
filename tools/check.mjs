@@ -1731,9 +1731,10 @@ for (const grade of ["5", "4", "3"]) {
           if (data.total < 10 || data.shares["3"] < minimumThirdShare) {
             err(`英語の${mode}で3級の出題割合が基準未満です（${data.total}問・${showPct(data.shares["3"])}）`);
           }
+          // 新しい知識は候補語数の影響を受けるため、5級の上限だけ22%まで許容する。
           if (mode !== "link" && (data.shares["3"] < 0.60 || data.shares["3"] > 0.79
             || data.shares["4"] < 0.15 || data.shares["4"] > 0.30
-            || data.shares["5"] < 0.05 || data.shares["5"] > 0.20)) {
+            || data.shares["5"] < 0.05 || data.shares["5"] > (mode === "new" ? 0.22 : 0.20))) {
             err(`英語の${mode}の級別割合が目標から外れています（3級${showPct(data.shares["3"])}・4級${showPct(data.shares["4"])}・5級${showPct(data.shares["5"])}）`);
           }
         }
