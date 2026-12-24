@@ -9,7 +9,7 @@
 
 ## しくみ
 
-世界地理は GeoDrill、日本地理は LinkChain 内の独立した問題データを使います。英語は同じアドレス（`yatti3g-byte.github.io`）にある別のアプリのデータを読み込み、歴史・理科・公民・国語は `data/history.js`・`data/science.js`・`data/civics.js`・`data/kokugo.js` の独立した問題データを読み込みます。漢字問題は `data/kanji.js` に分け、画面では国語としてまとめて出します。漢字は中学で学ぶ常用漢字を中心に、公立高校入試の標準レベルを想定した読み・書き・部首・熟語の組み立てを収録し、id は `kj101` から始まります。`subjects/history.js`・`subjects/science.js`・`subjects/civics.js`・`subjects/kokugo.js` は、データを LinkChain の出題形式に変換します。
+世界地理は GeoDrill、日本地理は LinkChain 内の独立した問題データを使います。英語は同じアドレス（`yatti3g-byte.github.io`）にある別のアプリのデータを読み込み、歴史・理科・公民・国語は `data/history.js`・`data/science.js`・`data/civics.js`・`data/kokugo.js` の独立した問題データを読み込みます。漢字問題は `data/kanji.js` に分け、画面では国語としてまとめて出します。漢字は中学で学ぶ常用漢字を中心に、公立高校入試の標準レベルを想定した読み・書き・部首・熟語の組み立てを収録し、id は `kj101` から始まります。 国語のテーマタグは、既存問題では `answer` または `kanji` の完全一致、漢字の読み問題ではそれに加えて傍線部「」内の語の完全一致で判定します。`subjects/history.js`・`subjects/science.js`・`subjects/civics.js`・`subjects/kokugo.js` は、データを LinkChain の出題形式に変換します。
 
 | 教科 | 問題のもと | 復習に使う記録（読むだけ） |
 |---|---|---|
@@ -58,7 +58,7 @@
 ### 教科を足すとき
 
 1. `data/<教科>.js` に LinkChain 専用情報を含まない問題データを置き、`subjects/<教科>.js` を作り、`LinkChain.addSubject({ id, name, color, load, questions, weak, bridge })` を呼ぶ（形は `engine.js` の説明）。問題データは教科の独立したファイルに置き、読み込み側で LinkChain 用に変換する。日本地理・歴史・理科・公民・国語の問題 id は `jgeo:<id>`・`history:<id>`・`science:<id>`・`civics:<id>`・`kokugo:<id>`。
-2. `links.js` の各つながりの `terms` に、その教科 id で言葉を足す。国語の漢字問題は、書き問題の答えまたは読み問題の傍線部の語を完全一致で登録する。`kanji` の一字だけで結びつけるのは、その字を使う全問題が同じテーマに合うと確認できる場合に限る。
+2. `links.js` の各つながりの `terms` に、その教科 id で言葉を足す。国語の通常問題（`data/kokugo.js`）は `answer` または `kanji` の完全一致だけで判定する。漢字問題（`data/kanji.js`）は `answer` または `kanji` の完全一致に加え、読み問題（`unit: "漢字（読み）"`）だけは問題文の傍線部「」内の語も完全一致で判定する。既存の国語問題や、書き・部首・組み立て問題の引用語は使わない。`kanji` の一字だけで結びつけるのは、その字を使う全問題が同じテーマに合うと確認できる場合に限る。
 3. `index.html` で読み込み、`tools/check.mjs` にその教科のデータ読み込み・問題形式の確認を追加する。公民は中立を守り、意見が分かれる政策評価や政党・政治家の評価は扱わない。税率・議員定数・選挙権年齢など変わる数字は原則として避け、必要な場合は解説に基準年と資料の年を書く。テーマの横断数や問題数の確認は教科共通で行う。外部リポジトリのデータを使う場合だけ、CI にそのリポジトリを追加する。
 
 ## 確かめ方
