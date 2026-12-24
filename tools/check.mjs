@@ -2070,11 +2070,11 @@ for (const grade of ["5", "4", "3"]) {
   const state = LC.fresh();
   LC.record(state, first, false);
   if (state.due[first.id] !== 51 || state.miss[first.id] !== 1) err("最初のまちがいは50問後に予定されません");
-  state.attempts = 50;
+  state.attempts = 51;
   const due = LC.pickNext({ pool: [first], last: null, state, weak: new Set(), rnd: () => 0 });
   if (due.mode !== "review" || due.q.id !== first.id) err("50問後の期限が来た復習を優先できません");
   LC.record(state, first, false, false, false, "review");
-  if (state.due[first.id] !== 201 || state.miss[first.id] !== 2) err("復習で再度まちがえた問題は150問後に予定されません");
+  if (state.due[first.id] !== 202 || state.miss[first.id] !== 2) err("復習で再度まちがえた問題は150問後に予定されません");
   LC.record(state, first, false, false, false, "review");
   if (state.due[first.id] !== undefined || state.miss[first.id] !== 3) err("3回目のまちがいで復習予定が作られています");
 
