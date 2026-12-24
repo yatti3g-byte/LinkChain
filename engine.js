@@ -199,7 +199,8 @@ const LinkChain = (() => {
         || overusedTheme(item)
         || (avoidPreviousTags && (item.tags || []).some(tag => (last.tags || []).includes(tag)));
       if (!isAvoided(q)) return q;
-      const alternatives = pool.concat(linkOnlyPool).filter(item => item.subject === q.subject && fresh(item) && !isAvoided(item));
+      const alternatives = pool.concat(linkOnlyPool.filter(item => !breakThemeChain && item.wordLinkPairId === last?.id))
+        .filter(item => item.subject === q.subject && fresh(item) && !isAvoided(item));
       const sameTags = alternatives.filter(item => {
         const a = [...(item.tags || [])].sort(), b = [...(q.tags || [])].sort();
         return a.length === b.length && a.every((tag, i) => tag === b[i]);
@@ -304,7 +305,8 @@ const LinkChain = (() => {
     if (last && last.tags && last.tags.length) {
       const share = q => q.tags && q.tags.some(t => last.tags.includes(t));
       const cross = pool.concat(linkOnlyPool).filter(q => fresh(q) && q.subject !== last.subject && share(q)
-        && (!q.linkOnly || (!breakThemeChain && q.wordLinkPairId === last.id)));
+        && (!q.linkOnly || (!breakThemeChain && q.wordLinkPairId === last.id
+          && !subjectRecent(q.subject).includes(q.id) && !overusedTheme(q))));
       if (cross.length) {
         const q = pickWithinSubject(cross, { avoidPreviousTags: breakThemeChain, preferShared: !breakThemeChain });
         if (q) {
