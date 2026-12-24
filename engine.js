@@ -119,7 +119,7 @@ const LinkChain = (() => {
   // ---- 次の問題の選び方 ----
   // 自分でまちがえた問題は50問後／150問後に復習。直近50問の2%（最大1問）を上限にする。
   // テーマのある苦手を優先し、テーマのない苦手の次は必ずテーマのある問題へ戻す。
-  function pickNext({ pool, last, state, weak, rnd, weakEnabled = state.weakEnabled !== false, maxTagStreak = 10, maxThemeShare = 0.5, reviewLimit = REVIEW_LIMIT, reviewWindow = REVIEW_WINDOW, weakEvery = WEAK_EVERY, weakRepeatWindow = WEAK_REPEAT_WINDOW, subjectRecentLimit = 12, subjectRecentForAll = true, recentEnglishWordWindow = 50 }) {
+  function pickNext({ pool, last, state, weak, rnd, weakEnabled = state.weakEnabled !== false, maxTagStreak = 10, maxThemeShare = 0.5, reviewLimit = REVIEW_LIMIT, reviewWindow = REVIEW_WINDOW, weakEvery = WEAK_EVERY, weakRepeatWindow = WEAK_REPEAT_WINDOW, weakAvoidRecent = true, subjectRecentLimit = 12, subjectRecentForAll = true, recentEnglishWordWindow = 50 }) {
     // linkOnly は通常候補から外し、直前の元問題と一致した「つながり」でだけ別に選ぶ。
     const linkOnlyPool = pool.filter(q => q.linkOnly);
     pool = pool.filter(q => !q.linkOnly);
@@ -329,7 +329,8 @@ const LinkChain = (() => {
     // 「つないだ数」の意味（通常の link 出題だけ）を変えない。
     if (weakEnabled && weakEvery > 0 && state.attempts % weakEvery === weakEvery - 1) {
       const lastWeakShown = state.weakLastShown || {};
-      const others = pool.filter(q => weak.has(q.id) && !recentIds.has(q.id) && !recentWord(q) && (!last || q.id !== last.id)
+      const others = pool.filter(q => weak.has(q.id)
+        && (!weakAvoidRecent || (!recentIds.has(q.id) && !recentWord(q) && (!last || q.id !== last.id)))
         && (!weakRepeatWindow || lastWeakShown[q.id] === undefined || state.attempts - lastWeakShown[q.id] >= weakRepeatWindow));
       if (others.length) {
         const q = pickBalancedFresh(others, { preferShared: true });
