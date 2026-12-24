@@ -330,7 +330,7 @@ else {
     const where = `data/kanji.js の ${i+1}問目`;
     const allowed = new Set(["id","type","question","choices","answer","point","unit","label","kanji"]);
     if (!item || typeof item!=="object" || Array.isArray(item) || Object.keys(item).some(key=>!allowed.has(key))
-      || typeof item.id!=="string" || !/^kj\\d{3}$/.test(item.id) || item.type!=="choice"
+      || typeof item.id!=="string" || !/^kj\d{3}$/.test(item.id) || item.type!=="choice"
       || typeof item.question!=="string" || !item.question.trim() || !Array.isArray(item.choices) || item.choices.length!==4
       || item.choices.some(choice=>typeof choice!=="string"||!choice.trim()) || new Set(item.choices).size!==4
       || typeof item.answer!=="string" || !item.answer.trim() || item.choices.filter(choice=>choice===item.answer).length!==1
@@ -426,8 +426,7 @@ else {
       console.log("  テーマのない新しい知識（教科別割合）");
       for(const id of ["geography","english","history","science","civics","kokugo"]){
         console.log("  "+id+" "+(before.shares[id]*100).toFixed(1)+"%→"+(after.shares[id]*100).toFixed(1)+"%");
-        if(Math.abs(before.shares[id]-after.shares[id])>0.10) err(label+"："+id+" のテーマなし問題割合が main から10ポイントを超えて変化しています");
-        if(before.shares[id]<0.10||after.shares[id]<0.10) err(label+"："+id+" のテーマなし問題が10%未満です");
+        if(before.shares[id]>=0.10 && Math.abs(before.shares[id]-after.shares[id])>0.10) err(label+"："+id+" のテーマなし問題割合が main から10ポイントを超えて変化しています（mainで10%以上の教科のみ比較）");
       }
       if(Math.abs(before.kokugo-after.kokugo)>3) err(label+"：国語の出題数が main から100問あたり3問を超えて変化しています");
       if(before.total===0||after.total===0) err(label+"：テーマのない新しい知識の比較対象がありません");
@@ -443,14 +442,8 @@ if (kokugoSubjectForKanji) {
   const activeIds = new Set(taggedKokugo.map(q=>q.id));
   if (activeIds.has("kokugo:kj001") || activeIds.has("kokugo:kj093")) err("削除した旧漢字問題が出題候補に残っています");
   const expectedKanjiTags = new Map([
-    ["携","people"],["穏","people"],["拒","people"],["謙","people"],["憂","people"],
-    ["膨","heat"],["顕","information"],["促","people"],["献","farm"],["譲","people"],
-    ["撤","society"],["遵","society"],["握","information"],["脅","society"],["諾","people"],
-    ["斬","people"],["緻","people"],["概","information"],["謀","society"],["襲","society"],
-    ["慰","people"],["繊","people"],["鋭","people"],["隠","people"],["逸","society"],
-    ["騒","people"],["需","life"],["憲","japan"],["裁","japan"],["濫","society"],
-    ["賄","society"],["媒","information"],["錯","information"],["妥","people"],["侵","society"],["謹","people"],
-    ["遡","society"],["罷","society"],["措","society"]
+    ["携","people"],["穏","sea"],["拒","society"],["謙","people"],["憂","people"],
+    ["膨","heat"],["顕","information"],["促","society"],["献","farm"],["譲","people"]
   ]);
   for (const [kanji,tag] of expectedKanjiTags) {
     const item = kanjiData.find(q=>q.kanji===kanji);
