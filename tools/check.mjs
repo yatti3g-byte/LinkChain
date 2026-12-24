@@ -2216,7 +2216,7 @@ for (const grade of ["5", "4", "3"]) {
         + "／苦手 " + fmt(before.counts.weak) + "→" + fmt(after.counts.weak));
       console.log("  同じ問題/単語が50問以内 main→変更後：" + fmt(before.repeated) + "→" + fmt(after.repeated));
       console.log("  英語平均：" + before.englishPer100.toFixed(1) + "→" + after.englishPer100.toFixed(1) + "問/100問、3級割合（変更後）" + fmt(after.grade3));
-      console.log("  300問終了時の復習予定数 main→変更後：" + before.averageFinalDue.toFixed(1) + "（最大" + before.maxFinalDue + "）→" + after.averageFinalDue.toFixed(1) + "（最大" + after.maxFinalDue + "）");
+      console.log("  " + length + "問終了時の復習予定数 main→変更後：" + before.averageFinalDue.toFixed(1) + "（最大" + before.maxFinalDue + "）→" + after.averageFinalDue.toFixed(1) + "（最大" + after.maxFinalDue + "）");
       console.log("  実行中の復習予定ピーク main→変更後：" + before.maxDue + "→" + after.maxDue);
       if (after.counts.review > 0.025 || after.counts.weak > 0.025) err(label + "：復習または苦手が約2%を超えています");
       if (after.repeated >= before.repeated) err(label + "：50問以内の同一問題再出題率がmainより減っていません");
