@@ -2058,6 +2058,167 @@ for (const grade of ["5", "4", "3"]) {
   if (state.recentBySubject.history.length !== 12) err("教科ごとの直近問題が12問分記録されていません");
 }
 
+
+// 復習・苦手の間隔、保存データ移行、50問以内の同一問題再出題を検査する。
+{
+  const first = { id: "test:review", subject: "history", label: "復習", tags: [] };
+  const state = LC.fresh();
+  LC.record(state, first, false);
+  if (state.due[first.id] !== 51 || state.miss[first.id] !== 1) err("最初のまちがいは50問後に予定されません");
+  state.attempts = 50;
+  const due = LC.pickNext({ pool: [first], last: null, state, weak: new Set(), rnd: () => 0 });
+  if (due.mode !== "review" || due.q.id !== first.id) err("50問後の期限が来た復習を優先できません");
+  LC.record(state, first, false, false, false, "review");
+  if (state.due[first.id] !== 201 || state.miss[first.id] !== 2) err("復習で再度まちがえた問題は150問後に予定されません");
+  LC.record(state, first, false, false, false, "review");
+  if (state.due[first.id] !== undefined || state.miss[first.id] !== 3) err("3回目のまちがいで復習予定が作られています");
+
+  const cappedState = LC.fresh();
+  cappedState.attempts = 100;
+  cappedState.modeRecent = ["review"];
+  cappedState.due = { "test:due": 101 };
+  cappedState.miss = { "test:due": 1 };
+  const other = { id: "test:other", subject: "science", label: "別問題", tags: [] };
+  const capped = LC.pickNext({ pool: [{ ...first, id: "test:due" }, other], last: null, state: cappedState, weak: new Set(), rnd: () => 0 });
+  if (capped.mode === "review") err("直近50問に復習があるのに、2問目の復習を出しています");
+
+  const queueState = LC.fresh();
+  for (let i = 0; i < 31; i++) {
+    queueState.miss["test:queued:" + i] = 1;
+    queueState.due["test:queued:" + i] = i + 1;
+  }
+  LC.record(queueState, { id: "test:queue-new", subject: "history", label: "新規", tags: [] }, false);
+  if (Object.keys(queueState.due).length !== 30
+    || !Object.prototype.hasOwnProperty.call(queueState.due, "test:queued:0")
+    || Object.prototype.hasOwnProperty.call(queueState.due, "test:queued:30")) {
+    err("復習予定が30問に制限されず、期限の古い予定が優先されていません");
+  }
+
+  const weakQuestion = { id: "test:weak", subject: "geography", label: "苦手", tags: ["weak-theme"] };
+  const weakOther = { id: "test:weak-other", subject: "english", label: "別", tags: ["weak-theme"] };
+  const weakState = LC.fresh();
+  weakState.attempts = 49;
+  const weakFirst = LC.pickNext({ pool: [weakQuestion, weakOther], last: null, state: weakState, weak: new Set([weakQuestion.id]), rnd: () => 0 });
+  if (weakFirst.mode !== "weak") err("苦手が50問目に出題されません");
+  LC.record(weakState, weakQuestion, true, false, false, "weak");
+  weakState.attempts = 99;
+  const tooSoon = LC.pickNext({ pool: [weakQuestion, weakOther], last: null, state: weakState, weak: new Set([weakQuestion.id]), rnd: () => 0 });
+  if (tooSoon.mode === "weak") err("同じ苦手が150問未満で再出題されています");
+  weakState.attempts = 249;
+  weakState.miss = {};
+  weakState.due = {};
+  const afterCooldown = LC.pickNext({ pool: [weakQuestion, weakOther], last: null, state: weakState, weak: new Set([weakQuestion.id]), rnd: () => 0 });
+  if (afterCooldown.mode !== "weak") err("150問以上あけた同じ苦手が再出題されません");
+
+  const previousStored = storage[LC.KEY];
+  storage[LC.KEY] = JSON.stringify({
+    attempts: 200,
+    miss: { "old:first": 1, "old:second": 2, "old:third": 3 },
+    due: { "old:first": 205, "old:second": 220, "old:third": 300 },
+    modeRecent: Array(20).fill("new")
+  });
+  const migrated = LC.load();
+  if (migrated.due["old:first"] !== 250 || migrated.due["old:second"] !== 350
+    || migrated.due["old:third"] !== undefined || migrated.reviewScheduleVersion !== 2) {
+    err("古い5問後・20問後の予定を新しい間隔へ移行できません");
+  }
+  if (previousStored === undefined) delete storage[LC.KEY]; else storage[LC.KEY] = previousStored;
+}
+
+// main の旧設定（5/20問後・復習3/20問・苦手8問に1回）と、新設定を同じ問題・乱数で比較する。
+// 英語の英→日・日→英は word を共通キーにして、同じ単語として数える。
+{
+  const simulationPool = loaded.flatMap(subject => subject.questions({ grade: "3" }));
+  const englishWords = [...new Set(simulationPool.filter(q => q.subject === "english").map(q => q.word))];
+  const geoWeakIds = simulationPool.filter(q => q.subject === "geography").slice(0, 30).map(q => q.id);
+  const runFrequency = (seed, length, accuracy, weakSet, baseline) => {
+    const state = LC.fresh();
+    let last = null, value = seed, answerValue = seed + 104729;
+    const rnd = () => (value = value * 16807 % 2147483647) / 2147483647;
+    const answerRnd = () => (answerValue = answerValue * 48271 % 2147483647) / 2147483647;
+    const counts = { link: 0, new: 0, review: 0, weak: 0 };
+    const recentKeys = [];
+    let repeatedWithin50 = 0, englishCount = 0, englishGrade3 = 0, wordLinkErrors = 0;
+    let maxDue = 0;
+    const weakShown = new Map();
+    let weakRepeatViolations = 0;
+    for (let i = 0; i < length; i++) {
+      const options = baseline
+        ? { reviewLimit: 3, reviewWindow: 20, weakEvery: 8, weakRepeatWindow: 0 }
+        : {};
+      const next = LC.pickNext({ pool: simulationPool, last, state, weak: weakSet, rnd, ...options });
+      const { q, mode, via } = next;
+      counts[mode] = (counts[mode] || 0) + 1;
+      const key = q.subject === "english" ? "english:" + q.word : q.id;
+      if (recentKeys.slice(-50).includes(key)) repeatedWithin50++;
+      recentKeys.push(key);
+      if (q.subject === "english") {
+        englishCount++;
+        if (String(q.grade) === "3") englishGrade3++;
+      }
+      if (q.linkOnly && (mode !== "link" || !last || last.id !== q.wordLinkPairId || via !== "wordLink:" + q.wordLinkPairId + ":" + q.word)) wordLinkErrors++;
+      if (mode === "weak") {
+        const previous = weakShown.get(q.id);
+        if (previous !== undefined && state.attempts + 1 - previous < 150) weakRepeatViolations++;
+        weakShown.set(q.id, state.attempts + 1);
+      }
+      const settings = baseline
+        ? { reviewFirstInterval: 5, reviewRepeatInterval: 20, reviewMaxMisses: Infinity, reviewQueueLimit: Infinity }
+        : {};
+      LC.record(state, q, answerRnd() < accuracy, mode === "link", false, mode, via, settings);
+      if (baseline) {
+        state.recentIds = state.recentIds.slice(-8);
+        state.modeRecent = state.modeRecent.slice(-20);
+      }
+      maxDue = Math.max(maxDue, Object.keys(state.due).length);
+      last = q;
+    }
+    return { counts, repeatedWithin50, englishCount, englishGrade3, wordLinkErrors, maxDue, weakRepeatViolations };
+  };
+  const summarizeFrequency = runs => {
+    const n = runs.length, total = runs.reduce((sum, r) => sum + r.counts.link + r.counts.new + r.counts.review + r.counts.weak, 0);
+    const sum = key => runs.reduce((v, r) => v + r[key], 0);
+    const counts = Object.fromEntries(["link", "new", "review", "weak"].map(mode => [mode, runs.reduce((v, r) => v + r.counts[mode], 0) / total]));
+    return {
+      counts,
+      repeated: sum("repeatedWithin50") / total,
+      englishPer100: sum("englishCount") / n / (total / n) * 100,
+      grade3: sum("englishGrade3") / Math.max(1, sum("englishCount")),
+      maxDue: Math.max(...runs.map(r => r.maxDue)),
+      weakRepeatViolations: sum("weakRepeatViolations"),
+      wordLinkErrors: sum("wordLinkErrors"),
+    };
+  };
+  const fmt = value => (value * 100).toFixed(2) + "%";
+  for (const length of [100, 300]) {
+    for (const accuracy of [0.8, 0.65]) for (const weakCount of [0, 30]) {
+      const weakSet = new Set(weakCount
+        ? [...englishWords.slice(0, weakCount).flatMap(word => ["en:ja2en:" + word, "en:en2ja:" + word]), ...geoWeakIds]
+        : []);
+      const seeds = Array.from({ length: 20 }, (_, i) => 1301 + i * 7919);
+      const before = summarizeFrequency(seeds.map(seed => runFrequency(seed, length, accuracy, weakSet, true)));
+      const after = summarizeFrequency(seeds.map(seed => runFrequency(seed, length, accuracy, weakSet, false)));
+      const label = length + "問×20回・正答率" + Math.round(accuracy * 100) + "%・要復習" + weakCount + "語";
+      console.log(label);
+      console.log("  種類 main→変更後：つながり " + fmt(before.counts.link) + "→" + fmt(after.counts.link)
+        + "／新しい知識 " + fmt(before.counts.new) + "→" + fmt(after.counts.new)
+        + "／復習 " + fmt(before.counts.review) + "→" + fmt(after.counts.review)
+        + "／苦手 " + fmt(before.counts.weak) + "→" + fmt(after.counts.weak));
+      console.log("  同じ問題/単語が50問以内 main→変更後：" + fmt(before.repeated) + "→" + fmt(after.repeated));
+      console.log("  英語平均：" + before.englishPer100.toFixed(1) + "→" + after.englishPer100.toFixed(1) + "問/100問、3級割合（変更後）" + fmt(after.grade3));
+      console.log("  復習予定の最大数 main→変更後：" + before.maxDue + "→" + after.maxDue);
+      if (after.counts.review > 0.03 || after.counts.weak > 0.03) err(label + "：復習または苦手が3%を超えています");
+      if (after.repeated >= before.repeated) err(label + "：50問以内の同一問題再出題率がmainより減っていません");
+      if (after.maxDue > 30) err(label + "：復習予定が30問を超えています");
+      if (after.weakRepeatViolations > 0) err(label + "：同じ苦手が150問未満で再出題されています");
+      if (after.wordLinkErrors > 0) err(label + "：専用問題が元問題の直後以外に出ています");
+      if (length === 100 && (after.englishPer100 < 25 || after.englishPer100 > 35)) err(label + "：英語が25〜35問の範囲外です");
+      if (length === 300 && (after.englishPer100 < 25 || after.englishPer100 > 35)) err(label + "：英語が25〜35問/100問の範囲外です");
+      if (accuracy === 0.8 && weakCount === 0 && after.grade3 < 0.58) err(label + "：英語3級の割合が58%未満です");
+    }
+  }
+}
+
 console.log(`検査時間：${((Date.now() - checkStartedAt) / 1000).toFixed(1)}秒`);
 if (notes.length) console.log(`\n注意 ${notes.length}件\n` + notes.map(s => "  - " + s).join("\n"));
 if (errors.length) { console.error(`\nエラー ${errors.length}件\n` + errors.map(s => "  ✗ " + s).join("\n")); process.exit(1); }
