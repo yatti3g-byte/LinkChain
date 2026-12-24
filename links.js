@@ -24,7 +24,7 @@ const GEO_TAGS = {
 
 const LINK_TAGS = {
   wind:     { label: "風",       terms: { geography: ["風", "北西の季節風", "やませ"],                         english: ["wind", "weather", "windy"], science: ["季節風", "偏西風", "海風", "陸風"], kokugo: [] } },
-  rain:     { label: "雨",       terms: { geography: ["雨", "降水", "梅雨前線", "台風", "年間を通して降水量が少ない"],                 english: ["rain", "weather", "water", "umbrella", "cloudy", "rainy"], science: ["温暖前線", "寒冷前線", "停滞前線", "上昇気流", "水蒸気", "凝結", "雲"], kokugo: ["沸騰","蒸発"] } },
+  rain:     { label: "雨",       terms: { geography: ["雨", "降水", "梅雨前線", "台風", "年間を通して降水量が少ない"],                 english: ["rain", "weather", "water", "umbrella", "cloudy", "rainy"], science: ["温暖前線", "寒冷前線", "停滞前線", "上昇気流", "水蒸気", "凝結", "雲"], kokugo: ["沸騰"] } },
   snow:     { label: "雪・寒さ", terms: { geography: ["雪", "冷帯", "寒帯", "氷河", "北極", "雪や雨の日が多い", "豪雪"], english: ["snow", "cold", "winter", "ice", "weather", "snowy"], science: ["シベリア気団", "雪雲"], kokugo: [], history: ["天明の飢饉", "天保の飢饉"] } },
   heat:     { label: "暑さ",     terms: { geography: ["熱帯", "赤道", "一年を通して温暖で、台風の影響も受けやすい", "促成栽培"],               english: ["hot", "warm", "summer", "sun", "weather", "heat", "sunny"], science: ["小笠原気団", "蒸し暑い晴天"], kokugo: [] } },
   season:   { label: "季節",     terms: { geography: ["季節", "夏", "冬", "北西の季節風", "梅雨前線"],            english: ["season", "summer", "winter", "spring", "autumn", "month", "heat", "january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"], science: ["地軸", "公転", "南中高度"], kokugo: [] } },
