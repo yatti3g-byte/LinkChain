@@ -2073,6 +2073,11 @@ for (const grade of ["5", "4", "3"]) {
   LC.record(state, first, false, false, false, "review");
   if (state.due[first.id] !== undefined || state.miss[first.id] !== 3) err("3回目のまちがいで復習予定が作られています");
 
+  const recentState = LC.fresh();
+  recentState.recentIds = [first.id];
+  const notRepeated = LC.pickNext({ pool: [first, other], last: null, state: recentState, weak: new Set(), rnd: () => 0 });
+  if (notRepeated.q.id === first.id) err("通常問題が全教科共通の直近50問以内に再出題されています");
+
   const cappedState = LC.fresh();
   cappedState.attempts = 100;
   cappedState.modeRecent = ["review"];
