@@ -344,6 +344,7 @@ else {
   const expectedIds=Array.from({length:kanjiData.length},(_,i)=>`kj${String(i+101).padStart(3,"0")}`);
   if(kanjiData.length<90||kanjiData.length>110) err(`漢字問題の数が90〜110問ではありません（${kanjiData.length}問）`);
   if(kanjiData.some((item,i)=>item.id!==expectedIds[i])) err("漢字問題の id が kj101 から順番になっていません");
+  if(elementaryKanji.size!==1026) err(`小学校配当漢字の検査データが1026字ではありません（${elementaryKanji.size}字）`);
   const elementaryCount=kanjiData.filter(item=>elementaryKanji.has(item.kanji)).length;
   const elementaryRatio=elementaryCount/Math.max(1,kanjiData.length);
   console.log(`小学校配当漢字：${elementaryCount}/${kanjiData.length}問（${(elementaryRatio*100).toFixed(1)}%）`);
@@ -360,9 +361,9 @@ else {
   if(themeMatches.length<29) err(`漢字問題のテーマ一致が旧データの29問を下回っています（${themeMatches.length}問）`);
   const legacyIds=["kokugo:kj001","kokugo:kj093"], activeIds=new Set(kanjiData.map(item=>"kokugo:"+item.id));
   for(const id of legacyIds) if(activeIds.has(id)) err(`旧漢字 id ${id} が新データに残っています`);
-  const oldDueState={due:{"kokugo:kj001":10,"kokugo:kj093":20},miss:{"kokugo:kj001":1,"kokugo:kj093":1}};
-  for(const id of Object.keys(oldDueState.due)) if(!activeIds.has(id)) delete oldDueState.due[id];
-  if(Object.keys(oldDueState.due).length) err("削除済み漢字問題の古い復習予定が残っています");
+  const legacyReviewState={...LC.fresh(),due:{"kokugo:kj001":1},miss:{"kokugo:kj001":1}};
+  const legacyPick=LC.pickNext({pool:taggedKokugo,last:null,state:legacyReviewState,weak:new Set(),rnd:()=>0});
+  if(legacyPick.q.id==="kokugo:kj001") err("削除済み漢字問題の古い復習記録が出題されています");
 }
 const kokugoSubjectForKanji = LC.subjects.find(s => s.id === "kokugo");
 if (kokugoSubjectForKanji) {
