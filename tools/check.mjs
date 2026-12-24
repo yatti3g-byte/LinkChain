@@ -371,8 +371,8 @@ else {
   try {
     const baselineKanjiSource=execFileSync("git",["show","origin/main:data/kanji.js"],{encoding:"utf8"});
     const baselineLinksSource=execFileSync("git",["show","origin/main:links.js"],{encoding:"utf8"});
-    const baselineKanji=vm.runInNewContext(baselineKanjiSource+"\\n;kanjiQuestions");
-    const baselineTags=vm.runInNewContext(baselineLinksSource+"\\n;LINK_TAGS");
+    const baselineKanji=vm.runInNewContext(baselineKanjiSource+"\n;kanjiQuestions");
+    const baselineTags=vm.runInNewContext(baselineLinksSource+"\n;LINK_TAGS");
     const currentPool=loaded.flatMap(subject=>subject.questions({grade:"3"}));
     const sharedPool=currentPool.filter(q=>!q.id.startsWith("kokugo:kj"));
     const makeKanjiPool=(items,tagDefs)=>items.map(item=>{
