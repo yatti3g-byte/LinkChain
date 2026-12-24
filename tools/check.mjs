@@ -358,6 +358,9 @@ else {
   if(kanjiData.filter(item=>item.unit==="漢字（読み）").some(item=>!item.question.includes("読み")||item.choices.some(choice=>!/^[ァ-ヶー]+$/.test(choice)))) err("読み問題の形式が正しくありません");
   if(kanjiData.filter(item=>item.unit==="漢字（書き）").some(item=>!item.question.includes("カタカナ"))) err("書き問題の形式が正しくありません");
   const themeMatches=kanjiData.filter(item=>Object.values(TAGS).some(tag=>(tag.terms.kokugo||[]).includes(item.answer)||(tag.terms.kokugo||[]).includes(item.kanji)));
+  const kokugoExactTerms=new Set([...(kokugoData||[]).flatMap(item=>[item.answer,item.kanji].filter(Boolean)),...kanjiData.flatMap(item=>[item.answer,item.kanji].filter(Boolean))]);
+  for(const [tag,def] of Object.entries(TAGS)) for(const term of (def.terms.kokugo||[])) if(!kokugoExactTerms.has(term)) err(`links.js の国語 term「${term}」（${tag}）がどの問題にも一致しません`);
+
   console.log(`漢字データ：${kanjiData.length}問、読み40・書き40・部首10・組み立て10、テーマ一致${themeMatches.length}問`);
   if(themeMatches.length<29) err(`漢字問題のテーマ一致が旧データの29問を下回っています（${themeMatches.length}問）`);
   const legacyIds=["kokugo:kj001","kokugo:kj093"], activeIds=new Set(kanjiData.map(item=>"kokugo:"+item.id));
