@@ -7,7 +7,7 @@
   let items = [];
   const tagsOf = item => Object.keys(LINK_TAGS).filter(tag => {
     const terms = LINK_TAGS[tag].terms.kokugo || [];
-    const quotedTerm = item.unit === "漢字（読み）" ? (item.question.match(/傍線部「([^」]+)」/)?.[1] || "") : "";
+    const quotedTerm = item.id.startsWith("kj") && item.unit === "漢字（読み）" ? (item.question.match(/傍線部「([^」]+)」/)?.[1] || "") : "";
     return terms.includes(item.answer) || (item.kanji && terms.includes(item.kanji)) || (quotedTerm && terms.includes(quotedTerm));
   });
   LinkChain.addSubject({
