@@ -353,6 +353,9 @@ else {
   const expectedUnits={"漢字（読み）":40,"漢字（書き）":40,"漢字（部首）":10,"漢字（組み立て）":10};
   const expectedRadicals = new Map([["携","てへん"],["穏","のぎへん"],["拒","てへん"],["謙","ごんべん"],["憂","こころ"],["膨","にくづき"],["顕","おおがい"],["促","にんべん"],["献","いぬ"],["譲","ごんべん"]]);
   for(const [kanji,answer] of expectedRadicals){const item=kanjiData.find(q=>q.kanji===kanji&&q.unit==="漢字（部首）");if(!item||item.answer!==answer)err(`漢字「${kanji}」の部首が正しくありません（期待：${answer}）`);}
+  const expectedStructures=new Map([["左右","対義"],["上下","対義"],["明暗","対義"],["増減","対義"],["温暖","類義"],["河川","類義"],["国営","主述"],["読書","動賓"],["地震","主述"],["急増","修飾"]]);
+  for(const [term,answer] of expectedStructures){const item=kanjiData.find(q=>q.unit==="漢字（組み立て）"&&q.question.includes("「"+term+"」"));if(!item||item.answer!==answer)err(`熟語「${term}」の組み立てが正しくありません（期待：${answer}）`);}
+
 
   for(const [unit,count] of Object.entries(expectedUnits)) if((unitCounts.get(unit)||0)!==count) err(`${unit}は${count}問にしてください（${unitCounts.get(unit)||0}問）`);
   if(kanjiData.filter(item=>item.unit==="漢字（読み）").some(item=>!item.question.includes("読み")||item.choices.some(choice=>!/^[ァ-ヶー]+$/.test(choice)))) err("読み問題の形式が正しくありません");
