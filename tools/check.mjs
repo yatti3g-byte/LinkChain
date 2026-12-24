@@ -521,7 +521,7 @@ if (kokugoSubjectForKanji) {
   console.log(`漢字の意味に基づくテーマタグ：${expectedKanjiTags.size}語を確認`);
   for (const [tag,def] of Object.entries(TAGS)) {
     const terms=def.terms.kokugo||[];
-    const count=taggedKokugo.filter(q=>terms.includes(q.label)||terms.includes(q.id.startsWith("kokugo:kj") ? (kanjiData.find(item=>"kokugo:"+item.id===q.id)?.kanji||"") : "")).length;
+    const count=taggedKokugo.filter(q=>(q.tags||[]).includes(tag)).length;
     if(count>0) console.log(`  国語テーマ「${def.label}」：${count}問`);
   }
 }
@@ -592,12 +592,13 @@ else {
     const sourceItem = q.id.startsWith("kokugo:kj")
       ? (Array.isArray(kanjiData) ? kanjiData.find(item => `kokugo:${item.id}` === q.id) : null)
       : (Array.isArray(kokugoData) ? kokugoData.find(item => `kokugo:${item.id}` === q.id) : null);
-    const answer = q.choices[q.answer];
+    const quoted = sourceItem?.id?.startsWith("kj") && sourceItem.unit === "漢字（読み）"
+      ? (sourceItem.question.match(/傍線部「([^」]+)」/)?.[1] || "") : "";
     const expected = Object.keys(TAGS).filter(tag => {
       const terms = TAGS[tag].terms.kokugo || [];
-      return terms.includes(answer) || (sourceItem?.kanji && terms.includes(sourceItem.kanji));
+      return terms.includes(sourceItem?.answer) || (sourceItem?.kanji && terms.includes(sourceItem.kanji)) || (quoted && terms.includes(quoted));
     }).sort();
-    if ([...q.tags].sort().join("|") !== expected.join("|")) err(`国語「${q.label}」のテーマが答えの完全一致と合っていません`);
+    if ([...q.tags].sort().join("|") !== expected.join("|")) err(`国語「${q.label}」のテーマが新しい完全一致判定と合っていません`);
   }
   const seasonIds = questions.filter(q => q.tags.includes("season")).map(q => q.id).sort();
   const expectedSeasonIds = ["kokugo:k052", "kokugo:k053", "kokugo:k054", "kokugo:k055"];
@@ -813,11 +814,16 @@ const wordSet = new Set(WORDS.map(w => w.word));
 
 // 新テーマの英単語は links.js だけで管理し、StudyDesk WORDS に存在するか確認する。
 const expectedNewEnglishTerms = {
-  industry: ["industry", "product", "develop", "technology", "machine", "engine"],
-  environment: ["environment", "pollution", "recycle", "reduce", "reuse", "waste"],
-  energy: ["energy", "power", "engine", "resource"],
+  industry: ["industry", "product", "develop", "technology", "machine", "engine", "work", "job", "shop", "market", "sell", "make", "buy"],
+  environment: ["environment", "pollution", "recycle", "reduce", "reuse", "waste", "air", "water", "tree", "nature", "clean", "forest", "plant", "animal", "world"],
+  energy: ["energy", "power", "engine", "resource", "sun", "wind", "light", "hot", "warm", "water"],
   pastPresent: ["ancient", "modern", "village", "invent", "invention", "progress"],
   information: ["information", "message", "report", "article", "internet", "explain"],
+};
+const expectedNewEnglishGrades = {
+  industry: { work: "5", job: "4", shop: "4", market: "4", sell: "4", make: "5", buy: "5" },
+  environment: { air: "5", water: "5", tree: "5", nature: "4", clean: "4", forest: "4", plant: "4", animal: "5", world: "5" },
+  energy: { energy: "4", sun: "5", wind: "5", light: "5", hot: "5", warm: "4", water: "5" },
 };
 for (const [tag, expected] of Object.entries(expectedNewEnglishTerms)) {
   const actual = TAGS[tag]?.terms?.english || [];
@@ -825,8 +831,9 @@ for (const [tag, expected] of Object.entries(expectedNewEnglishTerms)) {
   for (const word of actual) {
     if (!wordSet.has(word)) err(`新テーマ「${tag}」の英単語「${word}」がStudyDesk WORDSにありません`);
     const entry = WORDS.find(item => item.word === word);
-    if (entry && entry.grade !== "3" && !(tag === "energy" && word === "energy")) {
-      err(`新テーマ「${tag}」の「${word}」が3級語ではありません（${entry.grade}級）`);
+    const expectedGrade = expectedNewEnglishGrades[tag]?.[word] || "3";
+    if (entry && entry.grade !== expectedGrade) {
+      err(`新テーマ「${tag}」の「${word}」は${expectedGrade}級想定ですが、StudyDesk WORDSでは${entry.grade}級です`);
     }
   }
 }
