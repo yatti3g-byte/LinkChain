@@ -814,16 +814,16 @@ const wordSet = new Set(WORDS.map(w => w.word));
 
 // 新テーマの英単語は links.js だけで管理し、StudyDesk WORDS に存在するか確認する。
 const expectedNewEnglishTerms = {
-  industry: ["industry", "product", "develop", "technology", "machine", "engine", "work", "job", "shop", "market", "sell", "make", "buy"],
-  environment: ["environment", "pollution", "recycle", "reduce", "reuse", "waste", "air", "water", "tree", "nature", "clean", "forest", "plant", "animal", "world"],
-  energy: ["energy", "power", "engine", "resource", "sun", "wind", "light", "hot", "warm", "water"],
+  society: ["society", "peace", "freedom", "citizen", "community", "volunteer", "youth", "education", "development", "progress", "contest", "competition", "tournament", "performance", "stage", "information", "pollution", "international", "movement", "action", "act"],
+  earthquakeVolcano: ["earthquake", "danger", "dangerous", "safety", "safely", "safe", "sudden", "protect", "protection", "serious"],
+  industry: ["industry", "product", "develop", "technology", "machine", "engine"],
+  environment: ["environment", "pollution", "recycle", "reduce", "reuse", "waste"],
+  energy: ["energy", "power", "engine", "resource", "sun", "wind"],
   pastPresent: ["ancient", "modern", "village", "invent", "invention", "progress"],
   information: ["information", "message", "report", "article", "internet", "explain"],
 };
 const expectedNewEnglishGrades = {
-  industry: { work: "5", job: "4", shop: "4", market: "4", sell: "4", make: "5", buy: "5" },
-  environment: { air: "5", water: "5", tree: "5", nature: "4", clean: "4", forest: "4", plant: "4", animal: "5", world: "5" },
-  energy: { energy: "4", sun: "5", wind: "5", light: "5", hot: "5", warm: "4", water: "5" },
+  energy: { energy: "4", sun: "5", wind: "5" },
 };
 for (const [tag, expected] of Object.entries(expectedNewEnglishTerms)) {
   const actual = TAGS[tag]?.terms?.english || [];
