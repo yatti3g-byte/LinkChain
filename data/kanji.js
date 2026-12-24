@@ -1265,7 +1265,7 @@ const kanjiQuestions = [
   {
     "id": "kj185",
     "type": "choice",
-    "question": "「懸」の部首は何か。",
+    "question": "「惑」の部首は何か。",
     "choices": [
       "こころ",
       "したごころ",
@@ -1273,9 +1273,9 @@ const kanjiQuestions = [
       "おおがい"
     ],
     "answer": "こころ",
-    "point": "懸の部首は「こころ」。",
+    "point": "惑の部首は「こころ」。",
     "unit": "漢字（部首）",
-    "kanji": "懸"
+    "kanji": "惑"
   },
   {
     "id": "kj186",
