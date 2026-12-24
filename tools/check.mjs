@@ -365,9 +365,10 @@ else {
   if(themeMatches.length<29) err(`漢字問題のテーマ一致が旧データの29問を下回っています（${themeMatches.length}問）`);
   const legacyIds=["kokugo:kj001","kokugo:kj093"], activeIds=new Set(kanjiData.map(item=>"kokugo:"+item.id));
   for(const id of legacyIds) if(activeIds.has(id)) err(`旧漢字 id ${id} が新データに残っています`);
-  const legacyReviewState={...LC.fresh(),due:{"kokugo:kj001":1},miss:{"kokugo:kj001":1}};
-  const legacyPick=LC.pickNext({pool:taggedKokugo,last:null,state:legacyReviewState,weak:new Set(),rnd:()=>0});
-  if(legacyPick.q.id==="kokugo:kj001") err("削除済み漢字問題の古い復習記録が出題されています");
+  const legacyKokugoPool=LC.subjects.find(s=>s.id==="kokugo")?.questions({grade:"3"})||[];
+  const legacyReviewState={...LC.fresh(),due:{"kokugo:kj001":1,"kokugo:kj093":1},miss:{"kokugo:kj001":1,"kokugo:kj093":1}};
+  const legacyPick=LC.pickNext({pool:legacyKokugoPool,last:null,state:legacyReviewState,weak:new Set(),rnd:()=>0});
+  if(["kokugo:kj001","kokugo:kj093"].includes(legacyPick.q.id)) err("削除済み漢字問題の古い復習記録が出題されています");
 }
 // main の漢字データ・テーマ定義と同じエンジンで、100問×20回・4条件を比較する。
 {
