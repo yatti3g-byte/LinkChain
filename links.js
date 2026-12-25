@@ -73,7 +73,7 @@ const LINK_TAGS = {
   world: { label: "世界とのつながり", terms: {
     geography: ["ASEAN", "AU（アフリカ連合）", "ユーロ"],
     history: ["日清戦争", "下関条約", "三国干渉", "ポーツマス条約", "領事裁判権の撤廃", "小村寿太郎"],
-    civics: ["国際連合"]
+    civics: ["国際連合", "安全保障理事会", "政府開発援助（ODA）", "非政府組織（NGO）", "国連児童基金（UNICEF）"]
   } },
 };
 if (typeof module !== "undefined") module.exports = LINK_TAGS;

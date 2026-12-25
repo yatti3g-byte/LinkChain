@@ -628,7 +628,7 @@ const civicsSubject = LC.subjects.find(s => s.id === "civics");
 if (!civicsSubject) err("公民の教科が登録されていません");
 else {
   const questions = civicsSubject.questions({ grade: "3" });
-  if (questions.length !== 55) err(`公民の問題が55問ではありません（${questions.length}問）`);
+  if (questions.length !== 58) err(`公民の問題が58問ではありません（${questions.length}問）`);
   for (const q of questions) if (!/^civics:c\d{3}$/.test(q.id)) err(`公民の問題 id が正しくありません（${q.id}）`);
   for (const q of questions) {
     const source = civicsData.find(item => `civics:${item.id}` === q.id);
