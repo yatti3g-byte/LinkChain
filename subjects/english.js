@@ -37,10 +37,6 @@
   const show = w => (w.proper ? w.word[0].toUpperCase() + w.word.slice(1) : w.word);
   const short = ja => ja.replace(/：.*/, "").trim();
   const meaningParts = ja => short(ja).split(/[、,，・;；/／]/).map(part => part.trim()).filter(Boolean);
-  const sharesMeaning = (a, b) => {
-    const parts = new Set(meaningParts(a));
-    return meaningParts(b).some(part => parts.has(part));
-  };
   const tagsOf = word => Object.keys(LINK_TAGS).filter(t => (LINK_TAGS[t].terms.english || []).includes(word));
 
   LinkChain.addSubject({
@@ -57,23 +53,28 @@
       const newGradeWeights = NEW_GRADE_WEIGHTS[grade] || gradeWeights;
       const weakGradeWeights = WEAK_GRADE_WEIGHTS[grade] || gradeWeights;
       const out = [];
+      // 単語どうしを総当たりでくらべるので、意味・品詞・テーマの分解は単語ごとに1回だけにする
+      const info = new Map(pool.map(w => [w, { meanings: meaningParts(w.ja), pos: w.pos.split("・"), tags: tagsOf(w.word) }]));
       for (const w of pool) {
-        const targetTags = tagsOf(w.word);
-        const usable = x => x !== w && !sharesMeaning(x.ja, w.ja);
-        const posParts = value => value.split("・");
-        const samePos = x => posParts(x.pos).some(pos => posParts(w.pos).includes(pos));
-        const sameTheme = x => targetTags.some(tag => (LINK_TAGS[tag].terms.english || []).includes(x.word));
-        const sameThemePos = pool.filter(x => usable(x) && samePos(x) && sameTheme(x));
-        const sameThemeAnyPos = pool.filter(x => usable(x) && sameTheme(x));
-        const sameGradePos = pool.filter(x => usable(x) && x.grade === w.grade && samePos(x));
-        const allSamePos = pool.filter(x => usable(x) && samePos(x));
-        const sameGradeTheme = pool.filter(x => usable(x) && x.grade === w.grade && sameTheme(x));
-        const tiers = [sameThemePos, sameThemeAnyPos, sameGradePos, allSamePos, sameGradeTheme,
-          pool.filter(x => usable(x) && x.grade === w.grade), pool.filter(usable)];
-        const wrong = [], usedWords = new Set([w.word]), usedMeanings = new Set(meaningParts(w.ja));
-        for (const tier of tiers) {
-          for (const candidate of LinkChain.shuffle(tier, rnd)) {
-            const meanings = meaningParts(candidate.ja);
+        const { meanings: targetMeanings, pos: targetPos, tags: targetTags } = info.get(w);
+        const usable = x => x !== w && !info.get(x).meanings.some(part => targetMeanings.includes(part));
+        const samePos = x => info.get(x).pos.some(pos => targetPos.includes(pos));
+        const sameTheme = x => info.get(x).tags.some(tag => targetTags.includes(tag));
+        const sameGrade = x => x.grade === w.grade;
+        // 誤答の候補。上から順に使い、3つそろったら、下の候補は作らない（全部作ると単語が増えたときに遅くなる）
+        const tiers = [
+          x => samePos(x) && sameTheme(x),
+          x => sameTheme(x),
+          x => sameGrade(x) && samePos(x),
+          x => samePos(x),
+          x => sameGrade(x) && sameTheme(x),
+          x => sameGrade(x),
+          () => true,
+        ];
+        const wrong = [], usedWords = new Set([w.word]), usedMeanings = new Set(targetMeanings);
+        for (const inTier of tiers) {
+          for (const candidate of LinkChain.shuffle(pool.filter(x => inTier(x) && usable(x)), rnd)) {
+            const { meanings } = info.get(candidate);
             if (usedWords.has(candidate.word) || meanings.some(meaning => usedMeanings.has(meaning))) continue;
             wrong.push(candidate);
             usedWords.add(candidate.word);
