@@ -1290,6 +1290,106 @@ for (const grade of ["5", "4", "3"]) {
   delete storage[LC.KEY];
 }
 
+// つながりの線（chains.js）：問題どうしを1本ずつつなぐデータを確かめる。まだ出題には使っていない。
+{
+  const chainsSrc = fs.readFileSync(path.join(root, "chains.js"), "utf8");
+  const chainCtx = {};
+  vm.createContext(chainCtx);
+  vm.runInContext(chainsSrc.replace(/^const LINK_CHAINS/m, "var LINK_CHAINS"), chainCtx);
+  const chains = chainCtx.LINK_CHAINS;
+  const all = loaded.flatMap(s => s.questions({ grade: "3" })).filter(q => !q.linkOnly);
+  const byId = new Map(all.map(q => [q.id, q]));
+  const groupOf = q => loaded.find(s => s.id === q.subject)?.group || q.subject;
+  const answerOf = q => q.subject === "english" ? q.choices[q.answer] : q.choices[q.answer];
+  const out = new Map(), inn = new Map(), whyOf = new Map();
+  const addEdge = (a, b, why, where) => {
+    if (a === b) { err(`chains.js ${where}：同じ問題どうしの線があります（${a}）`); return; }
+    if (!out.has(a)) out.set(a, new Set());
+    if (!inn.has(b)) inn.set(b, new Set());
+    if (out.get(a).has(b)) err(`chains.js ${where}：同じ線が2回あります（${a} → ${b}）`);
+    out.get(a).add(b); inn.get(b).add(a); whyOf.set(`${a}→${b}`, why);
+  };
+  if (!Array.isArray(chains) || !chains.length) err("chains.js：LINK_CHAINS がありません");
+  else {
+    const ids = new Set();
+    chains.forEach((chain, ci) => {
+      const where = `${chain.id || ci}`;
+      if (!chain.id || ids.has(chain.id)) err(`chains.js：線の id がないか重なっています（${where}）`);
+      ids.add(chain.id);
+      if (!chain.label) err(`chains.js ${where}：label がありません`);
+      if (!Array.isArray(chain.steps) || chain.steps.length < 3) { err(`chains.js ${where}：steps が3問未満です`); return; }
+      chain.steps.forEach((step, si) => {
+        const q = byId.get(step.q);
+        if (!q) { err(`chains.js ${where} の${si + 1}問目：問題がありません（${step.q}）`); return; }
+        if (si === 0) { if (step.why) err(`chains.js ${where}：最初の問題には why を書きません（${step.q}）`); return; }
+        const why = String(step.why || "");
+        if (!why.trim()) err(`chains.js ${where} の${si + 1}問目：つながりの理由（why）がありません（${step.q}）`);
+        if (why.length > 30) err(`chains.js ${where} の${si + 1}問目：理由が30字をこえています（${why}）`);
+        const answer = String(answerOf(q));
+        if (answer && why.toLowerCase().includes(answer.toLowerCase())) err(`chains.js ${where} の${si + 1}問目：理由に正解（${answer}）が入っています`);
+        addEdge(chain.steps[si - 1].q, step.q, why, where);
+      });
+    });
+    const nodes = new Set([...out.keys(), ...inn.keys()]);
+    // 最初の線は大きな輪。ほかの線は、ほかの線の上の問題から分かれて、ほかの線の上の問題に合流する。
+    const loop = chains[0].steps;
+    if (loop[0].q !== loop[loop.length - 1].q) err(`chains.js：最初の線（${chains[0].id}）が輪になっていません`);
+    const onOther = (chainIndex, qid) => chains.some((c, i) => i !== chainIndex && c.steps.some(s => s.q === qid));
+    chains.slice(1).forEach((chain, i) => {
+      const steps = chain.steps;
+      if (!onOther(i + 1, steps[0].q)) err(`chains.js ${chain.id}：分かれ道の始まり（${steps[0].q}）が、ほかの線の上にありません`);
+      if (!onOther(i + 1, steps[steps.length - 1].q)) err(`chains.js ${chain.id}：分かれ道の終わり（${steps[steps.length - 1].q}）が、ほかの線の上にありません`);
+    });
+    // 1問のつながりは1〜3本。どの問題からも先へ進め、どこからか入ってこられる。
+    for (const id of nodes) {
+      const o = out.get(id)?.size || 0, n = inn.get(id)?.size || 0;
+      if (!o) err(`chains.js：${id} から先へ進む線がありません`);
+      if (!n) err(`chains.js：${id} に入ってくる線がありません`);
+      const neighbors = new Set([...(out.get(id) || []), ...(inn.get(id) || [])]);
+      if (neighbors.size > 3) err(`chains.js：${id} のつながりが3本をこえています（${neighbors.size}本）`);
+    }
+    // 同じ英単語は、英→日・日→英のどちらか1回だけ使う。
+    const englishWords = new Map();
+    for (const id of nodes) {
+      const q = byId.get(id);
+      if (q?.subject !== "english") continue;
+      if (englishWords.has(q.word)) err(`chains.js：英単語 ${q.word} が2回使われています（${englishWords.get(q.word)}・${id}）`);
+      englishWords.set(q.word, id);
+    }
+    // 小さな輪を作らない：どの問題からたどっても、元にもどるまで100問以上。
+    let shortest = Infinity, shortestFrom = "";
+    for (const start of nodes) {
+      const dist = new Map([[start, 0]]), queue = [start];
+      while (queue.length) {
+        const cur = queue.shift();
+        for (const next of out.get(cur) || []) {
+          if (next === start) { if (dist.get(cur) + 1 < shortest) { shortest = dist.get(cur) + 1; shortestFrom = start; } continue; }
+          if (!dist.has(next)) { dist.set(next, dist.get(cur) + 1); queue.push(next); }
+        }
+      }
+    }
+    if (shortest < 100) err(`chains.js：${shortest}問で元にもどる小さな輪があります（${shortestFrom} から）`);
+    // 同じまとまり（社会は地理・歴史・公民で1つ）が線の上で続くのは5問まで。
+    let longestRun = 0, longestRunAt = "";
+    const runFrom = (id, group, depth) => {
+      if (depth > 6) return depth;
+      let best = depth;
+      for (const next of out.get(id) || []) if (groupOf(byId.get(next)) === group) best = Math.max(best, runFrom(next, group, depth + 1));
+      return best;
+    };
+    for (const id of nodes) {
+      const run = runFrom(id, groupOf(byId.get(id)), 1);
+      if (run > longestRun) { longestRun = run; longestRunAt = id; }
+    }
+    if (longestRun > 5) err(`chains.js：同じまとまりが${longestRun}問以上続く線があります（${longestRunAt} から）`);
+    const groupCounts = {};
+    for (const id of nodes) { const g = groupOf(byId.get(id)); groupCounts[g] = (groupCounts[g] || 0) + 1; }
+    const branchPoints = [...nodes].filter(id => (out.get(id)?.size || 0) > 1).length;
+    console.log(`つながりの線（chains.js）：${chains.length}本・${nodes.size}問・分かれ道${branchPoints}か所・いちばん小さな輪 ${shortest}問・同じまとまりの連続 最長${longestRun}問`);
+    console.log(`  まとまりごとの問題数：${Object.entries(groupCounts).sort((a, b) => b[1] - a[1]).map(([g, c]) => `${g} ${c}問（${Math.round(c / nodes.size * 100)}%）`).join("／")}`);
+  }
+}
+
 // 全問正解の連続プレイ：61〜120問目に「まちがいの復習」が出ず、教科横断のつながりが起きる。
 {
   const pool = loaded.flatMap(s => s.questions({ grade: "3" }));
