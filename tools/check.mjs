@@ -90,7 +90,7 @@ ctx.Function = (...a) => vm.runInContext(`(function(){ ${a[a.length - 1]} })`, c
 
 const LC = vm.runInContext("LinkChain", ctx), TAGS = vm.runInContext("LINK_TAGS", ctx), GEO_TAGS = vm.runInContext("GEO_TAGS", ctx);
 const compareBeforeBalance = process.argv.includes("--compare-before-balance") || process.env.LINKCHAIN_COMPARE_BEFORE_BALANCE === "1";
-const runExtendedSimulations = process.argv.includes("--extended-simulations") || process.env.LINKCHAIN_EXTENDED_SIMULATIONS === "1";
+const runExtendedSimulations = process.argv.includes("--extended-simulations");
 const pickNextBeforeBalance = compareBeforeBalance ? vm.runInContext(
   fs.readFileSync(path.join(root, "tools/pick-next-before-balance.js"), "utf8") + "\npickNextBeforeBalance", ctx
 ) : null;
