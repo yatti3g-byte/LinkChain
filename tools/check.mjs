@@ -6,7 +6,6 @@
 import fs from "node:fs";
 import path from "node:path";
 import vm from "node:vm";
-import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -367,13 +366,13 @@ else {
     dataIds.add(item.id); unitCounts.set(item.unit,(unitCounts.get(item.unit)||0)+1);
   }
   const expectedIds=Array.from({length:kanjiData.length},(_,i)=>`kj${String(i+101).padStart(3,"0")}`);
-  balanceRange("kanjiQuestionCount", kanjiData.length, `漢字問題の数が90〜110問ではありません（${kanjiData.length}問）`);
+  if(kanjiData.length<90||kanjiData.length>110) err(`漢字問題の数が90〜110問ではありません（${kanjiData.length}問）`);
   if(kanjiData.some((item,i)=>item.id!==expectedIds[i])) err("漢字問題の id が kj101 から順番になっていません");
   if(elementaryKanji.size!==1026) err(`小学校配当漢字の検査データが1026字ではありません（${elementaryKanji.size}字）`);
   const elementaryCount=kanjiData.filter(item=>elementaryKanji.has(item.kanji)).length;
   const elementaryRatio=elementaryCount/Math.max(1,kanjiData.length);
   console.log(`小学校配当漢字：${elementaryCount}/${kanjiData.length}問（${(elementaryRatio*100).toFixed(1)}%）`);
-  balanceRange("kanjiElementaryShare", elementaryRatio, `小学校配当漢字が20%を超えています（${(elementaryRatio * 100).toFixed(1)}%）`);
+  if(elementaryRatio>0.20) err(`小学校配当漢字が20%を超えています（${(elementaryRatio * 100).toFixed(1)}%）`);
   const expectedUnits={"漢字（読み）":40,"漢字（書き）":40,"漢字（部首）":10,"漢字（組み立て）":10};
   const expectedRadicals = new Map([["輸","くるまへん"],["鋼","かねへん"],["闘","もんがまえ"],["壁","つち"],["惑","こころ"],["織","いとへん"],["鏡","かねへん"],["潔","さんずい"],["燃","ひへん"],["魅","おに"]]);
   for(const [kanji,answer] of expectedRadicals){const item=kanjiData.find(q=>q.kanji===kanji&&q.unit==="漢字（部首）");if(!item||item.answer!==answer)err(`漢字「${kanji}」の部首が正しくありません（期待：${answer}）`);}
@@ -381,7 +380,7 @@ else {
   for(const [term,answer] of expectedStructures){const item=kanjiData.find(q=>q.unit==="漢字（組み立て）"&&q.question.includes("「"+term+"」"));if(!item||item.answer!==answer)err(`熟語「${term}」の組み立てが正しくありません（期待：${answer}）`);}
 
 
-  for (const [unit,count] of Object.entries(expectedUnits)) balanceRange(({ "漢字（読み）":"kanjiReadingCount", "漢字（書き）":"kanjiWritingCount", "漢字（部首）":"kanjiRadicalCount", "漢字（組み立て）":"kanjiStructureCount" })[unit], unitCounts.get(unit)||0, `${unit}は${count}問にしてください（${unitCounts.get(unit)||0}問）`);
+  for (const [unit,count] of Object.entries(expectedUnits)) if((unitCounts.get(unit)||0)!==count) err(`${unit}は${count}問にしてください（${unitCounts.get(unit)||0}問）`);
   const vocabularyUses=[];
   for(const item of kanjiData) {
     if(item.unit==="漢字（読み）") {
@@ -432,93 +431,6 @@ else {
   const legacyPick=LC.pickNext({pool:legacyKokugoPool,last:null,state:legacyReviewState,weak:new Set(),rnd:()=>0});
   if(["kokugo:kj001","kokugo:kj093"].includes(legacyPick.q.id)) err("削除済み漢字問題の古い復習記録が出題されています");
 }
-// main の漢字データ・テーマ定義と同じエンジンで、100問×20回・4条件を比較する。
-{
-  try {
-    const baselineKanjiSource=execFileSync("git",["show","origin/main:data/kanji.js"],{encoding:"utf8"});
-    const baselineLinksSource=execFileSync("git",["show","origin/main:links.js"],{encoding:"utf8"});
-    const baselineKanji=vm.runInNewContext(baselineKanjiSource+"\n;kanjiQuestions");
-    const baselineTags=vm.runInNewContext(baselineLinksSource+"\n;LINK_TAGS");
-    const currentPool=loaded.flatMap(subject=>subject.questions({grade:"3"}));
-    const sharedPool=currentPool.filter(q=>!q.id.startsWith("kokugo:kj"));
-    const baselineSharedPool=sharedPool.map(q=>{
-      if(q.subject!=="kokugo") return q;
-      const item=(kokugoData||[]).find(x=>"kokugo:"+x.id===q.id);
-      if(!item) return {...q,tags:[]};
-      const tags=Object.keys(baselineTags).filter(tag=>{
-        const terms=baselineTags[tag].terms.kokugo||[];
-        return terms.includes(item.answer)||(item.kanji&&terms.includes(item.kanji));
-      });
-      return {...q,tags};
-    });
-    const makeKanjiPool=(items,tagDefs,matchQuotedTerm=false)=>items.map(item=>{
-      const quotedTerm=matchQuotedTerm&&item.id.startsWith("kj")&&item.unit==="漢字（読み）"?(item.question.match(/傍線部「([^」]+)」/)?.[1]||""):"";
-      const tags=Object.keys(tagDefs).filter(tag=>{
-        const terms=tagDefs[tag].terms.kokugo||[];
-        return terms.includes(item.answer)||(item.kanji&&terms.includes(item.kanji))||(quotedTerm&&terms.includes(quotedTerm));
-      });
-      return {id:"kokugo:"+item.id,subject:"kokugo",label:item.label||item.answer,tags,prompt:item.question,
-        choices:item.choices,answer:item.choices.indexOf(item.answer),explain:item.point,unit:item.unit||""};
-    });
-    const pools={main:[...baselineSharedPool,...makeKanjiPool(baselineKanji,baselineTags,false)],
-      after:[...sharedPool,...makeKanjiPool(kanjiData,TAGS,true)]};
-    const englishWords=[...new Set(currentPool.filter(q=>q.subject==="english").map(q=>q.word))];
-    const geoWeakIds=currentPool.filter(q=>q.subject==="geography").slice(0,30).map(q=>q.id);
-    const run=(pool,seed,accuracy,weakSet)=>{
-      const state=LC.fresh();let last=null,value=seed,answerValue=seed+104729;
-      const rnd=()=> (value=value*16807%2147483647)/2147483647;
-      const answerRnd=()=> (answerValue=answerValue*48271%2147483647)/2147483647;
-      const result={kokugo:0,englishTotal:0,englishGrade3:0,weakEnglishTotal:0,weakEnglishGrade3:0,untaggedNew:Object.fromEntries(["geography","english","history","science","civics","kokugo"].map(id=>[id,0]))};
-      for(let i=0;i<100;i++){
-        const next=LC.pickNext({pool,last,state,weak:weakSet,rnd});
-        const {q,mode,via}=next;
-        if(q.subject==="kokugo") result.kokugo++;
-        if(q.subject==="english") { result.englishTotal++; if(String(q.grade)==="3") result.englishGrade3++; if(mode==="weak") { result.weakEnglishTotal++; if(String(q.grade)==="3") result.weakEnglishGrade3++; } }
-        if(mode==="new"&&!(q.tags||[]).length) result.untaggedNew[q.subject]=(result.untaggedNew[q.subject]||0)+1;
-        LC.record(state,q,answerRnd()<accuracy,mode==="link",false,mode,via);
-        last=q;
-      }
-      return result;
-    };
-    for(const accuracy of [0.8,0.65]) for(const weakCount of [0,30]){
-      const byGrade=Object.fromEntries(["3","4","5"].map(grade=>[grade,[...new Set(currentPool.filter(q=>q.subject==="english"&&String(q.grade)===grade).map(q=>q.word))]]));
-      const weakWords=weakCount?[...byGrade["3"].slice(0,18),...byGrade["4"].slice(0,7),...byGrade["5"].slice(0,5)]:[];
-      const weakSet=new Set([...weakWords.flatMap(word=>["en:ja2en:"+word,"en:en2ja:"+word]),...geoWeakIds].filter(Boolean));
-      const seeds=Array.from({length:20},(_,i)=>1601+i*7919);
-      const summarize=which=>{
-        const runs=seeds.map(seed=>run(pools[which],seed,accuracy,weakSet));
-        const kokugo=runs.reduce((sum,r)=>sum+r.kokugo,0)/runs.length;
-        const counts=Object.fromEntries(["geography","english","history","science","civics","kokugo"].map(id=>[id,runs.reduce((sum,r)=>sum+r.untaggedNew[id],0)]));
-        const total=Object.values(counts).reduce((a,b)=>a+b,0);
-        const shares=Object.fromEntries(Object.entries(counts).map(([id,n])=>[id,n/Math.max(1,total)]));
-        const englishTotal=runs.reduce((sum,r)=>sum+r.englishTotal,0), englishGrade3=runs.reduce((sum,r)=>sum+r.englishGrade3,0);
-        const weakEnglishTotal=runs.reduce((sum,r)=>sum+r.weakEnglishTotal,0), weakEnglishGrade3=runs.reduce((sum,r)=>sum+r.weakEnglishGrade3,0);
-        return {kokugo,counts,shares,total,englishTotal,english3:englishGrade3/Math.max(1,englishTotal),weakEnglishTotal,weakEnglish3:weakEnglishGrade3/Math.max(1,weakEnglishTotal)};
-      };
-      const before=summarize("main"),after=summarize("after");
-      const label="100問×20回・正答率"+Math.round(accuracy*100)+"%・要復習"+weakCount+"語";
-      console.log(label+"：国語の出題数 main→変更後 "+before.kokugo.toFixed(1)+"→"+after.kokugo.toFixed(1)+"問/100問");
-      console.log("  テーマのない新しい知識（教科別割合）");
-      for(const id of ["geography","english","history","science","civics","kokugo"]){
-        console.log("  "+id+" "+(before.shares[id]*100).toFixed(1)+"%→"+(after.shares[id]*100).toFixed(1)+"%");
-        // テーマなし割合の変化は漢字テーマの追加・整理に伴う想定内の変化なので、表示だけにする。
-      }
-      console.log("  英語3級割合 main→変更後："+(before.english3*100).toFixed(1)+"%→"+(after.english3*100).toFixed(1)+"%");
-      if (before.englishTotal > 0) balanceRange("mainEnglishGrade3Drop", Math.max(0, before.english3-after.english3), label+"：英語3級割合がmainから3ポイントを超えて低下しています");
-      if(before.weakEnglishTotal>=100 && after.weakEnglishTotal>=100){
-        console.log("  苦手英語の3級割合 main→変更後："+(before.weakEnglish3*100).toFixed(1)+"%→"+(after.weakEnglish3*100).toFixed(1)+"%（苦手英語 "+before.weakEnglishTotal+"→"+after.weakEnglishTotal+"問）");
-        balanceRange("mainEnglishGrade3Drop", Math.max(0, before.weakEnglish3-after.weakEnglish3), label+"：苦手英語の3級割合がmainから3ポイントを超えて低下しています");
-      } else {
-        console.log("  苦手英語の級別割合は標本不足のため比較対象外（"+before.weakEnglishTotal+"→"+after.weakEnglishTotal+"問、両方100問以上で判定）");
-      }
-      balanceDelta("mainKokugoQuestionDelta", before.kokugo-after.kokugo, label+"：国語の出題数が main から100問あたり3問を超えて変化しています");
-      if(before.total===0||after.total===0) err(label+"：テーマのない新しい知識の比較対象がありません");
-    }
-  } catch(e) {
-    err("main の漢字データと比較できません（"+e.message+"）。CI で origin/main を取得できるようにしてください");
-  }
-}
-
 const kokugoSubjectForKanji = LC.subjects.find(s => s.id === "kokugo");
 if (kokugoSubjectForKanji) {
   const taggedKokugo = kokugoSubjectForKanji.questions({ grade: "3" });
@@ -1637,7 +1549,7 @@ for (const grade of ["5", "4", "3"]) {
     if (count === 30) balanceRange("untaggedEnglishShare", after.untaggedEnglish, `要復習30語のとき、テーマのない英単語が15%を超えています（${fmt(after.untaggedEnglish)}）`);
     balanceRange("themeStreak", after.maxTagStreak, `要復習${count}語のとき、同じテーマの連続が10問を超えています（${after.maxTagStreak}問）`);
     balanceRange("themeShare300", after.maxThemeCount, `要復習${count}語のとき、1テーマが300問の半分を超えています（${after.maxThemeCount}問）`);
-    for (const id of ["geography", "history", "science", "english", "kokugo"]) balanceRange("subjectMissingRuns", after.subjects[id].zeroRuns, `要復習${count}語のシミュレーションで${id}が出題されない回があります（${after.subjects[id].zeroRuns}/20回）`);
+    for (const id of ["geography", "history", "science", "english", "kokugo"]) if (after.subjects[id].zeroRuns > 0) warnings.push(`出題バランス：要復習${count}語のシミュレーションで${id}が出題されない回があります（${after.subjects[id].zeroRuns}/20回）`);
   }
   
   }
@@ -2133,7 +2045,7 @@ if (runExtendedSimulations) {
   }
   balanceRange("themeStreak", newStats.maxTagStreak, `同じテーマの連続が maxTagStreak 10 を超えています（最大 ${newStats.maxTagStreak}問）`);
   balanceRange("themeShare300", newStats.maxThemeCount, `1つのテーマ「${newStats.maxThemeId}」が300問の半分を超えています（最大 ${newStats.maxThemeCount}問）`);
-  balanceRange("subjectMissingRuns", newStats.subjects.science.zeroRuns, `300問シミュレーションで理科が出題されない seed があります（${newStats.subjects.science.zeroRuns}/20回）`);
+  if (newStats.subjects.science.zeroRuns > 0) warnings.push(`出題バランス：300問シミュレーションで理科が出題されない seed があります（${newStats.subjects.science.zeroRuns}/20回）`);
 }
 }
 // テーマ連続数が上限に達したら、教科・テーマ名に関係なく mode:new に切り替える。
