@@ -22,5 +22,16 @@ const WORD_LINK_PAIRS = [
   { id: "science:s021", term: "続ける", word: "continue" },
   { id: "science:s041", term: "圧力", word: "pressure" },
   { id: "science:s055", term: "方向", word: "direction" },
+  // 国語・漢字：テーマにつながっていない問題の文中の言葉から英単語へつなぐ。
+  { id: "kokugo:k006", term: "導入する", word: "introduce" },
+  { id: "kokugo:k007", term: "説明する", word: "explain" },
+  { id: "kokugo:k008", term: "意見", word: "opinion" },
+  { id: "kokugo:k009", term: "成果", word: "achievement" },
+  { id: "kokugo:kj101", term: "研究", word: "research" },
+  { id: "kokugo:kj107", term: "努力", word: "effort" },
+  { id: "kokugo:kj108", term: "促す", word: "encourage" },
+  { id: "kokugo:kj109", term: "貢献する", word: "contribute" },
+  { id: "kokugo:kj156", term: "世代", word: "generation" },
+  { id: "kokugo:kj168", term: "準備する", word: "prepare" },
 ];
 if (typeof module !== "undefined") module.exports = WORD_LINK_PAIRS;
