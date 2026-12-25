@@ -5,9 +5,10 @@
   const SRC = "data/kokugo.js";
   const KANJI_SRC = "data/kanji.js";
   let items = [];
-  const tagsOf = (answer, kanji) => Object.keys(LINK_TAGS).filter(tag => {
+  const tagsOf = item => Object.keys(LINK_TAGS).filter(tag => {
     const terms = LINK_TAGS[tag].terms.kokugo || [];
-    return terms.includes(answer) || (kanji && terms.includes(kanji));
+    const quotedTerm = item.id.startsWith("kj") && item.unit === "漢字（読み）" ? (item.question.match(/傍線部「([^」]+)」/)?.[1] || "") : "";
+    return terms.includes(item.answer) || (item.kanji && terms.includes(item.kanji)) || (quotedTerm && terms.includes(quotedTerm));
   });
   LinkChain.addSubject({
     id:"kokugo", name:"国語", color:"#8b5cf6",
@@ -22,7 +23,7 @@
     questions({ rnd = Math.random } = {}) {
       return items.map(item => {
         const choices = LinkChain.shuffle(item.choices, rnd);
-        return { id:"kokugo:"+item.id, subject:"kokugo", label:item.label || item.answer, tags:tagsOf(item.answer, item.kanji), prompt:item.question, choices, answer:choices.indexOf(item.answer), explain:item.point, unit:item.unit || "" };
+        return { id:"kokugo:"+item.id, subject:"kokugo", label:item.label || item.answer, tags:tagsOf(item), prompt:item.question, choices, answer:choices.indexOf(item.answer), explain:item.point, unit:item.unit || "" };
       });
     },
     weak() { return new Set(); },
