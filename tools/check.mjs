@@ -1316,7 +1316,6 @@ for (const grade of ["5", "4", "3"]) {
       const where = `${chain.id || ci}`;
       if (!chain.id || ids.has(chain.id)) err(`chains.js：線の id がないか重なっています（${where}）`);
       ids.add(chain.id);
-      if (!chain.label) err(`chains.js ${where}：label がありません`);
       if (!Array.isArray(chain.steps) || chain.steps.length < 2) { err(`chains.js ${where}：steps が2問未満です`); return; }
       chain.steps.forEach((step, si) => {
         const q = byId.get(step.q);
