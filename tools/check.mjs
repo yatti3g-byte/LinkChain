@@ -1611,6 +1611,7 @@ for (const grade of ["5", "4", "3"]) {
       let socialCount = 0;
       // 同じ教科のまとまり（社会は地理・歴史・公民をまとめて1つ）が続いた最長と、直近20問での最多。
       const groupStreaks = {}, groupWindows = {}, recentGroups = [];
+      const normalSubjectCounts = new Map();
       let groupStreak = 0, prevGroup = null;
       let selectSeed = seed, answerSeed = seed + 104729;
       const rnd = () => (selectSeed = (selectSeed * 16807) % 2147483647) / 2147483647;
@@ -1619,6 +1620,7 @@ for (const grade of ["5", "4", "3"]) {
       for (let i = 0; i < 100; i++) {
         const { q, mode, via } = picker({ pool: items, last, state, weak: weakSet, rnd });
         subjectCounts.set(q.subject, (subjectCounts.get(q.subject) || 0) + 1);
+        if (!q.linkOnly) normalSubjectCounts.set(q.subject, (normalSubjectCounts.get(q.subject) || 0) + 1);
         const groupKey = LC.subjects.find(subject => subject.id === q.subject)?.group || q.subject;
         groupStreak = groupKey === prevGroup ? groupStreak + 1 : 1;
         prevGroup = groupKey;
@@ -1663,7 +1665,7 @@ for (const grade of ["5", "4", "3"]) {
         LC.record(state, q, ok, mode === "link", false, mode, via);
         last = q;
       }
-      return { subjectCounts, socialCount, groupStreaks, groupWindows, englishGradeCounts, englishNormalGradeCounts, englishModeGradeCounts, links, first30Links, reviews, newKnowledge, weakCount, repeatedAnswers, untaggedEnglish, untaggedQuestions, wordLinkQuestions, wordLinkPredecessorErrors, wordLinkCounts, englishCounts, englishThemeCounts, kokugoThemeCounts, geographyThemeCounts, themeCounts, maxTagStreak, maxThemeCount: Math.max(0, ...themeCounts.values()) };
+      return { subjectCounts, normalSubjectCounts, socialCount, groupStreaks, groupWindows, englishGradeCounts, englishNormalGradeCounts, englishModeGradeCounts, links, first30Links, reviews, newKnowledge, weakCount, repeatedAnswers, untaggedEnglish, untaggedQuestions, wordLinkQuestions, wordLinkPredecessorErrors, wordLinkCounts, englishCounts, englishThemeCounts, kokugoThemeCounts, geographyThemeCounts, themeCounts, maxTagStreak, maxThemeCount: Math.max(0, ...themeCounts.values()) };
     };
     const summarize100 = results => {
       const total = results.length * 100;
@@ -1712,8 +1714,10 @@ for (const grade of ["5", "4", "3"]) {
         for (const [key, value] of Object.entries(result.groupStreaks || {})) groupStreaks[key] = Math.max(groupStreaks[key] || 0, value);
         for (const [key, value] of Object.entries(result.groupWindows || {})) groupWindows[key] = Math.max(groupWindows[key] || 0, value);
       }
+      // 一巡の計算用：linkOnly を除いた出題数の、20回の平均（丸めない）。
+      const normalSubjectsPer100 = Object.fromEntries(subjectIds.map(id => [id, results.reduce((sum, result) => sum + (result.normalSubjectCounts?.get(id) || 0), 0) / results.length]));
       return {
-        groupStreaks, groupWindows,
+        groupStreaks, groupWindows, normalSubjectsPer100,
         links: results.reduce((n, r) => n + r.links, 0) / total,
         first30Links: results.reduce((n, r) => n + r.first30Links, 0) / (results.length * 30),
         reviews: results.reduce((n, r) => n + r.reviews, 0) / total,
@@ -1788,12 +1792,13 @@ for (const grade of ["5", "4", "3"]) {
       if (accuracy === 0.80 && weakCount === 0) {
         const cycleText = [];
         for (const subject of LC.subjects) {
-          const per100 = after.subjects[subject.id] || 0;
+          // 問題数も出題数も linkOnly（ことばのつながりの専用問題）を除いてそろえ、出題数は丸めずに使う。
+          const per100 = after.normalSubjectsPer100[subject.id] || 0;
           const count = pool.filter(q => q.subject === subject.id && !q.linkOnly).length;
           if (!per100) continue;
-          const cycle = Math.round(count / per100 * 100);
-          cycleText.push(`${subject.id} ${count}問・${per100}問/100問・約${cycle}問で一巡`);
-          balanceRange("questionCycle", cycle, `${subject.id} の問題が少なく、約${cycle}問で一巡します（${count}問、${per100}問/100問）`);
+          const cycle = count / per100 * 100;
+          cycleText.push(`${subject.id} ${count}問・${per100.toFixed(2)}問/100問・約${Math.round(cycle)}問で一巡`);
+          balanceRange("questionCycle", cycle, `${subject.id} の問題が少なく、約${Math.round(cycle)}問で一巡します（${count}問、${per100.toFixed(2)}問/100問）`);
         }
         console.log(`    問題の一巡：${cycleText.join("／")}`);
         balanceRange("scienceQuestionsPer100", after.subjects.science, `理科の出題が10〜20問/100問の範囲外です（${after.subjects.science}問）`);
