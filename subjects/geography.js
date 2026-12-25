@@ -66,6 +66,12 @@
       const v = LinkChain.readOther("geoDrillState_v1");
       return new Set(v && Array.isArray(v.wrongIds) ? v.wrongIds.map(id => `geo:${id}`) : []);
     },
+    // まちがえた世界地理の問題と同じ単元を、GeoDrill で開く（日本地理は GeoDrill にないので案内しない）
+    practice(q) {
+      const item = q.id.startsWith("geo:") && items.find(x => "geo:" + x.id === q.id);
+      if (!item || !item.unit || !item.unitName) return null;
+      return { url: "/GeoDrill/?unit=" + encodeURIComponent(item.unit), text: `GeoDrill で「${item.unitName}」を練習する` };
+    },
     bridge(q, from, via) {
       const t = via && LINK_TAGS[via];
       return t ? `🔗 テーマ「${t.label}」：「${from.label}」から地理へ` : "";

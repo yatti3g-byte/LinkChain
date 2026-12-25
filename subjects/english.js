@@ -140,6 +140,10 @@
       if (v && v.words && typeof v.words === "object") for (const [word, c] of Object.entries(v.words)) if (c && c.review) { set.add(`en:ja2en:${word}`); set.add(`en:en2ja:${word}`); }
       return set;
     },
+    // まちがえたときに、StudyDesk の単語アプリへ案内する（出る単語は選べないので、同じ単語が出るとは書かない）
+    practice() {
+      return { url: "/ThinkTrace/sphere/", text: "StudyDesk の WordSphere で英単語を練習する" };
+    },
     bridge(q, from, via) {
       if (typeof via === "string" && via.startsWith("wordLink:")) {
         return "🔗 さっきの問題の言葉から英語へ";

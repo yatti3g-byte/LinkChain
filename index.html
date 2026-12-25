@@ -81,6 +81,7 @@ dialog::backdrop{background:#101a2c88}
 .dlg-body{padding:12px 16px 16px;font-size:13px;color:#45536b}.dlg-body h3{font-size:13px;color:var(--ink);margin:12px 0 4px}.dlg-body h3:first-child{margin-top:0}
 .dlg-body ul{margin:0;padding-left:18px}
 .danger{border:1px solid var(--red);color:var(--red);background:#fff;border-radius:10px;padding:9px 12px;font-weight:750;width:100%;margin-top:12px;min-height:44px}
+.practice{display:flex;align-items:center;justify-content:center;min-height:44px;margin-top:6px;padding:4px 8px;font-size:13px;font-weight:750;line-height:1.5;text-align:center;color:var(--blue)}
 .backup-btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.backup-btns .pill{flex:1;min-height:44px}.dlg-body p{margin:4px 0}
 .backup-confirm{margin-top:10px;padding:10px 12px;border-radius:12px;background:var(--redbg);color:var(--ink)}.backup-confirm .apply{background:var(--red);border-color:var(--red);color:#fff}
 .backup-message{font-weight:700;color:var(--ink)}
@@ -125,6 +126,7 @@ dialog::backdrop{background:#101a2c88}
   <div class="choices" id="choices"></div>
   <div class="message" id="message" hidden></div>
   <button type="button" class="next" id="next" hidden>解説を読んだ → 次へ</button>
+  <a class="practice" id="practice" hidden></a>
 </section>
 <div class="controls"><button class="pill" id="hintBtn">💡 ヒント</button><button class="pill" id="settingsBtn">設定</button></div>
 <p class="notice" id="notice"></p>
@@ -168,6 +170,7 @@ dialog::backdrop{background:#101a2c88}
     <ul>
       <li>まちがえた問題は、50問くらいあとにもう一度出ます。そこでもまちがえたら、150問くらいあとにもう1回出ます。</li>
       <li>設定が「入」のときは、GeoDrill でまちがえた問題や、StudyDesk の単語カードで「要復習」の単語も、ときどき出てきます。</li>
+      <li>世界地理や英単語をまちがえると、GeoDrill や StudyDesk で練習できるリンクが出ます。「次へ」でそのまま続けてもかまいません。</li>
     </ul>
     <h3>設定</h3>
     <ul><li>「教科」で地理（世界・日本）・歴史・理科・公民・英語・国語を選べます。英単語は、英検5級だけ・4級まで・3級までから選べます。</li></ul>
@@ -291,7 +294,7 @@ dialog::backdrop{background:#101a2c88}
       b.addEventListener("click", () => answer(i));
       return b;
     }));
-    $("message").hidden = true; $("next").hidden = true; $("hintBtn").disabled = q.choices.length < 4;
+    $("message").hidden = true; $("next").hidden = true; $("practice").hidden = true; $("hintBtn").disabled = q.choices.length < 4;
     renderStats();
   }
 
@@ -309,7 +312,13 @@ dialog::backdrop{background:#101a2c88}
     m.replaceChildren(Object.assign(document.createElement("strong"), { textContent: ok ? (current.hinted ? (current.mode === "link" ? "⭕ 正解！（ヒントあり・知識がつながった）" : "⭕ 正解！（ヒントあり）") : current.mode === "link" ? "⭕ 正解！ 知識がつながった" : "⭕ 正解！") : `答え：${current.choices[current.answer]}` }), document.createTextNode(current.explain));
     $("hintBtn").disabled = true;
     renderStats();
-    if (ok) timer = setTimeout(show, 1100); else $("next").hidden = false;
+    if (ok) timer = setTimeout(show, 1100); else { $("next").hidden = false; showPractice(current); }
+  }
+  // まちがえたとき、同じ所をくわしく練習できるアプリがあれば案内する（行き先は subjects/*.js の practice が決める）
+  function showPractice(q) {
+    const s = subjectOf(q.subject), to = s.practice ? s.practice(q) : null;
+    if (!to) return;
+    $("practice").href = to.url; $("practice").textContent = `${to.text} →`; $("practice").hidden = false;
   }
 
   function renderSummary() {
