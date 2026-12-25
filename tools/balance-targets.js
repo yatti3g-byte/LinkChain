@@ -4,7 +4,7 @@ const BALANCE_TARGETS = {
   ranges: {
     socialCivicsShare:{min:0.20,max:1,unit:"ratio"}, historyQuestionCount:{min:30,unit:"count"},
     scienceDataCount:{min:45,max:65,unit:"count"}, civicsDataCount:{min:40,max:55,unit:"count"},
-    kokugoDataCount:{min:40,max:60,unit:"count"}, kanjiQuestionCount:{min:90,max:110,unit:"count"},
+    kokugoDataCount:{min:40,max:60,unit:"count"}, kokugoQuestionPoolCount:{min:40,unit:"count"}, kanjiQuestionCount:{min:90,max:110,unit:"count"},
     kanjiElementaryShare:{min:0,max:0.20,unit:"ratio"},
     kanjiReadingCount:{min:40,max:40,unit:"count"}, kanjiWritingCount:{min:40,max:40,unit:"count"},
     kanjiRadicalCount:{min:10,max:10,unit:"count"}, kanjiStructureCount:{min:10,max:10,unit:"count"},
