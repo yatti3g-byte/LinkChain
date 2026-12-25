@@ -1,0 +1,31 @@
+<!doctype html>
+<!--
+  SNS用の画像（og.jpg・1200×630）の元になるページ。
+  作り直すときは、1200×630 の画面で開いてスクリーンショットを撮り、JPEG で og.jpg として保存する。
+  外部のファイルは読み込まない。
+-->
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>LinkChain OGP</title>
+<style>
+html,body{margin:0;width:1200px;height:630px;overflow:hidden}
+body{background:#101a2c;color:#fff;font-family:"Noto Sans CJK JP","Noto Sans JP","Hiragino Sans","Yu Gothic",sans-serif;position:relative}
+.text{position:absolute;left:80px;top:84px}
+h1{margin:0;font-size:104px;font-weight:900;line-height:1}
+.lead{margin:32px 0 0;font-size:46px;font-weight:700;line-height:1.35}
+svg{position:absolute;right:80px;top:84px}
+.chain{position:absolute;left:80px;top:392px;display:flex;align-items:center;font-size:32px;font-weight:700}
+.chain span{padding:12px 26px;border-radius:99px;background:#1d2b45;border:3px solid #67e5ce}
+.chain span:nth-of-type(even){border-color:#aa9bff}
+.chain i{width:26px;height:4px;background:#647089}
+.foot{position:absolute;left:80px;bottom:54px;font-size:26px;color:#b4bfd2}
+</style>
+</head>
+<body>
+<div class="text"><h1>LinkChain</h1><p class="lead">中学の6教科を<br>つながりで覚える一問一答</p></div>
+<svg width="250" height="250" viewBox="8 18 48 28" aria-hidden="true"><circle cx="22" cy="32" r="11" fill="none" stroke="#67e5ce" stroke-width="6"/><circle cx="42" cy="32" r="11" fill="none" stroke="#aa9bff" stroke-width="6"/></svg>
+<div class="chain"><span>地理</span><i></i><span>歴史</span><i></i><span>公民</span><i></i><span>理科</span><i></i><span>国語</span><i></i><span>英語</span></div>
+<div class="foot">無料・登録不要・スマホ対応</div>
+</body>
+</html>

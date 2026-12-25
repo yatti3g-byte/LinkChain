@@ -32,6 +32,8 @@
 | `subjects/geography.js`・`subjects/english.js`・`subjects/history.js`・`subjects/science.js`・`subjects/civics.js`・`subjects/kokugo.js` | 教科ごとの読み込みと LinkChain 用の問題の作り方 |
 | `data/japan-geography.js`・`data/history.js`・`data/science.js`・`data/civics.js`・`data/kokugo.js`・`data/kanji.js` | 独立して使える日本地理・歴史・理科・公民・国語・漢字の問題データ（LinkChain のタグは含めない） |
 | `tools/check.mjs` | チェック |
+| `og.jpg`・`tools/og-image.html` | SNS用の画像（1200×630）と、その元になるページ |
+| `sitemap.xml` | 検索エンジン向けのページ一覧 |
 
 ### 新しいテーマの範囲
 
