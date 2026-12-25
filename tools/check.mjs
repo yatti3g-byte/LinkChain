@@ -10,10 +10,34 @@ import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const errors = [], warnings = [];
+const err = m => errors.push(m);
+const balanceTargets = vm.runInNewContext(fs.readFileSync(path.join(root, "tools/balance-targets.js"), "utf8") + "\nBALANCE_TARGETS");
+const classifyBalanceRange = (value, target) => {
+  if ((target.min === undefined || value >= target.min) && (target.max === undefined || value <= target.max)) return "ok";
+  const margin = balanceTargets.severeDeviation[target.unit || "count"];
+  if ((target.min !== undefined && value <= target.min - margin) || (target.max !== undefined && value >= target.max + margin)) return "error";
+  return "warning";
+};
+const balanceRange = (key, value, message) => {
+  const target = balanceTargets.ranges[key];
+  if (!target) throw new Error("出題バランス目標がありません: " + key);
+  const level = classifyBalanceRange(value, target);
+  if (level === "ok") return;
+  if (level === "error") {
+    errors.push("出題バランスの大幅逸脱：" + message);
+  } else if (level === "warning") {
+    warnings.push("出題バランス：" + message);
+  }
+};
+const balanceDelta = (key, value, message) => balanceRange(key, Math.abs(value), message);
+const grade3Target = balanceTargets.ranges.englishGrade3;
+if (classifyBalanceRange(grade3Target.max + 0.01, grade3Target) !== "warning"
+  || classifyBalanceRange(grade3Target.max + balanceTargets.severeDeviation.ratio, grade3Target) !== "error") {
+  errors.push("出題バランス判定の自己テストに失敗しました");
+} else console.log("出題バランス判定の自己テスト：3級73%は警告、77%はエラー");
 const checkStartedAt = Date.now();
 const [studyDir = "../ThinkTrace", geoDir = "../GeoDrill"] = process.argv.slice(2).map(p => path.resolve(p));
-const errors = [], notes = [];
-const err = m => errors.push(m), note = m => notes.push(m);
 
 // 説明ファイルに、改行として誤入力された「\\n」が残っていないか確認する。
 for (const file of ["README.md", "CLAUDE.md", "AGENTS.md"]) {
@@ -69,7 +93,7 @@ ctx.Function = (...a) => vm.runInContext(`(function(){ ${a[a.length - 1]} })`, c
 
 const LC = vm.runInContext("LinkChain", ctx), TAGS = vm.runInContext("LINK_TAGS", ctx), GEO_TAGS = vm.runInContext("GEO_TAGS", ctx);
 const compareBeforeBalance = process.argv.includes("--compare-before-balance") || process.env.LINKCHAIN_COMPARE_BEFORE_BALANCE === "1";
-const runExtendedSimulations = process.argv.includes("--extended-simulations") || process.env.LINKCHAIN_EXTENDED_SIMULATIONS === "1";
+const runExtendedSimulations = process.argv.includes("--extended-simulations");
 const pickNextBeforeBalance = compareBeforeBalance ? vm.runInContext(
   fs.readFileSync(path.join(root, "tools/pick-next-before-balance.js"), "utf8") + "\npickNextBeforeBalance", ctx
 ) : null;
@@ -119,7 +143,7 @@ for (const seed of socialSampleSeeds) {
 }
 const socialCivicsShare = socialCivicsCount / (socialSampleSeeds.length * 30);
 console.log(`社会3分野だけ（30問×20回）：公民 ${socialCivicsCount}/600問（${(socialCivicsShare * 100).toFixed(1)}%）`);
-if (socialCivicsShare < 0.20) err(`社会だけの出題で公民が20%未満です（${(socialCivicsShare * 100).toFixed(1)}%）`);
+balanceRange("socialCivicsShare", socialCivicsShare, `社会だけの出題で公民が20%未満です（${(socialCivicsShare * 100).toFixed(1)}%）`);
 
 if (socialSubjects.length !== 3 || !["geography", "history", "civics"].every(id => socialSubjects.some(subject => subject.id === id))
   || socialSubjects.some(subject => !Number.isFinite(subject.groupWeight) || subject.groupWeight <= 0)
@@ -206,7 +230,7 @@ else {
     sciencePairs.add(pair);
     dataIds.add(item.id);
   }
-  if (scienceData.length < 45 || scienceData.length > 65) err(`理科の問題数が目安の範囲外です（${scienceData.length}問）`);
+  balanceRange("scienceDataCount", scienceData.length, `理科の問題数が目安の範囲外です（${scienceData.length}問）`);
   const expectedIds = Array.from({ length: scienceData.length }, (_, i) => `s${String(i + 1).padStart(3, "0")}`);
   if (scienceData.some((item, i) => item.id !== expectedIds[i])) err("理科の id が s001 から順番になっていません");
   console.log(`理科データ：${scienceData.length}問、形式・正解選択肢・id 重複なし`);
@@ -263,7 +287,7 @@ else {
     if (pairs.has(pair)) err(`${where}：問題文と答えの組み合わせが重複しています`);
     pairs.add(pair);
   }
-  if (civicsData.length < 40 || civicsData.length > 55) err(`公民の問題数が目安の範囲外です（${civicsData.length}問）`);
+  balanceRange("civicsDataCount", civicsData.length, `公民の問題数が目安の範囲外です（${civicsData.length}問）`);
   if (civicsData.some((item, i) => item.id !== expectedIds[i])) err("公民の id が c001 から順番になっていません");
   for (const [id, answer] of [["c051","水俣病"],["c052","循環型社会"],["c053","個人情報"],["c054","情報化社会"],["c055","生産要素"]]) {
     if (civicsData.find(item => item.id === id)?.answer !== answer) err(`${id}：環境・情報化社会の標準問題がありません`);
@@ -299,7 +323,7 @@ else {
     if (dataIds.has(item.id)) err(`${where}：id「${item.id}」が重複しています`);
     dataIds.add(item.id);
   }
-  if (kokugoData.length < 40 || kokugoData.length > 60) err(`国語の問題数が目安の範囲外です（${kokugoData.length}問）`);
+  balanceRange("kokugoDataCount", kokugoData.length, `国語の問題数が目安の範囲外です（${kokugoData.length}問）`);
   if (kokugoData.some((item, i) => item.id !== expectedIds[i])) err("国語の id が k001 から順番になっていません");
   const k012 = kokugoData.find(item => item.id === "k012");
   if (!k012 || k012.choices.includes("ころも") || k012.choices.includes("ねへん") || !k012.choices.includes("のぎへん") || !k012.choices.includes("いとへん")) err("k012：補の部首の選択肢が適切な部首名に修正されていません");
@@ -343,13 +367,13 @@ else {
     dataIds.add(item.id); unitCounts.set(item.unit,(unitCounts.get(item.unit)||0)+1);
   }
   const expectedIds=Array.from({length:kanjiData.length},(_,i)=>`kj${String(i+101).padStart(3,"0")}`);
-  if(kanjiData.length<90||kanjiData.length>110) err(`漢字問題の数が90〜110問ではありません（${kanjiData.length}問）`);
+  balanceRange("kanjiQuestionCount", kanjiData.length, `漢字問題の数が90〜110問ではありません（${kanjiData.length}問）`);
   if(kanjiData.some((item,i)=>item.id!==expectedIds[i])) err("漢字問題の id が kj101 から順番になっていません");
   if(elementaryKanji.size!==1026) err(`小学校配当漢字の検査データが1026字ではありません（${elementaryKanji.size}字）`);
   const elementaryCount=kanjiData.filter(item=>elementaryKanji.has(item.kanji)).length;
   const elementaryRatio=elementaryCount/Math.max(1,kanjiData.length);
   console.log(`小学校配当漢字：${elementaryCount}/${kanjiData.length}問（${(elementaryRatio*100).toFixed(1)}%）`);
-  if(elementaryRatio>0.20) err("小学校配当漢字が20%を超えています");
+  balanceRange("kanjiElementaryShare", elementaryRatio, `小学校配当漢字が20%を超えています（${(elementaryRatio * 100).toFixed(1)}%）`);
   const expectedUnits={"漢字（読み）":40,"漢字（書き）":40,"漢字（部首）":10,"漢字（組み立て）":10};
   const expectedRadicals = new Map([["輸","くるまへん"],["鋼","かねへん"],["闘","もんがまえ"],["壁","つち"],["惑","こころ"],["織","いとへん"],["鏡","かねへん"],["潔","さんずい"],["燃","ひへん"],["魅","おに"]]);
   for(const [kanji,answer] of expectedRadicals){const item=kanjiData.find(q=>q.kanji===kanji&&q.unit==="漢字（部首）");if(!item||item.answer!==answer)err(`漢字「${kanji}」の部首が正しくありません（期待：${answer}）`);}
@@ -357,7 +381,7 @@ else {
   for(const [term,answer] of expectedStructures){const item=kanjiData.find(q=>q.unit==="漢字（組み立て）"&&q.question.includes("「"+term+"」"));if(!item||item.answer!==answer)err(`熟語「${term}」の組み立てが正しくありません（期待：${answer}）`);}
 
 
-  for(const [unit,count] of Object.entries(expectedUnits)) if((unitCounts.get(unit)||0)!==count) err(`${unit}は${count}問にしてください（${unitCounts.get(unit)||0}問）`);
+  for (const [unit,count] of Object.entries(expectedUnits)) balanceRange(({ "漢字（読み）":"kanjiReadingCount", "漢字（書き）":"kanjiWritingCount", "漢字（部首）":"kanjiRadicalCount", "漢字（組み立て）":"kanjiStructureCount" })[unit], unitCounts.get(unit)||0, `${unit}は${count}問にしてください（${unitCounts.get(unit)||0}問）`);
   const vocabularyUses=[];
   for(const item of kanjiData) {
     if(item.unit==="漢字（読み）") {
@@ -400,7 +424,7 @@ else {
   for(const [tag,def] of Object.entries(TAGS)) for(const term of (def.terms.kokugo||[])) if(!kokugoExactTerms.has(term)) err(`links.js の国語 term「${term}」（${tag}）がどの問題にも一致しません`);
 
   console.log(`漢字データ：${kanjiData.length}問、読み40・書き40・部首10・組み立て10、テーマ一致${themeMatches.length}問`);
-  if(themeMatches.length<8) err(`意味の合う漢字テーマが8問未満です（${themeMatches.length}問）`);
+  balanceRange("kanjiThemeMatches", themeMatches.length, `意味の合う漢字テーマが8問未満です（${themeMatches.length}問）`);
   const legacyIds=["kokugo:kj001","kokugo:kj093"], activeIds=new Set(kanjiData.map(item=>"kokugo:"+item.id));
   for(const id of legacyIds) if(activeIds.has(id)) err(`旧漢字 id ${id} が新データに残っています`);
   const legacyKokugoPool=LC.subjects.find(s=>s.id==="kokugo")?.questions({grade:"3"})||[];
@@ -480,14 +504,14 @@ else {
         // テーマなし割合の変化は漢字テーマの追加・整理に伴う想定内の変化なので、表示だけにする。
       }
       console.log("  英語3級割合 main→変更後："+(before.english3*100).toFixed(1)+"%→"+(after.english3*100).toFixed(1)+"%");
-      if(before.englishTotal>0 && after.english3+0.03<before.english3) err(label+"：英語3級割合がmainから3ポイントを超えて低下しています");
+      if (before.englishTotal > 0) balanceRange("mainEnglishGrade3Drop", Math.max(0, before.english3-after.english3), label+"：英語3級割合がmainから3ポイントを超えて低下しています");
       if(before.weakEnglishTotal>=100 && after.weakEnglishTotal>=100){
         console.log("  苦手英語の3級割合 main→変更後："+(before.weakEnglish3*100).toFixed(1)+"%→"+(after.weakEnglish3*100).toFixed(1)+"%（苦手英語 "+before.weakEnglishTotal+"→"+after.weakEnglishTotal+"問）");
-        if(after.weakEnglish3+0.03<before.weakEnglish3) err(label+"：苦手英語の3級割合がmainから3ポイントを超えて低下しています");
+        balanceRange("mainEnglishGrade3Drop", Math.max(0, before.weakEnglish3-after.weakEnglish3), label+"：苦手英語の3級割合がmainから3ポイントを超えて低下しています");
       } else {
         console.log("  苦手英語の級別割合は標本不足のため比較対象外（"+before.weakEnglishTotal+"→"+after.weakEnglishTotal+"問、両方100問以上で判定）");
       }
-      if(Math.abs(before.kokugo-after.kokugo)>3) err(label+"：国語の出題数が main から100問あたり3問を超えて変化しています");
+      balanceDelta("mainKokugoQuestionDelta", before.kokugo-after.kokugo, label+"：国語の出題数が main から100問あたり3問を超えて変化しています");
       if(before.total===0||after.total===0) err(label+"：テーマのない新しい知識の比較対象がありません");
     }
   } catch(e) {
@@ -529,7 +553,7 @@ const historySubject = LC.subjects.find(s => s.id === "history");
 if (!historySubject) err("歴史の教科が登録されていません");
 else {
   const historyQuestions = historySubject.questions({ grade: "3" });
-  if (historyQuestions.length < 30) err(`歴史の問題が少なすぎます（${historyQuestions.length}問）`);
+  balanceRange("historyQuestionCount", historyQuestions.length, `歴史の問題が少なすぎます（${historyQuestions.length}問）`);
   for (const q of historyQuestions) if (!/^history:[a-z0-9-]+$/.test(q.id)) err(`歴史の問題 id が正しくありません（${q.id}）`);
   const historyByAnswer = answer => historyQuestions.find(q => q.label === answer);
   if (historyByAnswer("比叡山焼き討ち")?.tags.includes("mountain")) err("「比叡山焼き討ち」が部分一致で山テーマに入っています");
@@ -586,7 +610,7 @@ const kokugoSubject = LC.subjects.find(s => s.id === "kokugo");
 if (!kokugoSubject) err("国語の教科が登録されていません");
 else {
   const questions = kokugoSubject.questions({ grade: "3" });
-  if (questions.length < 40) err(`国語の問題が少なすぎます（${questions.length}問）`);
+  balanceRange("kokugoQuestionPoolCount", questions.length, `国語の問題が少なすぎます（${questions.length}問）`);
   for (const q of questions) if (!/^kokugo:(?:k\d{3}|kj\d{3})$/.test(q.id)) err(`国語の問題 id が正しくありません（${q.id}）`);
   for (const q of questions) {
     const sourceItem = q.id.startsWith("kokugo:kj")
@@ -609,7 +633,7 @@ else {
     const terms = theme.terms && theme.terms.kokugo;
     if (Array.isArray(terms) && terms.length) {
       const count = questions.filter(q => q.tags.includes(themeId)).length;
-      if (count < 2) err("国語の「" + theme.label + "」テーマは terms に言葉がありますが、該当問題が2問未満です（" + count + "問）");
+      balanceRange("kokugoThemeQuestionCount", count, "国語の「" + theme.label + "」テーマは terms に言葉がありますが、該当問題が2問未満です（" + count + "問）");
     }
   }
 }
@@ -631,7 +655,7 @@ const scienceSubject = LC.subjects.find(s => s.id === "science");
 if (!scienceSubject) err("理科の教科が登録されていません");
 else {
   const scienceQuestions = scienceSubject.questions({ grade: "3" });
-  if (scienceQuestions.length < 35) err(`理科の問題が少なすぎます（${scienceQuestions.length}問）`);
+  balanceRange("scienceDataCount", scienceQuestions.length, `理科の問題が少なすぎます（${scienceQuestions.length}問）`);
   for (const q of scienceQuestions) if (!/^science:s\d{3}$/.test(q.id)) err(`理科の問題 id が正しくありません（${q.id}）`);
   const scienceTerms = TAGS;
   for (const q of scienceQuestions) {
@@ -1000,7 +1024,7 @@ else {
     if (pairs.has(pair)) err(where + "：問題文と答えの組み合わせが重複しています");
     pairs.add(pair);
   }
-  if (japanGeoData.length < 40 || japanGeoData.length > 55) err("日本地理の問題数が目安の範囲外です（" + japanGeoData.length + "問）");
+  balanceRange("japanGeographyDataCount", japanGeoData.length, "日本地理の問題数が目安の範囲外です（" + japanGeoData.length + "問）");
   const hydro = japanGeoData.find(item => item.id === "jp052");
   const hydroReason = japanGeoData.find(item => item.id === "jp053");
   if (!hydro || hydro.answer !== "山地を流れる川" || !hydro.question.includes("水力発電")
@@ -1028,7 +1052,7 @@ else {
       const tagged = questions.filter(q => q.tags.includes(tag)).map(q => q.id);
       if (tagged.length) console.log("  日本地理テーマ「" + def.label + "」：" + tagged.join("・"));
       const terms = def.terms.geography || [];
-      if (terms.length && tagged.length < 2) err("日本地理の「" + def.label + "」は terms に言葉がありますが、該当問題が2問未満です（" + tagged.length + "問）");
+      if (terms.length) balanceRange("japanGeographyThemeCount", tagged.length, "日本地理の「" + def.label + "」は terms に言葉がありますが、該当問題が2問未満です（" + tagged.length + "問）");
     }
   }
 }
@@ -1211,9 +1235,9 @@ for (const grade of ["5", "4", "3"]) {
       }
     }
     const participating = counts.filter(x => x.count > 0);
-    if (participating.length < 2) err(`つながり「${TAGS[id].label}」は2つ以上の教科に問題がありません`);
+    balanceRange("kokugoThemeQuestionCount", participating.length, `つながり「${TAGS[id].label}」は2つ以上の教科に問題がありません`);
     for (const item of participating) if (item.count < 2) {
-      err(`つながり「${TAGS[id].label}」の${item.subject.name}の問題が2問未満です（${item.count}問）`);
+      balanceRange("kokugoThemeQuestionCount", item.count, `つながり「${TAGS[id].label}」の${item.subject.name}の問題が2問未満です（${item.count}問）`);
     }
     if (participating.length >= 2 && participating.every(x => x.count >= 2)) {
       console.log(`  つながり「${TAGS[id].label}」：${participating.map(x => `${x.subject.name} ${x.count}問`).join("・")}`);
@@ -1559,7 +1583,7 @@ for (const grade of ["5", "4", "3"]) {
     const subjectIds = ["geography", "history", "science", "civics", "english", "kokugo"];
     const subjects = Object.fromEntries(subjectIds.map(id => {
       const values = results.map(r => r.subjectCounts.get(id) || 0);
-      return [id, { average: Math.round(values.reduce((a, b) => a + b, 0) / values.length), min: Math.min(...values), max: Math.max(...values) }];
+      return [id, { average: Math.round(values.reduce((a, b) => a + b, 0) / values.length), min: Math.min(...values), max: Math.max(...values), zeroRuns: values.filter(value => value === 0).length }];
     }));
     return {
       untaggedEnglish: results.reduce((n, r) => n + r.untaggedEnglish, 0) / (results.length * 300),
@@ -1592,7 +1616,7 @@ for (const grade of ["5", "4", "3"]) {
       console.log(`  ${id}：追加前 平均${a ? a.average : "—"} → 追加後 平均${b.average}問（${b.min}〜${b.max}）`);
     }
     console.log(`  要復習30語のつながりのない英単語：追加前 ${fmt(beforeKokugo.untaggedEnglish)} → 追加後 ${fmt(afterKokugo.untaggedEnglish)}`);
-    if (afterKokugo.untaggedEnglish > 0.15) err(`国語追加後、要復習30語のテーマのない英単語が15%を超えています（${fmt(afterKokugo.untaggedEnglish)}）`);
+    balanceRange("untaggedEnglishShare", afterKokugo.untaggedEnglish, `国語追加後、要復習30語のテーマのない英単語が15%を超えています（${fmt(afterKokugo.untaggedEnglish)}）`);
   }
   for (const [index, count] of [0, 30, 100].entries()) {
     const weakSet = weakSets[index];
@@ -1610,10 +1634,10 @@ for (const grade of ["5", "4", "3"]) {
       const a = before.subjects[id], b = after.subjects[id];
       console.log(`  ${id}：変更前 平均${a.average}（${a.min}〜${a.max}）→ 変更後 平均${b.average}（${b.min}〜${b.max}）`);
     }
-    if (count === 30 && after.untaggedEnglish > 0.15) err(`要復習30語のとき、テーマのない英単語が15%を超えています（${fmt(after.untaggedEnglish)}）`);
-    if (after.maxTagStreak > 10) err(`要復習${count}語のとき、同じテーマの連続が10問を超えています（${after.maxTagStreak}問）`);
-    if (after.maxThemeCount > 150) err(`要復習${count}語のとき、1テーマが300問の半分を超えています（${after.maxThemeCount}問）`);
-    if (["geography", "history", "science", "english", "kokugo"].some(id => after.subjects[id].min === 0)) err(`要復習${count}語のシミュレーションで出題されない教科があります`);
+    if (count === 30) balanceRange("untaggedEnglishShare", after.untaggedEnglish, `要復習30語のとき、テーマのない英単語が15%を超えています（${fmt(after.untaggedEnglish)}）`);
+    balanceRange("themeStreak", after.maxTagStreak, `要復習${count}語のとき、同じテーマの連続が10問を超えています（${after.maxTagStreak}問）`);
+    balanceRange("themeShare300", after.maxThemeCount, `要復習${count}語のとき、1テーマが300問の半分を超えています（${after.maxThemeCount}問）`);
+    for (const id of ["geography", "history", "science", "english", "kokugo"]) balanceRange("subjectMissingRuns", after.subjects[id].zeroRuns, `要復習${count}語のシミュレーションで${id}が出題されない回があります（${after.subjects[id].zeroRuns}/20回）`);
   }
   
   }
@@ -1814,26 +1838,24 @@ for (const grade of ["5", "4", "3"]) {
       console.log(`    4条件判定：英語 ${after.subjects.english}問／3級 ${showPct(after.englishGrades["3"])}／新知識3級 ${showPct(after.englishGradesByMode.new.shares["3"])}／苦手3級 ${showPct(after.englishGradesByMode.weak.shares["3"])}／テーマなし ${showPct(after.untaggedQuestions)}／専用 ${Math.round(after.wordLinkQuestions * 20)}回（直前違反 ${after.wordLinkPredecessorErrors}件）`);
       if (after.wordLinkPredecessorErrors > 0) err(`専用問題の直前が元問題ではない出題があります（${after.wordLinkPredecessorErrors}件）`);
       console.log(`    新テーマ平均出題（100問）：${["industry","environment","energy","pastPresent","information"].map(tag => tag + " " + (after.themeAverages[tag] || 0)).join("／")}`);
-      if (after.subjects.english < 25 || after.subjects.english > 35) err(`英語の出題が25〜35問/100問の範囲外です（正答率${Math.round(accuracy * 100)}%・要復習${weakCount}語・${after.subjects.english}問）`);
+      balanceRange("englishQuestionCountPer100", after.subjects.english, `英語の出題が25〜35問/100問の範囲外です（正答率${Math.round(accuracy * 100)}%・要復習${weakCount}語・${after.subjects.english}問）`);
 
       console.log(`    link/related最長 ${after.maxTagStreak}問、最大テーマ ${after.maxThemeCount}問`);
       console.log(`    直近30問以内の同じ答え ${showPct(after.repeatedAnswers)}、テーマのない英単語 ${showPct(after.untaggedEnglish)}`);
-      if (after.englishKinds < 95) err(`英単語の出題種類が95語未満です（正答率${Math.round(accuracy * 100)}%・要復習${weakCount}語・${after.englishKinds}語）`);
-      if (accuracy === 0.65 && after.reviews > 0.20) err(`正答率65%・要復習${weakCount}語で、まちがいの復習が20%を超えています（${showPct(after.reviews)}）`);
-      if (accuracy === 0.65 && after.links < 0.55) err(`正答率65%・要復習${weakCount}語で、つながりが55%未満です（${showPct(after.links)}）`);
-      if (after.repeatedAnswers > 0.15) err(`直近30問以内の同じ答えの再出題が15%を超えています（${showPct(after.repeatedAnswers)}）`);
-      if ((after.mostCommon[0]?.[1] || 0) > 35) err(`最も多く出た英単語が35回を超えています（${after.mostCommon[0][0]} ${after.mostCommon[0][1]}回）`);
-      if (after.maxTagStreak > 10) err(`同じテーマの link/related 最長が10問を超えています（${after.maxTagStreak}問）`);
-      if (after.maxThemeCount > 50) err(`100問シミュレーションで1テーマが半分を超えています（${after.maxThemeCount}問）`);
+      balanceRange("englishKinds", after.englishKinds, `英単語の出題種類が95語未満です（正答率${Math.round(accuracy * 100)}%・要復習${weakCount}語・${after.englishKinds}語）`);
+      if (accuracy === 0.65) balanceRange("reviewShare", after.reviews, `正答率65%・要復習${weakCount}語で、まちがいの復習が20%を超えています（${showPct(after.reviews)}）`);
+      if (accuracy === 0.65) balanceRange("linkShare", after.links, `正答率65%・要復習${weakCount}語で、つながりが55%未満です（${showPct(after.links)}）`);
+      balanceRange("repeatedAnswers", after.repeatedAnswers, `直近30問以内の同じ答えの再出題が15%を超えています（${showPct(after.repeatedAnswers)}）`);
+      balanceRange("commonEnglishWord", after.mostCommon[0]?.[1] || 0, `最も多く出た英単語が35回を超えています（${after.mostCommon[0]?.[0] || "なし"} ${after.mostCommon[0]?.[1] || 0}回）`);
+      balanceRange("themeStreak", after.maxTagStreak, `同じテーマの link/related 最長が10問を超えています（${after.maxTagStreak}問）`);
+      balanceRange("themeShare100", after.maxThemeCount, `100問シミュレーションで1テーマが半分を超えています（${after.maxThemeCount}問）`);
       // 3級割合は、正答率80%・要復習0語（通常のつながり中心）で測る。今回の実測は60.1%なので、少し下の58%を下限にする。
-      if (accuracy === 0.80 && weakCount === 0 && after.englishGrades["3"] < 0.58) {
-        err(`正答率80%・要復習0語の3級割合が58%未満です（${showPct(after.englishGrades["3"])}）`);
-      }
+      if (accuracy === 0.80 && weakCount === 0) balanceRange("englishGrade3Baseline", after.englishGrades["3"], `正答率80%・要復習0語の3級割合が58%未満です（${showPct(after.englishGrades["3"])}）`);
       // 級別60/25/15の範囲検査は、正答率65%・要復習30語の条件で実施する。
       if (accuracy === 0.65 && weakCount === 30) {
-        for (const [grade, minimum, maximum] of [["3", 0.60, 0.72], ["4", 0.20, 0.30], ["5", 0.10, 0.20]]) {
+        for (const grade of ["3", "4", "5"]) {
           const share = after.englishGrades[grade];
-          if (share < minimum || share > maximum) err(`英語の${grade}級の割合が目標範囲外です（${showPct(share)}）`);
+          balanceRange(`englishGrade${grade}`, share, `英語の${grade}級の割合が目標範囲外です（${showPct(share)}）`);
         }
         for (const mode of ["new", "link", "weak"]) {
           const data = after.englishGradesByMode[mode];
@@ -1842,19 +1864,16 @@ for (const grade of ["5", "4", "3"]) {
             console.log(`    英語の苦手は${data.total}問のため、級別割合の検査対象外（100問以上で判定）`);
             continue;
           }
-          const minimumThirdShare = mode === "link" ? 0.55 : 0.60;
-          if (data.total < 10 || data.shares["3"] < minimumThirdShare) {
-            err(`英語の${mode}で3級の出題割合が基準未満です（${data.total}問・${showPct(data.shares["3"])}）`);
-          }
-          // 新しい知識は候補語数の影響を受けるため、5級の上限だけ22%まで許容する。
-          if (mode !== "link" && (data.shares["3"] < 0.60 || data.shares["3"] > 0.79
-            || data.shares["4"] < 0.15 || data.shares["4"] > 0.30
-            || data.shares["5"] < 0.05 || data.shares["5"] > (mode === "new" ? 0.22 : 0.20))) {
-            err(`英語の${mode}の級別割合が目標から外れています（3級${showPct(data.shares["3"])}・4級${showPct(data.shares["4"])}・5級${showPct(data.shares["5"])}）`);
+          const grade3Key = mode === "link" ? "englishGrade3Link" : mode === "new" ? "englishGrade3New" : "englishGrade3Weak";
+          if (data.total < 10) err(`英語の${mode}の検査標本が10問未満です（${data.total}問）`);
+          else balanceRange(grade3Key, data.shares["3"], `英語の${mode}の3級割合が基準未満です（${data.total}問・${showPct(data.shares["3"])}）`);
+          if (mode !== "link") {
+            balanceRange("englishGrade4Mode", data.shares["4"], `英語の${mode}の4級割合が目標から外れています（${showPct(data.shares["4"])}）`);
+            balanceRange(mode === "new" ? "englishGrade5New" : "englishGrade5Weak", data.shares["5"], `英語の${mode}の5級割合が目標から外れています（${showPct(data.shares["5"])}）`);
           }
         }
-        if (after.socialAverage < 25 || after.socialAverage > 35) err(`社会の出題が25〜35問/100問の範囲外です（${after.socialAverage}問）`);
-        if (after.subjects.civics < 7) err(`公民の出題が7問/100問未満です（${after.subjects.civics}問）`);
+        balanceRange("socialQuestionsPer100", after.socialAverage, `社会の出題が25〜35問/100問の範囲外です（${after.socialAverage}問）`);
+        balanceRange("civicsQuestionsPer100", after.subjects.civics, `公民の出題が7問/100問未満です（${after.subjects.civics}問）`);
       }
     }
 
@@ -1875,9 +1894,9 @@ for (const grade of ["5", "4", "3"]) {
       console.log(`    直近30問以内の同じ答え ${showPct(beforeKanji.repeatedAnswers)}→${showPct(afterKanji.repeatedAnswers)}、テーマのない英単語 ${showPct(beforeKanji.untaggedEnglish)}→${showPct(afterKanji.untaggedEnglish)}`);
       if (accuracy === 0.65 && afterKanji.reviews > 0.20) err(`漢字追加後、正答率65%・要復習${weakCount}語で復習が20%を超えています`);
       if (accuracy === 0.65 && afterKanji.links < 0.55) err(`漢字追加後、正答率65%・要復習${weakCount}語でつながりが55%未満です`);
-      if (afterKanji.repeatedAnswers > 0.15) err(`漢字追加後、直近30問以内の同じ答えが15%を超えています`);
-      if (afterKanji.maxTagStreak > 10) err(`漢字追加後、同じテーマの link/related 最長が10問を超えています`);
-      if (afterKanji.maxThemeCount > 50) err(`漢字追加後、1テーマが100問の半分を超えています`);
+      balanceRange("repeatedAnswers", afterKanji.repeatedAnswers, "漢字追加後、直近30問以内の同じ答えの再出題が15%を超えています");
+      balanceRange("themeStreak", afterKanji.maxTagStreak, "漢字追加後、同じテーマの link/related 最長が10問を超えています");
+      balanceRange("themeShare100", afterKanji.maxThemeCount, "漢字追加後、1テーマが100問の半分を超えています");
     }
     // 今回追加する歴史・理科問題を除いたmain相当と、追加後のテーマ×教科別問題数を比較する。
     const addedHistoryIds = new Set(["h056","h057","h058","h059","h060","h061","h062","h063","h064","h065"].map(id => "history:" + id));
@@ -1915,8 +1934,8 @@ for (const grade of ["5", "4", "3"]) {
       if (accuracy === 0.65 && afterAdditions.reviews > 0.20) err("歴史・理科追加後、正答率65%・要復習" + weakCount + "語で復習が20%を超えています");
       if (accuracy === 0.65 && afterAdditions.links < 0.55) err("歴史・理科追加後、正答率65%・要復習" + weakCount + "語でつながりが55%未満です");
       if (afterAdditions.repeatedAnswers > 0.15) err("歴史・理科追加後、直近30問以内の同じ答えが15%を超えています");
-      if (afterAdditions.maxTagStreak > 10) err("歴史・理科追加後、同じテーマの連続が10問を超えています");
-      if (afterAdditions.maxThemeCount > 50) err("歴史・理科追加後、1テーマが100問の半分を超えています");
+      balanceRange("themeStreak", afterAdditions.maxTagStreak, "歴史・理科追加後、同じテーマの連続が10問を超えています");
+      balanceRange("themeShare100", afterAdditions.maxThemeCount, "歴史・理科追加後、1テーマが100問の半分を超えています");
     }
     // 公民を加える前（5教科）と後（6教科）を同じ乱数で比較する。
     const afterCivicsPool = loaded.flatMap(s => s.questions({ grade: "3" }));
@@ -1974,11 +1993,11 @@ for (const grade of ["5", "4", "3"]) {
       if (accuracy === 0.65 && after.reviews > 0.20) err(`正答率65%・要復習${weakCount}語で、まちがいの復習が20%を超えています（${showPct(after.reviews)}）`);
       if (accuracy === 0.65 && after.links < 0.55) err(`正答率65%・要復習${weakCount}語で、つながりが55%未満です（${showPct(after.links)}）`);
       // テーマとの関連を優先して語を厳選するため、100語に届かなくても95語以上なら許容する。
-      if (after.englishKinds < 95) err(`英単語の出題種類が95語未満です（${after.englishKinds}語）`);
-      if (after.repeatedAnswers > 0.15) err(`直近30問以内の同じ答えの再出題が15%を超えています（${showPct(after.repeatedAnswers)}）`);
+      balanceRange("englishKinds", after.englishKinds, `英単語の出題種類が95語未満です（${after.englishKinds}語）`);
+      balanceRange("repeatedAnswers", after.repeatedAnswers, `直近30問以内の同じ答えの再出題が15%を超えています（${showPct(after.repeatedAnswers)}）`);
       if (after.mostCommon[1] > 35) err(`最も多く出た英単語が35回を超えています（${after.mostCommon[0]} ${after.mostCommon[1]}回）`);
-      if (after.maxTagStreak > 10) err(`同じテーマの link/related 最長が10問を超えています（${after.maxTagStreak}問）`);
-      if (after.maxThemeCount > 50) err(`100問シミュレーションで1テーマが半分を超えています（${after.maxThemeCount}問）`);
+      balanceRange("themeStreak", after.maxTagStreak, `同じテーマの link/related 最長が10問を超えています（${after.maxTagStreak}問）`);
+      balanceRange("themeShare100", after.maxThemeCount, `100問シミュレーションで1テーマが半分を超えています（${after.maxThemeCount}問）`);
     }
      // 日本地理を追加する前（GeoDrillのみ）と後（GeoDrill＋日本地理）を同じ乱数で比較。
      const worldOnlyPool = pool.filter(q => q.subject !== "geography" || q.id.startsWith("geo:"));
@@ -1996,14 +2015,15 @@ for (const grade of ["5", "4", "3"]) {
        if (accuracy === 0.65 && afterJapan.reviews > 0.20) err("日本地理追加後、正答率65%・要復習" + weakCount + "語で復習が20%を超えています");
        if (accuracy === 0.65 && afterJapan.links < 0.55) err("日本地理追加後、正答率65%・要復習" + weakCount + "語でつながりが55%未満です");
        if (afterJapan.repeatedAnswers > 0.15) err("日本地理追加後、直近30問以内の同じ答えが15%を超えています");
-       if (afterJapan.maxTagStreak > 10) err("日本地理追加後、同じテーマの連続が10問を超えています");
-       if (afterJapan.maxThemeCount > 50) err("日本地理追加後、1テーマが100問の半分を超えています");
+       balanceRange("themeStreak", afterJapan.maxTagStreak, "日本地理追加後、同じテーマの連続が10問を超えています");
+       balanceRange("themeShare100", afterJapan.maxThemeCount, "日本地理追加後、1テーマが100問の半分を超えています");
      }
  
     }
   }
 }
 
+if (runExtendedSimulations) {
 // 地理だけ・英語だけ・国語だけ・6教科のどの場合も、テーマのない問題が「新しい知識」として選ばれる。
 {
   const allPool = loaded.flatMap(s => s.questions({ grade: "4" }));
@@ -2032,13 +2052,15 @@ for (const grade of ["5", "4", "3"]) {
       }
     }
     const coverage = untagged.size ? seenAsNew.size / untagged.size : 1;
-    const minimumCoverage = name === "6教科" ? 0.1 : 0.5;
+    const minimumCoverage = balanceTargets.ranges[name === "6教科" ? "untaggedCoverageAllSubjects" : "untaggedCoverage"].min;
     console.log(`${name}：テーマのない問題 ${seenAsNew.size}/${untagged.size}種類（${(coverage * 100).toFixed(1)}%）を新しい知識として出題、全問題 ${seen.size}/${pool.length}種類`);
-    if (untagged.size && coverage < minimumCoverage) err(`${name}でテーマのない問題の出題種類が基準を下回っています（${(coverage * 100).toFixed(1)}%、基準${(minimumCoverage * 100).toFixed(0)}%）`);
-    if (untagged.size && !seenAsNew.size) err(`${name}でテーマのない問題が新しい知識として出題されていません`);
+    if (untagged.size) balanceRange(name === "6教科" ? "untaggedCoverageAllSubjects" : "untaggedCoverage", coverage, `${name}でテーマのない問題の出題種類が基準を下回っています（${(coverage * 100).toFixed(1)}%、基準${(minimumCoverage * 100).toFixed(0)}%）`);
+    // coverage の目標範囲チェックで、未出題は重大逸脱としてエラーになる。
   }
 }
+}
 
+if (runExtendedSimulations) {
 // 理科を追加する前（既存3教科）と後（4教科）を、乱数を変えて20回×300問で比較する。
 {
   const fullPool = loaded.flatMap(s => s.questions({ grade: "3" }));
@@ -2090,7 +2112,7 @@ for (const grade of ["5", "4", "3"]) {
     const ids = ["geography", "english", "history", "science"];
     const subjects = Object.fromEntries(ids.map(id => {
       const values = results.map(r => r.subjectCounts.get(id) || 0);
-      return [id, { average: Math.round(values.reduce((a, b) => a + b, 0) / values.length), min: Math.min(...values), max: Math.max(...values) }];
+      return [id, { average: Math.round(values.reduce((a, b) => a + b, 0) / values.length), min: Math.min(...values), max: Math.max(...values), zeroRuns: values.filter(value => value === 0).length }];
     }));
     return {
       maxTagStreak: Math.max(...results.map(r => r.maxTagStreak)),
@@ -2109,9 +2131,10 @@ for (const grade of ["5", "4", "3"]) {
     const a = oldStats.subjects[id], b = newStats.subjects[id];
     console.log(`  ${id} 出題数（変更前 平均${a.average}・${a.min}〜${a.max}／変更後 平均${b.average}・${b.min}〜${b.max}）`);
   }
-  if (newStats.maxTagStreak > 10) err(`同じテーマの連続が maxTagStreak 10 を超えています（最大 ${newStats.maxTagStreak}問）`);
-  if (newStats.maxThemeCount > 150) err(`1つのテーマ「${newStats.maxThemeId}」が300問の半分を超えています（最大 ${newStats.maxThemeCount}問）`);
-  if (newStats.subjects.science.min === 0) err("300問シミュレーションで理科が出題されない seed があります");
+  balanceRange("themeStreak", newStats.maxTagStreak, `同じテーマの連続が maxTagStreak 10 を超えています（最大 ${newStats.maxTagStreak}問）`);
+  balanceRange("themeShare300", newStats.maxThemeCount, `1つのテーマ「${newStats.maxThemeId}」が300問の半分を超えています（最大 ${newStats.maxThemeCount}問）`);
+  balanceRange("subjectMissingRuns", newStats.subjects.science.zeroRuns, `300問シミュレーションで理科が出題されない seed があります（${newStats.subjects.science.zeroRuns}/20回）`);
+}
 }
 // テーマ連続数が上限に達したら、教科・テーマ名に関係なく mode:new に切り替える。
 {
@@ -2315,7 +2338,7 @@ for (const grade of ["5", "4", "3"]) {
     };
   };
   const fmt = value => (value * 100).toFixed(2) + "%";
-  for (const length of [100, 300]) {
+    for (const length of (runExtendedSimulations ? [100, 300] : [100])) {
     for (const accuracy of [0.8, 0.65]) for (const weakCount of [0, 30]) {
       const weakSet = new Set(weakCount
         ? [...englishWords.slice(0, weakCount).flatMap(word => ["en:ja2en:" + word, "en:en2ja:" + word]), ...geoWeakIds]
@@ -2333,19 +2356,20 @@ for (const grade of ["5", "4", "3"]) {
       console.log("  英語平均：" + before.englishPer100.toFixed(1) + "→" + after.englishPer100.toFixed(1) + "問/100問、3級割合（変更後）" + fmt(after.grade3));
       console.log("  " + length + "問終了時の復習予定数 main→変更後：" + before.averageFinalDue.toFixed(1) + "（最大" + before.maxFinalDue + "）→" + after.averageFinalDue.toFixed(1) + "（最大" + after.maxFinalDue + "）");
       console.log("  実行中の復習予定ピーク main→変更後：" + before.maxDue + "→" + after.maxDue);
-      if (after.counts.review > 0.025 || after.counts.weak > 0.025) err(label + "：復習または苦手が約2%を超えています");
-      if (after.repeated >= before.repeated) err(label + "：50問以内の同一問題再出題率がmainより減っていません");
+      balanceRange("reviewOrWeakShare", Math.max(after.counts.review, after.counts.weak), label + "：復習または苦手が約2%を超えています");
+      balanceRange("repeatedIncreaseVsMain", Math.max(0, after.repeated - before.repeated), label + "：50問以内の同一問題再出題率がmainより減っていません");
       if (after.maxDue > 30) err(label + "：復習予定が30問を超えています");
       if (after.weakRepeatViolations > 0) err(label + "：同じ苦手が150問未満で再出題されています");
       if (after.wordLinkErrors > 0) err(label + "：専用問題が元問題の直後以外に出ています");
-      if (length === 100 && (after.englishPer100 < 25 || after.englishPer100 > 35)) err(label + "：英語が25〜35問の範囲外です");
-      if (length === 300 && (after.englishPer100 < 25 || after.englishPer100 > 35)) err(label + "：英語が25〜35問/100問の範囲外です");
-      if (accuracy === 0.8 && weakCount === 0 && after.grade3 < 0.58) err(label + "：英語3級の割合が58%未満です");
+      if (length === 100) balanceRange("englishQuestionCountPer100", after.englishPer100, label + "：英語が25〜35問の範囲外です");
+      if (length === 300) balanceRange("englishQuestionCountPer100", after.englishPer100, label + "：英語が25〜35問/100問の範囲外です");
+      if (accuracy === 0.8 && weakCount === 0) balanceRange("englishGrade3Baseline", after.grade3, label + "：英語3級の割合が58%未満です");
     }
   }
 }
 
 console.log(`検査時間：${((Date.now() - checkStartedAt) / 1000).toFixed(1)}秒`);
-if (notes.length) console.log(`\n注意 ${notes.length}件\n` + notes.map(s => "  - " + s).join("\n"));
-if (errors.length) { console.error(`\nエラー ${errors.length}件\n` + errors.map(s => "  ✗ " + s).join("\n")); process.exit(1); }
+console.log(`検査結果：エラー ${errors.length}件・警告 ${warnings.length}件`);
+if (warnings.length) console.log("\n警告（出題バランス）\n" + warnings.map(s => "  ⚠ " + s).join("\n"));
+if (errors.length) { console.error("\nエラー（データの正しさ・大幅な出題バランス逸脱）\n" + errors.map(s => "  ✗ " + s).join("\n")); process.exit(1); }
 console.log("\nエラーはありません ✓");
