@@ -326,7 +326,10 @@ dialog::backdrop{background:#101a2c88}
 
   // ---- 記録のバックアップ（中身の形は backup.js。保存キーは増やさない） ----
   // 読み込む前の記録は、このページを開いている間だけ backupBefore に持つ
+  // backupPending：{ state: ファイルの記録, shownRaw: 比較を表示したときに保存されていた文字 }
+  // backupBefore：{ raw: 読み込む前に保存されていた文字, writtenRaw: 読み込みで保存した文字 }
   let backupPending = null, backupBefore = null;
+  function savedRaw() { try { return localStorage.getItem(LinkChain.KEY); } catch (e) { return null; } }
   const say = msg => { $("backupMessage").textContent = msg; };
   function clearBackupUndo() { backupBefore = null; $("backupUndo").hidden = true; say(""); }
   function closeBackupConfirm() { backupPending = null; $("backupConfirm").hidden = true; }
@@ -354,10 +357,35 @@ dialog::backdrop{background:#101a2c88}
       r = file.size > LinkChainBackup.MAX_SIZE ? { ok: false, error: "ファイルが大きすぎて読み込めません。" } : LinkChainBackup.parse(await file.text());
     } catch (err) { r = { ok: false, error: "ファイルを読めませんでした。もう一度えらんでください。" }; }
     if (!r.ok) { say(r.error); return; }
-    backupPending = r.state;
-    const day = r.exportedAt ? `（${r.exportedAt.toLocaleDateString("ja-JP")}に書き出し）` : "";
-    $("backupCompare").textContent = `ファイルの記録${day}：解いた数 ${r.state.attempts}・つないだ数 ${r.state.links} ／ 今の記録：解いた数 ${state.attempts}・つないだ数 ${state.links}`;
+    backupPending = { state: r.state, exportedAt: r.exportedAt, shownRaw: null };
+    renderBackupCompare();
     $("backupConfirm").hidden = false; $("backupApply").focus();
+  }
+  // 今の記録は、保存されているものを読み直して表示する。どの記録とくらべたかを shownRaw に残す
+  function renderBackupCompare() {
+    const { state: file, exportedAt } = backupPending;
+    backupPending.shownRaw = savedRaw();
+    const now = backupPending.shownRaw === null ? state : LinkChain.load();
+    const day = exportedAt ? `（${exportedAt.toLocaleDateString("ja-JP")}に書き出し）` : "";
+    $("backupCompare").textContent = `ファイルの記録${day}：解いた数 ${file.attempts}・つないだ数 ${file.links} ／ 今の記録：解いた数 ${now.attempts}・つないだ数 ${now.links}`;
+  }
+  // ほかのタブで記録が変わったとき：最新の記録を読み直し、古い記録をもとにした取り消し・比較をやめる
+  function syncFromOtherTab() {
+    const chosen = () => JSON.stringify([state.subjects, state.grade]);
+    const before = chosen();
+    state = LinkChain.load();
+    if (current) { // 教科のデータを読み終えて、問題を出したあと。解いている問題はそのまま続ける
+      fixSubjects();
+      if (chosen() !== before) buildPool(); // 時間がかかるので、教科か級が変わったときだけ作り直す
+      renderSettings(); renderStats();
+      if (!locked) $("number").textContent = `${state.attempts + 1}問目`;
+      renderSummary();
+    }
+    if (backupBefore) { clearBackupUndo(); say("ほかのタブで記録が変わったので、読み込む前の記録には戻せません。"); }
+    if (backupPending) {
+      renderBackupCompare(); $("backupCancel").focus();
+      say("ほかのタブで記録が変わったので、今の記録の数を新しくしました。数を確かめてから、もう一度えらんでください。");
+    }
   }
   // 保存されている記録を読み直して、画面と次の問題に反映する
   function reloadState() {
@@ -366,18 +394,24 @@ dialog::backdrop{background:#101a2c88}
   }
   function applyBackup() {
     if (!backupPending) return;
-    let raw;
+    let raw, writtenRaw;
     try {
       raw = localStorage.getItem(LinkChain.KEY);
-      localStorage.setItem(LinkChain.KEY, JSON.stringify(backupPending));
+      // storage の知らせが届く前に押されたときのために、表示した記録と同じかを置きかえる直前にも確かめる
+      if (raw !== backupPending.shownRaw) { syncFromOtherTab(); return; }
+      writtenRaw = JSON.stringify(backupPending.state);
+      localStorage.setItem(LinkChain.KEY, writtenRaw);
     } catch (e) { closeBackupConfirm(); say("このブラウザでは記録を保存できないので、読み込めませんでした。今の記録はそのままです。"); return; }
-    backupBefore = { raw };
+    backupBefore = { raw, writtenRaw };
     closeBackupConfirm(); reloadState();
     say("ファイルの記録に置きかえました。まちがえたときは、次の問題に答える前なら元に戻せます。");
     $("backupUndo").hidden = false;
   }
   function undoBackup() {
     if (!backupBefore) return;
+    // 読み込んだ記録でも、このタブで設定を変えて保存した記録でもなければ、ほかのタブの記録なので上書きしない
+    const nowRaw = savedRaw();
+    if (nowRaw !== backupBefore.writtenRaw && nowRaw !== JSON.stringify(state)) { syncFromOtherTab(); return; }
     try {
       if (backupBefore.raw === null) localStorage.removeItem(LinkChain.KEY);
       else localStorage.setItem(LinkChain.KEY, backupBefore.raw);
@@ -433,7 +467,7 @@ dialog::backdrop{background:#101a2c88}
     $("recordDlg").close(); last = null; toast("記録をリセットしました"); show();
   });
   // ほかのタブで記録が変わったら読み直す
-  addEventListener("storage", e => { if (e.key === LinkChain.KEY) { state = LinkChain.load(); renderStats(); } });
+  addEventListener("storage", e => { if (e.key === LinkChain.KEY || e.key === null) syncFromOtherTab(); });
 
   // ---- 起動：教科のデータを読み込む（読めない教科は休む） ----
   (async () => {
