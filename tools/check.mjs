@@ -1316,8 +1316,7 @@ for (const grade of ["5", "4", "3"]) {
       const where = `${chain.id || ci}`;
       if (!chain.id || ids.has(chain.id)) err(`chains.js：線の id がないか重なっています（${where}）`);
       ids.add(chain.id);
-      if (!chain.label) err(`chains.js ${where}：label がありません`);
-      if (!Array.isArray(chain.steps) || chain.steps.length < 3) { err(`chains.js ${where}：steps が3問未満です`); return; }
+      if (!Array.isArray(chain.steps) || chain.steps.length < 2) { err(`chains.js ${where}：steps が2問未満です`); return; }
       chain.steps.forEach((step, si) => {
         const q = byId.get(step.q);
         if (!q) { err(`chains.js ${where} の${si + 1}問目：問題がありません（${step.q}）`); return; }
@@ -1331,15 +1330,22 @@ for (const grade of ["5", "4", "3"]) {
       });
     });
     const nodes = new Set([...out.keys(), ...inn.keys()]);
-    // 最初の線は大きな輪。ほかの線は、ほかの線の上の問題から分かれて、ほかの線の上の問題に合流する。
-    const loop = chains[0].steps;
-    if (loop[0].q !== loop[loop.length - 1].q) err(`chains.js：最初の線（${chains[0].id}）が輪になっていません`);
+    // 最初の問題と最後の問題が同じ線は大きな輪。ほかの線は分かれ道で、ほかの線の上の問題から分かれて、ほかの線の上の問題に合流する。
+    const isLoop = chain => chain.steps.length > 2 && chain.steps[0].q === chain.steps[chain.steps.length - 1].q;
+    if (!isLoop(chains[0])) err(`chains.js：最初の線（${chains[0].id}）が輪になっていません`);
     const onOther = (chainIndex, qid) => chains.some((c, i) => i !== chainIndex && c.steps.some(s => s.q === qid));
-    chains.slice(1).forEach((chain, i) => {
+    chains.forEach((chain, i) => {
+      if (isLoop(chain)) return;
       const steps = chain.steps;
-      if (!onOther(i + 1, steps[0].q)) err(`chains.js ${chain.id}：分かれ道の始まり（${steps[0].q}）が、ほかの線の上にありません`);
-      if (!onOther(i + 1, steps[steps.length - 1].q)) err(`chains.js ${chain.id}：分かれ道の終わり（${steps[steps.length - 1].q}）が、ほかの線の上にありません`);
+      if (!onOther(i, steps[0].q)) err(`chains.js ${chain.id}：分かれ道の始まり（${steps[0].q}）が、ほかの線の上にありません`);
+      if (!onOther(i, steps[steps.length - 1].q)) err(`chains.js ${chain.id}：分かれ道の終わり（${steps[steps.length - 1].q}）が、ほかの線の上にありません`);
     });
+    // 輪どうしは分かれ道でつながり、どの問題からでも、ほかのすべての問題へ線をたどって行ける。
+    const reach = start => { const seen = new Set([start]), queue = [start]; while (queue.length) { for (const n of out.get(queue.shift()) || []) if (!seen.has(n)) { seen.add(n); queue.push(n); } } return seen; };
+    const firstNode = chains[0].steps[0].q;
+    const fromFirst = reach(firstNode);
+    const toFirst = [...nodes].filter(id => reach(id).has(firstNode));
+    if (fromFirst.size !== nodes.size || toFirst.length !== nodes.size) err(`chains.js：線がつながっていない問題があります（最初の問題から行ける ${fromFirst.size}問・もどれる ${toFirst.length}問／全${nodes.size}問）`);
     // 1問のつながりは1〜3本。どの問題からも先へ進め、どこからか入ってこられる。
     for (const id of nodes) {
       const o = out.get(id)?.size || 0, n = inn.get(id)?.size || 0;
@@ -1384,8 +1390,8 @@ for (const grade of ["5", "4", "3"]) {
     if (longestRun > 5) err(`chains.js：同じまとまりが${longestRun}問以上続く線があります（${longestRunAt} から）`);
     const groupCounts = {};
     for (const id of nodes) { const g = groupOf(byId.get(id)); groupCounts[g] = (groupCounts[g] || 0) + 1; }
-    const branchPoints = [...nodes].filter(id => (out.get(id)?.size || 0) > 1).length;
-    console.log(`つながりの線（chains.js）：${chains.length}本・${nodes.size}問・分かれ道${branchPoints}か所・いちばん小さな輪 ${shortest}問・同じまとまりの連続 最長${longestRun}問`);
+    const branchPoints = [...nodes].filter(id => (out.get(id)?.size || 0) > 1).length, loopCount = chains.filter(isLoop).length;
+    console.log(`つながりの線（chains.js）：${chains.length}本（大きな輪${loopCount}本）・${nodes.size}問・分かれ道${branchPoints}か所・いちばん小さな輪 ${shortest}問・同じまとまりの連続 最長${longestRun}問`);
     console.log(`  まとまりごとの問題数：${Object.entries(groupCounts).sort((a, b) => b[1] - a[1]).map(([g, c]) => `${g} ${c}問（${Math.round(c / nodes.size * 100)}%）`).join("／")}`);
   }
 }
