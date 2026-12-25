@@ -607,7 +607,7 @@ const kokugoSubject = LC.subjects.find(s => s.id === "kokugo");
 if (!kokugoSubject) err("国語の教科が登録されていません");
 else {
   const questions = kokugoSubject.questions({ grade: "3" });
-  balanceRange("kokugoDataCount", questions.length, `国語の問題が少なすぎます（${questions.length}問）`);
+  balanceRange("kokugoQuestionPoolCount", questions.length, `国語の問題が少なすぎます（${questions.length}問）`);
   for (const q of questions) if (!/^kokugo:(?:k\d{3}|kj\d{3})$/.test(q.id)) err(`国語の問題 id が正しくありません（${q.id}）`);
   for (const q of questions) {
     const sourceItem = q.id.startsWith("kokugo:kj")
