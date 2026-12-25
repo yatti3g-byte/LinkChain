@@ -1609,6 +1609,9 @@ for (const grade of ["5", "4", "3"]) {
       let links = 0, first30Links = 0, reviews = 0, newKnowledge = 0, weakCount = 0, repeatedAnswers = 0, untaggedEnglish = 0, untaggedQuestions = 0, wordLinkQuestions = 0, wordLinkPredecessorErrors = 0;
       const subjectCounts = new Map(), themeCounts = new Map(), englishCounts = new Map(), wordLinkCounts = new Map(), englishGradeCounts = new Map(), englishNormalGradeCounts = new Map(), englishModeGradeCounts = new Map(), englishThemeCounts = new Map(), kokugoThemeCounts = new Map(), geographyThemeCounts = new Map(), recentAnswers = [];
       let socialCount = 0;
+      // 同じ教科のまとまり（社会は地理・歴史・公民をまとめて1つ）が続いた最長と、直近20問での最多。
+      const groupStreaks = {}, groupWindows = {}, recentGroups = [];
+      let groupStreak = 0, prevGroup = null;
       let selectSeed = seed, answerSeed = seed + 104729;
       const rnd = () => (selectSeed = (selectSeed * 16807) % 2147483647) / 2147483647;
       const answerRnd = () => (answerSeed = (answerSeed * 48271) % 2147483647) / 2147483647;
@@ -1616,6 +1619,13 @@ for (const grade of ["5", "4", "3"]) {
       for (let i = 0; i < 100; i++) {
         const { q, mode, via } = picker({ pool: items, last, state, weak: weakSet, rnd });
         subjectCounts.set(q.subject, (subjectCounts.get(q.subject) || 0) + 1);
+        const groupKey = LC.subjects.find(subject => subject.id === q.subject)?.group || q.subject;
+        groupStreak = groupKey === prevGroup ? groupStreak + 1 : 1;
+        prevGroup = groupKey;
+        groupStreaks[groupKey] = Math.max(groupStreaks[groupKey] || 0, groupStreak);
+        recentGroups.push(groupKey);
+        if (recentGroups.length > 20) recentGroups.shift();
+        if (recentGroups.length === 20) groupWindows[groupKey] = Math.max(groupWindows[groupKey] || 0, recentGroups.filter(key => key === groupKey).length);
         if (!(q.tags || []).length) untaggedQuestions++;
         if (q.linkOnly) {
           wordLinkQuestions++;
@@ -1653,7 +1663,7 @@ for (const grade of ["5", "4", "3"]) {
         LC.record(state, q, ok, mode === "link", false, mode, via);
         last = q;
       }
-      return { subjectCounts, socialCount, englishGradeCounts, englishNormalGradeCounts, englishModeGradeCounts, links, first30Links, reviews, newKnowledge, weakCount, repeatedAnswers, untaggedEnglish, untaggedQuestions, wordLinkQuestions, wordLinkPredecessorErrors, wordLinkCounts, englishCounts, englishThemeCounts, kokugoThemeCounts, geographyThemeCounts, themeCounts, maxTagStreak, maxThemeCount: Math.max(0, ...themeCounts.values()) };
+      return { subjectCounts, socialCount, groupStreaks, groupWindows, englishGradeCounts, englishNormalGradeCounts, englishModeGradeCounts, links, first30Links, reviews, newKnowledge, weakCount, repeatedAnswers, untaggedEnglish, untaggedQuestions, wordLinkQuestions, wordLinkPredecessorErrors, wordLinkCounts, englishCounts, englishThemeCounts, kokugoThemeCounts, geographyThemeCounts, themeCounts, maxTagStreak, maxThemeCount: Math.max(0, ...themeCounts.values()) };
     };
     const summarize100 = results => {
       const total = results.length * 100;
@@ -1697,7 +1707,13 @@ for (const grade of ["5", "4", "3"]) {
       const geographyThemeCounts = new Map();
       for (const result of results) for (const [theme, count] of result.geographyThemeCounts) geographyThemeCounts.set(theme, (geographyThemeCounts.get(theme) || 0) + count);
       const geographyThemes = Object.fromEntries([...geographyThemeCounts.entries()].sort((a, b) => b[1] - a[1]).map(([theme, count]) => [theme, Math.round(count / results.length)]));
+      const groupStreaks = {}, groupWindows = {};
+      for (const result of results) {
+        for (const [key, value] of Object.entries(result.groupStreaks || {})) groupStreaks[key] = Math.max(groupStreaks[key] || 0, value);
+        for (const [key, value] of Object.entries(result.groupWindows || {})) groupWindows[key] = Math.max(groupWindows[key] || 0, value);
+      }
       return {
+        groupStreaks, groupWindows,
         links: results.reduce((n, r) => n + r.links, 0) / total,
         first30Links: results.reduce((n, r) => n + r.first30Links, 0) / (results.length * 30),
         reviews: results.reduce((n, r) => n + r.reviews, 0) / total,
@@ -1761,6 +1777,28 @@ for (const grade of ["5", "4", "3"]) {
       balanceRange("englishQuestionCountPer100", after.subjects.english, `英語の出題が25〜35問/100問の範囲外です（正答率${Math.round(accuracy * 100)}%・要復習${weakCount}語・${after.subjects.english}問）`);
 
       console.log(`    link/related最長 ${after.maxTagStreak}問、最大テーマ ${after.maxThemeCount}問`);
+      // 教科のかたより：同じまとまり（社会は1つ）の連続と、直近20問の最多。新しい検査なので警告だけにする。
+      const groupText = values => Object.entries(values).sort((x, y) => y[1] - x[1]).map(([key, value]) => `${key} ${value}`).join("／");
+      console.log(`    同じ教科のまとまりの連続（最長）：${groupText(after.groupStreaks)}`);
+      console.log(`    直近20問で同じまとまりが出た最多：${groupText(after.groupWindows)}`);
+      const limits = balanceTargets.subjectRunLimits;
+      for (const [key, value] of Object.entries(after.groupStreaks)) if (value > limits.maxStreak) warnings.push(`出題バランス（教科のかたより・警告のみ）：${key} が${value}問続いています（目安${limits.maxStreak}問まで、正答率${Math.round(accuracy * 100)}%・要復習${weakCount}語）`);
+      for (const [key, value] of Object.entries(after.groupWindows)) if (value > limits.maxIn20) warnings.push(`出題バランス（教科のかたより・警告のみ）：直近20問のうち${key} が${value}問あります（目安${limits.maxIn20}問まで、正答率${Math.round(accuracy * 100)}%・要復習${weakCount}語）`);
+      // 教科ごとの出題数と、同じ問題が一巡するまでの問題数（問題数 ÷ 100問あたりの出題数 × 100）。
+      if (accuracy === 0.80 && weakCount === 0) {
+        const cycleText = [];
+        for (const subject of LC.subjects) {
+          const per100 = after.subjects[subject.id] || 0;
+          const count = pool.filter(q => q.subject === subject.id && !q.linkOnly).length;
+          if (!per100) continue;
+          const cycle = Math.round(count / per100 * 100);
+          cycleText.push(`${subject.id} ${count}問・${per100}問/100問・約${cycle}問で一巡`);
+          balanceRange("questionCycle", cycle, `${subject.id} の問題が少なく、約${cycle}問で一巡します（${count}問、${per100}問/100問）`);
+        }
+        console.log(`    問題の一巡：${cycleText.join("／")}`);
+        balanceRange("scienceQuestionsPer100", after.subjects.science, `理科の出題が10〜20問/100問の範囲外です（${after.subjects.science}問）`);
+        balanceRange("kokugoQuestionsPer100", after.subjects.kokugo, `国語（漢字をふくむ）の出題が15〜25問/100問の範囲外です（${after.subjects.kokugo}問）`);
+      }
       console.log(`    直近30問以内の同じ答え ${showPct(after.repeatedAnswers)}、テーマのない英単語 ${showPct(after.untaggedEnglish)}`);
       balanceRange("englishKinds", after.englishKinds, `英単語の出題種類が95語未満です（正答率${Math.round(accuracy * 100)}%・要復習${weakCount}語・${after.englishKinds}語）`);
       if (accuracy === 0.65) balanceRange("reviewShare", after.reviews, `正答率65%・要復習${weakCount}語で、まちがいの復習が20%を超えています（${showPct(after.reviews)}）`);
