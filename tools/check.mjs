@@ -1606,7 +1606,7 @@ for (const grade of ["5", "4", "3"]) {
       const state = LC.fresh();
       let last = null, activeTag = null, streak = 0, maxTagStreak = 0;
       let links = 0, first30Links = 0, reviews = 0, newKnowledge = 0, weakCount = 0, repeatedAnswers = 0, untaggedEnglish = 0, untaggedQuestions = 0, wordLinkQuestions = 0, wordLinkPredecessorErrors = 0;
-      const subjectCounts = new Map(), themeCounts = new Map(), englishCounts = new Map(), wordLinkCounts = new Map(), englishGradeCounts = new Map(), englishModeGradeCounts = new Map(), englishThemeCounts = new Map(), kokugoThemeCounts = new Map(), geographyThemeCounts = new Map(), recentAnswers = [];
+      const subjectCounts = new Map(), themeCounts = new Map(), englishCounts = new Map(), wordLinkCounts = new Map(), englishGradeCounts = new Map(), englishNormalGradeCounts = new Map(), englishModeGradeCounts = new Map(), englishThemeCounts = new Map(), kokugoThemeCounts = new Map(), geographyThemeCounts = new Map(), recentAnswers = [];
       let socialCount = 0;
       let selectSeed = seed, answerSeed = seed + 104729;
       const rnd = () => (selectSeed = (selectSeed * 16807) % 2147483647) / 2147483647;
@@ -1630,6 +1630,8 @@ for (const grade of ["5", "4", "3"]) {
         if (LC.subjects.find(subject => subject.id === q.subject)?.group === "social") socialCount++;
         if (q.subject === "english") {
           englishGradeCounts.set(q.grade, (englishGradeCounts.get(q.grade) || 0) + 1);
+          // 3級60〜72%などの級別目標は、通常の英語問題に当てはめる（ことばのつながりの専用問題 linkOnly は除く）。
+          if (!q.linkOnly) englishNormalGradeCounts.set(q.grade, (englishNormalGradeCounts.get(q.grade) || 0) + 1);
           const gradeMode = mode === "related" ? "link" : mode;
           const modeGradeKey = `${gradeMode}:${q.grade}`;
           englishModeGradeCounts.set(modeGradeKey, (englishModeGradeCounts.get(modeGradeKey) || 0) + 1);
@@ -1650,7 +1652,7 @@ for (const grade of ["5", "4", "3"]) {
         LC.record(state, q, ok, mode === "link", false, mode, via);
         last = q;
       }
-      return { subjectCounts, socialCount, englishGradeCounts, englishModeGradeCounts, links, first30Links, reviews, newKnowledge, weakCount, repeatedAnswers, untaggedEnglish, untaggedQuestions, wordLinkQuestions, wordLinkPredecessorErrors, wordLinkCounts, englishCounts, englishThemeCounts, kokugoThemeCounts, geographyThemeCounts, themeCounts, maxTagStreak, maxThemeCount: Math.max(0, ...themeCounts.values()) };
+      return { subjectCounts, socialCount, englishGradeCounts, englishNormalGradeCounts, englishModeGradeCounts, links, first30Links, reviews, newKnowledge, weakCount, repeatedAnswers, untaggedEnglish, untaggedQuestions, wordLinkQuestions, wordLinkPredecessorErrors, wordLinkCounts, englishCounts, englishThemeCounts, kokugoThemeCounts, geographyThemeCounts, themeCounts, maxTagStreak, maxThemeCount: Math.max(0, ...themeCounts.values()) };
     };
     const summarize100 = results => {
       const total = results.length * 100;
@@ -1669,6 +1671,10 @@ for (const grade of ["5", "4", "3"]) {
       for (const result of results) for (const [grade, count] of result.englishGradeCounts) englishGradeCounts.set(grade, (englishGradeCounts.get(grade) || 0) + count);
       const englishTotal = [...englishGradeCounts.values()].reduce((sum, count) => sum + count, 0);
       const englishGrades = Object.fromEntries(["3", "4", "5"].map(grade => [grade, englishTotal ? (englishGradeCounts.get(grade) || 0) / englishTotal : 0]));
+      const englishNormalGradeCounts = new Map();
+      for (const result of results) for (const [grade, count] of result.englishNormalGradeCounts) englishNormalGradeCounts.set(grade, (englishNormalGradeCounts.get(grade) || 0) + count);
+      const englishNormalTotal = [...englishNormalGradeCounts.values()].reduce((sum, count) => sum + count, 0);
+      const englishGradesNormal = Object.fromEntries(["3", "4", "5"].map(grade => [grade, englishNormalTotal ? (englishNormalGradeCounts.get(grade) || 0) / englishNormalTotal : 0]));
       const modeGradeCounts = new Map();
       for (const result of results) for (const [key, count] of result.englishModeGradeCounts) modeGradeCounts.set(key, (modeGradeCounts.get(key) || 0) + count);
       const englishGradesByMode = Object.fromEntries(["new", "link", "weak", "review"].map(mode => {
@@ -1705,7 +1711,7 @@ for (const grade of ["5", "4", "3"]) {
         mostCommonWordLinks,
         maxTagStreak: Math.max(...results.map(r => r.maxTagStreak)),
         maxThemeCount: Math.max(...results.map(r => r.maxThemeCount)),
-        englishGrades, englishGradesByMode, socialAverage, themeAverages,
+        englishGrades, englishGradesNormal, englishGradesByMode, socialAverage, themeAverages,
         civicsAverage: Math.round(results.reduce((n, r) => n + (r.subjectCounts.get("civics") || 0), 0) / results.length),
         civicsMin: Math.min(...results.map(r => r.subjectCounts.get("civics") || 0)),
         civicsMax: Math.max(...results.map(r => r.subjectCounts.get("civics") || 0)),
@@ -1737,6 +1743,7 @@ for (const grade of ["5", "4", "3"]) {
       else console.log(`    種類：${modes(after)}`);
       if (before) console.log(`    英語の級：3級 ${showPct(before.englishGrades["3"])}→${showPct(after.englishGrades["3"])}／4級 ${showPct(before.englishGrades["4"])}→${showPct(after.englishGrades["4"])}／5級 ${showPct(before.englishGrades["5"])}→${showPct(after.englishGrades["5"])}`);
       else console.log(`    英語の級：3級 ${showPct(after.englishGrades["3"])}／4級 ${showPct(after.englishGrades["4"])}／5級 ${showPct(after.englishGrades["5"])}`);
+      console.log(`    英語の級（専用問題を除く通常の英語問題・目標の判定に使う）：3級 ${showPct(after.englishGradesNormal["3"])}／4級 ${showPct(after.englishGradesNormal["4"])}／5級 ${showPct(after.englishGradesNormal["5"])}`);
       const modeGradeText = summary => ["new", "link", "weak"].map(mode => {
         const data = summary.englishGradesByMode[mode];
         return `${mode} ${data.total ? `3級 ${showPct(data.shares["3"])}・4級 ${showPct(data.shares["4"])}・5級 ${showPct(data.shares["5"])}` : "英語なし"}`;
@@ -1761,12 +1768,12 @@ for (const grade of ["5", "4", "3"]) {
       balanceRange("commonEnglishWord", after.mostCommon[0]?.[1] || 0, `最も多く出た英単語が35回を超えています（${after.mostCommon[0]?.[0] || "なし"} ${after.mostCommon[0]?.[1] || 0}回）`);
       balanceRange("themeStreak", after.maxTagStreak, `同じテーマの link/related 最長が10問を超えています（${after.maxTagStreak}問）`);
       balanceRange("themeShare100", after.maxThemeCount, `100問シミュレーションで1テーマが半分を超えています（${after.maxThemeCount}問）`);
-      // 3級割合は、正答率80%・要復習0語（通常のつながり中心）で測る。今回の実測は60.1%なので、少し下の58%を下限にする。
-      if (accuracy === 0.80 && weakCount === 0) balanceRange("englishGrade3Baseline", after.englishGrades["3"], `正答率80%・要復習0語の3級割合が58%未満です（${showPct(after.englishGrades["3"])}）`);
+      // 3級割合の下限は、正答率80%・要復習0語の条件で、linkOnlyを除いた通常の英語問題を対象に判定する。下限は58%とする。
+      if (accuracy === 0.80 && weakCount === 0) balanceRange("englishGrade3Baseline", after.englishGradesNormal["3"], `正答率80%・要復習0語の3級割合が58%未満です（${showPct(after.englishGradesNormal["3"])}）`);
       // 級別60/25/15の範囲検査は、正答率65%・要復習30語の条件で実施する。
       if (accuracy === 0.65 && weakCount === 30) {
         for (const grade of ["3", "4", "5"]) {
-          const share = after.englishGrades[grade];
+          const share = after.englishGradesNormal[grade];
           balanceRange(`englishGrade${grade}`, share, `英語の${grade}級の割合が目標範囲外です（${showPct(share)}）`);
         }
         for (const mode of ["new", "link", "weak"]) {
