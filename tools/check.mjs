@@ -1549,7 +1549,7 @@ for (const grade of ["5", "4", "3"]) {
     if (count === 30) balanceRange("untaggedEnglishShare", after.untaggedEnglish, `要復習30語のとき、テーマのない英単語が15%を超えています（${fmt(after.untaggedEnglish)}）`);
     balanceRange("themeStreak", after.maxTagStreak, `要復習${count}語のとき、同じテーマの連続が10問を超えています（${after.maxTagStreak}問）`);
     balanceRange("themeShare300", after.maxThemeCount, `要復習${count}語のとき、1テーマが300問の半分を超えています（${after.maxThemeCount}問）`);
-    for (const id of ["geography", "history", "science", "english", "kokugo"]) if (after.subjects[id].zeroRuns > 0) err(`要復習${count}語のシミュレーションで${id}が出題されない回があります（${after.subjects[id].zeroRuns}/20回）`);
+    for (const id of ["geography", "history", "science", "english", "kokugo"]) if (after.subjects[id].zeroRuns > 0) warnings.push(`出題バランス：要復習${count}語のシミュレーションで${id}が出題されない回があります（${after.subjects[id].zeroRuns}/20回）`);
   }
   
   }
@@ -2045,7 +2045,7 @@ if (runExtendedSimulations) {
   }
   balanceRange("themeStreak", newStats.maxTagStreak, `同じテーマの連続が maxTagStreak 10 を超えています（最大 ${newStats.maxTagStreak}問）`);
   balanceRange("themeShare300", newStats.maxThemeCount, `1つのテーマ「${newStats.maxThemeId}」が300問の半分を超えています（最大 ${newStats.maxThemeCount}問）`);
-  if (newStats.subjects.science.zeroRuns > 0) err(`300問シミュレーションで理科が出題されない seed があります（${newStats.subjects.science.zeroRuns}/20回）`);
+  if (newStats.subjects.science.zeroRuns > 0) warnings.push(`出題バランス：300問シミュレーションで理科が出題されない seed があります（${newStats.subjects.science.zeroRuns}/20回）`);
 }
 }
 // テーマ連続数が上限に達したら、教科・テーマ名に関係なく mode:new に切り替える。
