@@ -8,7 +8,8 @@
 //     load(): Promise<boolean>   データを読み込む。読めなければ false（その教科は休む）
 //     questions(opts): 問題の配列  [{ id, prompt, choices: [4つ], answer: 正解の番号, explain, label, tags: [つながりの id], grade?, gradeWeight? }]
 //     weak(): Set<問題 id>        ほかのアプリでまちがえた問題（復習で先に出す）
-//     bridge(q, from): 文字      ほかの教科から来たときに、問題文の前に付けるひとこと（なくてもよい） }
+//     bridge(q, from): 文字      ほかの教科から来たときに、問題文の前に付けるひとこと（なくてもよい）
+//     practice(q): { url, text } か null   まちがえたときに、くわしく練習できるほかのアプリへの案内（なくてもよい） }
 const LinkChain = (() => {
   "use strict";
   const KEY = "linkChainV1";

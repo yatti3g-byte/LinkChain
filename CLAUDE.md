@@ -40,6 +40,10 @@
 | 英単語 | StudyDesk `shared/words.js` | `WORDS = [{word, grade:"5"/"4"/"3", pos, ja}]` |
 | 英単語の要復習 | `wordCardsV1` | `{words:{単語:{review:true}}}` |
 | 選んだ級 | `thinkTraceSharedGrade` | `{grade}` |
+| 世界地理をまちがえたときの案内先 | GeoDrill `/GeoDrill/?unit=<単元の id>` | 問題の `unit`（GeoDrill の `UNITS` の id）と `unitName` を使う。知らない id なら GeoDrill のホームが開く |
+| 英単語をまちがえたときの案内先 | StudyDesk `/ThinkTrace/sphere/`（WordSphere） | 出る単語は指定できないので、同じ単語が出るとは書かない |
+
+まちがえたときの案内リンクは、`subjects/<教科>.js` の `practice(q)` が `{ url, text }` か `null` を返して決める。`index.html` に教科名や行き先を直接書かない。
 
 この形が変わると `tools/check.mjs` が止まる（CI は毎週も動く）。GeoDrill・StudyDesk 側でこの形を変えるときは、LinkChain も合わせて直す。
 
