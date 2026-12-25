@@ -24,8 +24,11 @@ const balanceRange = (key, value, message) => {
   if (!target) throw new Error("出題バランス目標がありません: " + key);
   const level = classifyBalanceRange(value, target);
   if (level === "ok") return;
-  warnings.push("出題バランス：" + message);
-  if (level === "error") errors.push("出題バランスの大幅逸脱：" + message);
+  if (level === "error") {
+    errors.push("出題バランスの大幅逸脱：" + message);
+  } else if (level === "warning") {
+    warnings.push("出題バランス：" + message);
+  }
 };
 const balanceDelta = (key, value, message) => balanceRange(key, Math.abs(value), message);
 const grade3Target = balanceTargets.ranges.englishGrade3;
