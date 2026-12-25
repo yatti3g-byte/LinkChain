@@ -1768,7 +1768,7 @@ for (const grade of ["5", "4", "3"]) {
       balanceRange("commonEnglishWord", after.mostCommon[0]?.[1] || 0, `最も多く出た英単語が35回を超えています（${after.mostCommon[0]?.[0] || "なし"} ${after.mostCommon[0]?.[1] || 0}回）`);
       balanceRange("themeStreak", after.maxTagStreak, `同じテーマの link/related 最長が10問を超えています（${after.maxTagStreak}問）`);
       balanceRange("themeShare100", after.maxThemeCount, `100問シミュレーションで1テーマが半分を超えています（${after.maxThemeCount}問）`);
-      // 3級割合は、正答率80%・要復習0語（通常のつながり中心）で測る。今回の実測は60.1%なので、少し下の58%を下限にする。
+      // 3級割合の下限は、正答率80%・要復習0語の条件で、linkOnlyを除いた通常の英語問題を対象に判定する。下限は58%とする。
       if (accuracy === 0.80 && weakCount === 0) balanceRange("englishGrade3Baseline", after.englishGradesNormal["3"], `正答率80%・要復習0語の3級割合が58%未満です（${showPct(after.englishGradesNormal["3"])}）`);
       // 級別60/25/15の範囲検査は、正答率65%・要復習30語の条件で実施する。
       if (accuracy === 0.65 && weakCount === 30) {
