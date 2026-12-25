@@ -958,7 +958,8 @@ else {
     }
     if (Object.keys(TAGS).some(tag => (TAGS[tag].terms.geography || []).includes("山形県"))) err("山形県が「山」の部分一致でテーマに登録されています");
     const worldQuestions = allGeographyQuestions.filter(q => q.id.startsWith("geo:"));
-    if (worldQuestions.length !== 47) err("世界地理の問題数が47問ではありません（" + worldQuestions.length + "問）");
+    // GeoDrill の問題は増えていくので、下限だけを確かめる（2026-12-25 持ち主の決定。減ったときは読み込みの失敗などを疑う）
+    if (worldQuestions.length < 47) err("世界地理の問題数が47問より少なくなっています（" + worldQuestions.length + "問）");
     if (worldQuestions.some(q => q.tags.includes("earthquakeVolcano"))) err("地震・火山テーマの追加で世界地理のタグが変わっています");
     for (const [tag, def] of Object.entries(TAGS)) {
       const tagged = questions.filter(q => q.tags.includes(tag)).map(q => q.id);
