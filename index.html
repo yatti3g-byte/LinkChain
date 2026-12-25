@@ -81,6 +81,9 @@ dialog::backdrop{background:#101a2c88}
 .dlg-body{padding:12px 16px 16px;font-size:13px;color:#45536b}.dlg-body h3{font-size:13px;color:var(--ink);margin:12px 0 4px}.dlg-body h3:first-child{margin-top:0}
 .dlg-body ul{margin:0;padding-left:18px}
 .danger{border:1px solid var(--red);color:var(--red);background:#fff;border-radius:10px;padding:9px 12px;font-weight:750;width:100%;margin-top:12px;min-height:44px}
+.backup-btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.backup-btns .pill{flex:1;min-height:44px}.dlg-body p{margin:4px 0}
+.backup-confirm{margin-top:10px;padding:10px 12px;border-radius:12px;background:var(--redbg);color:var(--ink)}.backup-confirm .apply{background:var(--red);border-color:var(--red);color:#fff}
+.backup-message{font-weight:700;color:var(--ink)}
 .toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--navy);color:#fff;border-radius:12px;padding:10px 16px;font-size:13px;font-weight:750;max-width:calc(100% - 32px);z-index:10}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
@@ -135,7 +138,7 @@ dialog::backdrop{background:#101a2c88}
   <h3>よくある質問</h3>
   <div class="faq">
     <details><summary>無料ですか？ 登録は必要ですか？</summary><p>無料で、会員登録もいりません。ページを開けばすぐに始められます。</p></details>
-    <details><summary>学習の記録はどこに保存されますか？</summary><p>使っているブラウザの中だけに保存され、外には送られません。GeoDrill と StudyDesk の記録は、復習の問題を選ぶために読むだけで、書きかえません。</p></details>
+    <details><summary>学習の記録はどこに保存されますか？</summary><p>使っているブラウザの中だけに保存され、外には送られません。GeoDrill と StudyDesk の記録は、復習の問題を選ぶために読むだけで、書きかえません。「記録」の画面からファイルに書き出しておくと、ブラウザのデータが消えても戻せます。</p></details>
     <details><summary>「つながり」とは何ですか？</summary><p>「海」「くらし」「社会」「日本」のように、地理・歴史・理科・公民・英語・国語に関係するテーマです。前の問題と同じテーマの問題が、別の教科から出るとつながりになります。</p></details>
     <details><summary>英検の公式アプリですか？</summary><p>いいえ。個人が作った学習アプリで、公益財団法人 日本英語検定協会とは関係ありません。</p></details>
   </div>
@@ -188,11 +191,29 @@ dialog::backdrop{background:#101a2c88}
     <p id="summary"></p>
     <h3>最近つないだ知識</h3>
     <ul id="history"></ul>
+    <h3>記録のバックアップ</h3>
+    <p>記録をファイルに残せます。スマホやパソコンをかえるときや、ブラウザのデータを消す前に書き出しておきましょう。GeoDrill と StudyDesk の記録は入りません。</p>
+    <div class="backup-btns">
+      <button type="button" class="pill" id="backupExport">記録を書き出す</button>
+      <button type="button" class="pill" id="backupChoose">ファイルから戻す</button>
+      <input type="file" id="backupFile" accept=".json,application/json" aria-label="記録のファイルを選ぶ" hidden>
+    </div>
+    <div class="backup-confirm" id="backupConfirm" hidden>
+      <p id="backupCompare"></p>
+      <p><strong>今の記録と設定（教科・級など）は、ファイルのものに置きかわります。</strong></p>
+      <div class="backup-btns">
+        <button type="button" class="pill apply" id="backupApply">置きかえる</button>
+        <button type="button" class="pill" id="backupCancel">やめる</button>
+      </div>
+    </div>
+    <p class="backup-message" id="backupMessage" role="status"></p>
+    <div class="backup-btns"><button type="button" class="pill" id="backupUndo" hidden>読み込む前の記録に戻す</button></div>
     <button class="danger" id="resetBtn">記録をリセットする</button>
   </div>
 </dialog>
 
 <script src="engine.js"></script>
+<script src="backup.js"></script>
 <script src="links.js"></script>
 <script src="word-links.js"></script>
 <script src="subjects/geography.js"></script>
@@ -221,6 +242,11 @@ dialog::backdrop{background:#101a2c88}
   const grade = () => state.grade || ((LinkChain.readOther("thinkTraceSharedGrade") || {}).grade) || "3";
   const validGrade = g => (GRADES.has(g) ? g : "3");
 
+  // 読めなかった教科・知らない教科は、選んだ教科から外す
+  function fixSubjects() {
+    if (state.subjects) state.subjects = state.subjects.filter(id => ready.some(s => s.id === id));
+    if (state.subjects && !state.subjects.length) state.subjects = null;
+  }
   function buildPool() {
     const questions = activeSubjects().flatMap(s => s.questions({ grade: validGrade(grade()) }));
     const activePairIds = new Set(WORD_LINK_PAIRS.filter(pair => questions.some(q => q.id === pair.id)).map(pair => pair.id));
@@ -276,6 +302,7 @@ dialog::backdrop{background:#101a2c88}
     [...$("choices").children].forEach(b => { b.disabled = true; const k = +b.dataset.i; if (k === current.answer) b.classList.add("correct"); else if (k === i) b.classList.add("wrong"); });
     LinkChain.record(state, current, ok, current.mode === "link", current.hinted, current.mode, current.via);
     if (!LinkChain.save(state)) toast("このブラウザでは記録を保存できません");
+    clearBackupUndo(); // 答えたあとに元へ戻して、今の答えの記録が消えないようにする
     last = current;
     const m = $("message");
     m.className = "message " + (ok ? "good" : "bad"); m.hidden = false;
@@ -285,12 +312,112 @@ dialog::backdrop{background:#101a2c88}
     if (ok) timer = setTimeout(show, 1100); else $("next").hidden = false;
   }
 
-  function openRecord() {
+  function renderSummary() {
     const ext = [...weak].filter(id => pool.some(q => q.id === id)).length;
     $("summary").textContent = `つないだ数 ${state.links}・最高連続正解 ${state.best}・解いた数 ${state.attempts}。GeoDrill・StudyDesk の復習候補 ${ext}問。`;
     $("history").replaceChildren(...state.recent.slice().reverse().map(t => Object.assign(document.createElement("li"), { textContent: t })));
+  }
+  function openRecord() {
+    renderSummary();
     $("resetBtn").textContent = "記録をリセットする"; $("resetBtn").dataset.armed = "";
+    closeBackupConfirm(); if (!backupBefore) $("backupMessage").textContent = "";
     $("recordDlg").showModal();
+  }
+
+  // ---- 記録のバックアップ（中身の形は backup.js。保存キーは増やさない） ----
+  // 読み込む前の記録は、このページを開いている間だけ backupBefore に持つ
+  // backupPending：{ state: ファイルの記録, shownRaw: 比較を表示したときに保存されていた文字 }
+  // backupBefore：{ raw: 読み込む前に保存されていた文字, writtenRaw: 読み込みで保存した文字 }
+  let backupPending = null, backupBefore = null;
+  function savedRaw() { try { return localStorage.getItem(LinkChain.KEY); } catch (e) { return null; } }
+  const say = msg => { $("backupMessage").textContent = msg; };
+  function clearBackupUndo() { backupBefore = null; $("backupUndo").hidden = true; say(""); }
+  function closeBackupConfirm() { backupPending = null; $("backupConfirm").hidden = true; }
+  function exportBackup() {
+    // ほかのタブで進んだ記録も入るように、保存されているものを読み直す。保存できないブラウザでは今の記録を使う
+    const saved = LinkChain.readOther(LinkChain.KEY) ? LinkChain.load() : state;
+    const text = LinkChainBackup.create(saved);
+    // 戻せないファイルを渡さないように、書き出す前に読み込みと同じ確かめをする
+    if (!LinkChainBackup.parse(text).ok) { say("今の記録にこわれた所があるため、書き出せませんでした。今の記録はそのままです。"); return; }
+    const url = URL.createObjectURL(new Blob([text], { type: "application/json" }));
+    const a = document.createElement("a");
+    a.href = url; a.download = LinkChainBackup.fileName();
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+    say("記録のファイルを作りました。ファイルが保存されたか確かめてください。");
+  }
+  async function chooseBackupFile(e) {
+    const file = e.target.files[0];
+    e.target.value = ""; // 同じファイルをもう一度選べるようにする
+    closeBackupConfirm();
+    if (!file) return;
+    say("");
+    let r;
+    try {
+      r = file.size > LinkChainBackup.MAX_SIZE ? { ok: false, error: "ファイルが大きすぎて読み込めません。" } : LinkChainBackup.parse(await file.text());
+    } catch (err) { r = { ok: false, error: "ファイルを読めませんでした。もう一度えらんでください。" }; }
+    if (!r.ok) { say(r.error); return; }
+    backupPending = { state: r.state, exportedAt: r.exportedAt, shownRaw: null };
+    renderBackupCompare();
+    $("backupConfirm").hidden = false; $("backupApply").focus();
+  }
+  // 今の記録は、保存されているものを読み直して表示する。どの記録とくらべたかを shownRaw に残す
+  function renderBackupCompare() {
+    const { state: file, exportedAt } = backupPending;
+    backupPending.shownRaw = savedRaw();
+    const now = backupPending.shownRaw === null ? state : LinkChain.load();
+    const day = exportedAt ? `（${exportedAt.toLocaleDateString("ja-JP")}に書き出し）` : "";
+    $("backupCompare").textContent = `ファイルの記録${day}：解いた数 ${file.attempts}・つないだ数 ${file.links} ／ 今の記録：解いた数 ${now.attempts}・つないだ数 ${now.links}`;
+  }
+  // ほかのタブで記録が変わったとき：最新の記録を読み直し、古い記録をもとにした取り消し・比較をやめる
+  function syncFromOtherTab() {
+    const chosen = () => JSON.stringify([state.subjects, state.grade]);
+    const before = chosen();
+    state = LinkChain.load();
+    if (current) { // 教科のデータを読み終えて、問題を出したあと。解いている問題はそのまま続ける
+      fixSubjects();
+      if (chosen() !== before) buildPool(); // 時間がかかるので、教科か級が変わったときだけ作り直す
+      renderSettings(); renderStats();
+      if (!locked) $("number").textContent = `${state.attempts + 1}問目`;
+      renderSummary();
+    }
+    if (backupBefore) { clearBackupUndo(); say("ほかのタブで記録が変わったので、読み込む前の記録には戻せません。"); }
+    if (backupPending) {
+      renderBackupCompare(); $("backupCancel").focus();
+      say("ほかのタブで記録が変わったので、今の記録の数を新しくしました。数を確かめてから、もう一度えらんでください。");
+    }
+  }
+  // 保存されている記録を読み直して、画面と次の問題に反映する
+  function reloadState() {
+    state = LinkChain.load(); fixSubjects();
+    buildPool(); renderSettings(); last = null; show(); renderSummary();
+  }
+  function applyBackup() {
+    if (!backupPending) return;
+    let raw, writtenRaw;
+    try {
+      raw = localStorage.getItem(LinkChain.KEY);
+      // storage の知らせが届く前に押されたときのために、表示した記録と同じかを置きかえる直前にも確かめる
+      if (raw !== backupPending.shownRaw) { syncFromOtherTab(); return; }
+      writtenRaw = JSON.stringify(backupPending.state);
+      localStorage.setItem(LinkChain.KEY, writtenRaw);
+    } catch (e) { closeBackupConfirm(); say("このブラウザでは記録を保存できないので、読み込めませんでした。今の記録はそのままです。"); return; }
+    backupBefore = { raw, writtenRaw };
+    closeBackupConfirm(); reloadState();
+    say("ファイルの記録に置きかえました。まちがえたときは、次の問題に答える前なら元に戻せます。");
+    $("backupUndo").hidden = false;
+  }
+  function undoBackup() {
+    if (!backupBefore) return;
+    // 読み込んだ記録でも、このタブで設定を変えて保存した記録でもなければ、ほかのタブの記録なので上書きしない
+    const nowRaw = savedRaw();
+    if (nowRaw !== backupBefore.writtenRaw && nowRaw !== JSON.stringify(state)) { syncFromOtherTab(); return; }
+    try {
+      if (backupBefore.raw === null) localStorage.removeItem(LinkChain.KEY);
+      else localStorage.setItem(LinkChain.KEY, backupBefore.raw);
+    } catch (e) { say("元に戻せませんでした。もう一度ためしてください。"); return; }
+    clearBackupUndo(); reloadState();
+    say("読み込む前の記録に戻しました。");
   }
 
   // ---- イベント ----
@@ -325,24 +452,29 @@ dialog::backdrop{background:#101a2c88}
   $("helpBtn").addEventListener("click", () => $("helpDlg").showModal());
   $("settingsBtn").addEventListener("click", () => { renderSettings(); $("settingsDlg").showModal(); });
   $("recordBtn").addEventListener("click", openRecord);
+  $("backupExport").addEventListener("click", exportBackup);
+  $("backupChoose").addEventListener("click", () => $("backupFile").click());
+  $("backupFile").addEventListener("change", chooseBackupFile);
+  $("backupApply").addEventListener("click", applyBackup);
+  $("backupCancel").addEventListener("click", () => { closeBackupConfirm(); say("読み込みをやめました。今の記録はそのままです。"); });
+  $("backupUndo").addEventListener("click", undoBackup);
   $("resetBtn").addEventListener("click", () => {
     const b = $("resetBtn");
     if (!b.dataset.armed) { b.dataset.armed = "1"; b.textContent = "もう一度押すと、連続正解・最高記録・つないだ数を消します"; return; }
     const keep = { subjects: state.subjects, grade: state.grade, weakEnabled: state.weakEnabled };
     state = { ...LinkChain.fresh(), ...keep }; LinkChain.save(state);
-    renderSettings();
+    renderSettings(); clearBackupUndo();
     $("recordDlg").close(); last = null; toast("記録をリセットしました"); show();
   });
   // ほかのタブで記録が変わったら読み直す
-  addEventListener("storage", e => { if (e.key === LinkChain.KEY) { state = LinkChain.load(); renderStats(); } });
+  addEventListener("storage", e => { if (e.key === LinkChain.KEY || e.key === null) syncFromOtherTab(); });
 
   // ---- 起動：教科のデータを読み込む（読めない教科は休む） ----
   (async () => {
     for (const s of LinkChain.subjects) { try { if (await s.load()) ready.push(s); } catch (e) { /* その教科は休む */ } }
     const missing = LinkChain.subjects.filter(s => !ready.includes(s)).map(s => s.name);
     $("notice").textContent = missing.length ? `${missing.join("・")}のデータを読み込めなかったので、いまは出していません。` : "";
-    if (state.subjects) state.subjects = state.subjects.filter(id => ready.some(s => s.id === id));
-    if (state.subjects && !state.subjects.length) state.subjects = null;
+    fixSubjects();
     buildPool(); renderSettings(); show();
   })();
 })();

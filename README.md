@@ -28,10 +28,12 @@
 |---|---|
 | `index.html` | 画面 |
 | `engine.js` | 教科の登録・次の問題の選び方・記録（`linkChainV1`） |
+| `backup.js` | 記録のバックアップ（ファイルの中身を作る・読み込む前に形を確かめる） |
 | `links.js` | つながり（テーマ）と、各教科・英語のどの言葉がそのテーマに入るかを定義 |
 | `subjects/geography.js`・`subjects/english.js`・`subjects/history.js`・`subjects/science.js`・`subjects/civics.js`・`subjects/kokugo.js` | 教科ごとの読み込みと LinkChain 用の問題の作り方 |
 | `data/japan-geography.js`・`data/history.js`・`data/science.js`・`data/civics.js`・`data/kokugo.js`・`data/kanji.js` | 独立して使える日本地理・歴史・理科・公民・国語・漢字の問題データ（LinkChain のタグは含めない） |
 | `tools/check.mjs` | チェック |
+| `tools/test-backup.mjs` | バックアップのテスト（`node tools/test-backup.mjs`） |
 | `og.jpg`・`tools/og-image.html` | SNS用の画像（1200×630）と、その元になるページ |
 | `sitemap.xml` | 検索エンジン向けのページ一覧 |
 

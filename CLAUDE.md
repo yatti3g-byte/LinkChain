@@ -7,7 +7,7 @@
 - **ビルドも外部ライブラリも使わない。** HTML・CSS・JavaScript だけ。CDN は読み込まない。
 - **利用者は中学生。** 画面の文言は中学生が読みやすい日本語にする。むずかしい言葉・大人向けの言い回しは使わない。
 - **ほかのアプリのデータと記録は読むだけ。** `geoDrillState_v1`・`wordCardsV1`・`thinkTraceSharedGrade` などは `LinkChain.readOther()` で読むだけにし、書きかえない。全アプリが同じアドレスなので、書くと GeoDrill・StudyDesk の記録をこわす。
-- **LinkChain の保存は `linkChainV1` だけ。** キー名は変えない。形を変えるときは、`engine.js` の `load()` で古い形を直す。
+- **LinkChain の保存は `linkChainV1` だけ。** キー名は変えない。形を変えるときは、`engine.js` の `load()` で古い形を直し、`backup.js` の `isState` と `tools/test-backup.mjs` も合わせて直す。書き出したバックアップのファイル（`format: "linkchain-backup"`・`version: 1`）は、あとの版でも読めるようにする。
 - **問題の id** は `geo:<GeoDrill の id>`・`en:ja2en:<単語>`・`en:en2ja:<単語>`・`history:<data/history.js 内の id>`・`science:<data/science.js 内の id>`・`civics:<data/civics.js 内の id>`・`kokugo:<data/kokugo.js または data/kanji.js 内の id>`・`jgeo:<data/japan-geography.js 内の id>`。復習の記録のキーなので既存の形を変えない。歴史・理科・公民・国語の問題 id は、国語の2ファイルを合わせて重ならないようにする。漢字問題は `kj101` から別ファイルで管理する。中学で学ぶ常用漢字を中心に90〜110問を収録し、小学校配当漢字は対象漢字の20%以下とする。読み・書き・部首・熟語の組み立てをおよそ4:4:1:1で構成する。
 - **地理** は GeoDrill の世界地理と LinkChain の日本地理を `subjects/geography.js` で1教科にまとめる。片方のデータが読めなくても、もう片方が読めれば地理を出す。GeoDrill の苦手記録は `geo:` の問題だけに使う。日本地理のテーマタグは答えの完全一致で付ける。
 - **教科をまたぐテーマの「つながり」** は `links.js` の `LINK_TAGS` に定義し、各テーマの `terms` に教科 id ごとの言葉を入れる。英語のテーマ語も `links.js` だけで管理し、StudyDesk `shared/words.js` に存在する単語を使う。
