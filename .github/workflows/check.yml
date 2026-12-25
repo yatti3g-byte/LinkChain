@@ -10,7 +10,6 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-        with: { fetch-depth: 0 } # main の旧漢字データとシミュレーション比較する
       - uses: actions/checkout@v4
         with: { repository: yatti3g-byte/ThinkTrace, path: _deps/ThinkTrace }
       - uses: actions/checkout@v4
