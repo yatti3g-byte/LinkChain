@@ -526,7 +526,7 @@ const LINK_CHAINS = [
     { q: "en:ja2en:powder", why: "砂糖や小麦粉のような「粉」" },
     { q: "science:s083", why: "とかした粉を、もう一度とり出す方法" },
     { q: "en:ja2en:pure", why: "とり出した結晶は「まじっていない」" },
-    { q: "kokugo:kj157", why: "まじりけのない水のようす" },
+    { q: "kokugo:kj157", why: "きれいな水は、向こう側までよく見える" },
     { q: "science:s084", why: "色もにおいもなく、目に見えない気体" },
     { q: "science:s085", why: "ものが燃えたあとにもできる気体" },
     { q: "science:s086", why: "においで分かる気体" },
