@@ -1,0 +1,36 @@
+# 持ち主が PR や Issue に「@claude 直して」などと書いたときだけ、Claude が作業する。
+# muse・Grok などは持ち主のアカウントで書きこむので、名前だけでは見分けられない。
+# そこで、GitHub アプリごしの書きこみ（performed_via_github_app）と、@claude で始まらないコメントでは動かさない。
+# このファイルはアプリ名を書かず、どのリポジトリでも同じ内容で使う。
+name: ai-fix
+
+on:
+  issue_comment:
+    types: [created]
+
+concurrency:
+  group: ai-fix-${{ github.event.issue.number }}
+  cancel-in-progress: false
+
+jobs:
+  fix:
+    if: github.event.comment.author_association == 'OWNER' && github.event.comment.user.type == 'User' && startsWith(github.event.comment.body, '@claude') && !github.event.comment.performed_via_github_app
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+      issues: write
+      pull-requests: write
+      id-token: write   # Claude の GitHub アプリとして push する（push のあとに検査とレビューが動く）
+      actions: read     # 検査の結果を読む
+    steps:
+      - uses: actions/checkout@v4
+      - uses: anthropics/claude-code-action@v1
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          # 公開リポジトリなので、知らない人の書きこみは Claude に渡さない
+          include_comments_by_actor: "${{ github.repository_owner }},github-actions[bot],claude[bot],coderabbitai[bot]"
+          claude_args: |
+            --max-turns 60
+            --allowedTools "Bash(node:*)"
+            --append-system-prompt "作業の前に CLAUDE.md と、PR に結びついた Brief の Issue を必ず読む。「直して」と言われたら、いちばん新しい自動レビューの「直すこと」だけを直し、ほかの AI の指摘は持ち主が「museの指摘も」などと書いたときだけ、正しいか確かめてから直す。頼まれていない所は変えない。指摘がまちがっていると思ったら、直さずに理由を書いて止まる。検査の基準をゆるめない。動かせなかった検査は「手元では未実行、CI で確認」と書く。修正は1つか2つのコミットにまとめ、main には push しない。返事とコミットメッセージは日本語で書く。"

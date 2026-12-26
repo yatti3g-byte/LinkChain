@@ -64,3 +64,10 @@
 - PR の前に `node tools/check.mjs ../ThinkTrace ../GeoDrill` を通し、スマホ幅（390px）で画面を開いて、はみ出し・エラーがないか確かめる。 英語全級の300問×20回の拡張シミュレーションは `--extended-simulations`、変更前 picker との比較は `--compare-before-balance` を付けたときだけ実行する。
 - PR の説明は日本語で、目的・変更内容・確かめたことを書く。
 - ルールを変えたら `AGENTS.md` と `README.md` も合わせて直す。
+
+## AI どうしの分担
+
+- **原本は GitHub に置く。** 大きめの作業は Brief の Issue（`.github/ISSUE_TEMPLATE/brief.yml`）を先に作り、PR の説明に `Closes #番号` と書く。どの AI も、要約ではなく Brief・`CLAUDE.md`・差分をじかに読む。小さな直しは、PR の説明の「目的」を原本とする。
+- **レビューは自動で最大2回**（`.github/workflows/ai-review.yml`）。直すのは、持ち主が PR に `@claude 直して` と書いたときだけ（`.github/workflows/ai-fix.yml`）。AI どうしで自動の往復をさせない。
+- **1つのアプリで同時に作る AI は1つ。** muse・Grok などの指摘は参考で、直すかどうかは持ち主が決める。Claude・ChatGPT・muse・Grok はマージしない。
+- **秘密のことは Issue・PR に書かない。** このリポジトリは公開されている。
