@@ -68,7 +68,8 @@ const ChainWalk = (() => {
     }
     state.recent = [...state.recent, q.label].slice(-12);
     state.recentIds = [...state.recentIds, q.id].slice(-50);
-    state.trail = [...(mode === "start" ? [] : state.trail || []), q.label].slice(-3);
+    // 前の問題と直接つながるときだけ続ける。start と skip は、つながって見えないように今回の問題だけにする
+    state.trail = [...(mode === "link" ? state.trail || [] : []), q.label].slice(-3);
     state.seenOn = { ...state.seenOn, [q.id]: day };
     return state;
   }

@@ -69,5 +69,18 @@ test("記録：つないだ数・連続正解・出た日・続けてつない�
   assert.equal(s.links, 2);
   assert.deepEqual(plain(s.seenOn), { a: TODAY, b: TODAY, c: TODAY, d: TODAY, x: TODAY });
 });
+test("記録：つづき（skip）は前の問題とつなげず、次の link からまたつなげる", () => {
+  const s = { attempts: 0, links: 0, combo: 0, best: 0, recent: [], recentIds: [], trail: [], seenOn: {} };
+  W.record(s, q("a"), { ok: true, mode: "start", day: TODAY });
+  W.record(s, q("b"), { ok: true, mode: "link", day: TODAY });
+  assert.deepEqual(plain(s.trail), ["A", "B"]);
+  const links = s.links;
+  W.record(s, q("d"), { ok: true, mode: "skip", day: TODAY });
+  assert.deepEqual(plain(s.trail), ["D"]); // 前の問題と矢印でつながらない
+  assert.equal(s.links, links); // つないだ数は増えない
+  W.record(s, q("a"), { ok: true, mode: "link", day: TODAY });
+  assert.deepEqual(plain(s.trail), ["D", "A"]); // skip の問題から次へはつながる
+  assert.equal(s.links, links + 1);
+});
 test("日付は端末の日付で YYYY-MM-DD", () => assert.equal(W.dayOf(new Date(2027, 0, 5, 23, 59)), "2027-01-05"));
 console.log(`${count}件のテストがすべて通りました ✓`);
