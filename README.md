@@ -38,6 +38,7 @@
 | `tools/test-chain-walk.mjs` | 線にそった出題のテスト（`node tools/test-chain-walk.mjs`） |
 | `tools/test-backup.mjs` | バックアップのテスト（`node tools/test-backup.mjs`） |
 | `og.jpg`・`tools/og-image.html` | SNS用の画像（1200×630）と、その元になるページ |
+| `icons/` | ブラウザのタブとスマホのホーム画面のアイコン。元の絵は `icon.svg`、`icon-192.png`・`apple-180.png` はそこから作った画像 |
 | `sitemap.xml` | 検索エンジン向けのページ一覧 |
 
 ### 次の問題の選び方
