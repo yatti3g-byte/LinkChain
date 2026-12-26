@@ -46,7 +46,7 @@ const LinkChain = (() => {
   }
 
   // ---- 記録（読めない・こわれているときは、はじめからにする） ----
-  const fresh = () => ({ v: 1, combo: 0, best: 0, links: 0, attempts: 0, recent: [], recentIds: [], recentBySubject: {}, themeRecent: [], themeCounts: {}, tagStreaks: {}, streakTag: null, tagStreak: 0, due: {}, miss: {}, subjects: null, grade: null, weakEnabled: true, forceTaggedNext: false, modeRecent: [], recentEnglishWords: [], weakLastShown: {}, reviewScheduleVersion: 2 });
+  const fresh = () => ({ v: 1, combo: 0, best: 0, links: 0, attempts: 0, recent: [], recentIds: [], recentBySubject: {}, themeRecent: [], themeCounts: {}, tagStreaks: {}, streakTag: null, tagStreak: 0, due: {}, miss: {}, subjects: null, weakEnabled: true, forceTaggedNext: false, modeRecent: [], recentEnglishWords: [], weakLastShown: {}, reviewScheduleVersion: 2 });
   function load() {
     try {
       const v = JSON.parse(localStorage.getItem(KEY));
@@ -107,7 +107,7 @@ const LinkChain = (() => {
         if (!Number.isFinite(shownAt) || shownAt < s.attempts - WEAK_REPEAT_WINDOW || shownAt > s.attempts) delete s.weakLastShown[id];
       }
       if (s.subjects !== null && !Array.isArray(s.subjects)) s.subjects = null;
-      if (!["5", "4", "3"].includes(s.grade)) s.grade = null;
+      delete s.grade; // 英単語の級を選ぶ機能はなくした（古い記録の級は使わない）
       if (typeof s.weakEnabled !== "boolean") s.weakEnabled = true;
       if (typeof s.forceTaggedNext !== "boolean") s.forceTaggedNext = false;
       return s;

@@ -2,37 +2,21 @@
 // 読むもの（約束。StudyDesk 側で変えるときは、ここも直す）：
 //   /ThinkTrace/shared/words.js の WORDS（[{ word, grade: "5"|"4"|"3", pos, ja, proper? }]）
 //   localStorage の wordCardsV1（StudyDesk の単語カード。{ words: { 単語: { review: true/false } } }）… 読むだけ
-// 問題：意味 → 英単語、英単語 → 意味 の2通り（4択）。級は StudyDesk と同じく 5級だけ／4級まで／3級まで。
+// 問題：意味 → 英単語、英単語 → 意味 の2通り（4択）。級は選ばず、いつも5級・4級・3級のすべての単語を使う。
 // 各問題にモード別の級重みを付ける。リンクは候補の少ない級も使い、新知識・苦手で3級寄りに補正する。
 (() => {
   "use strict";
   const SRC = "/ThinkTrace/shared/words.js";
-  const LEVELS = { "5": ["5"], "4": ["5", "4"], "3": ["5", "4", "3"] };
-  // 3級までの全体目標。リンク・新知識・苦手は下のモード別重みで調整する。
-  const GRADE_WEIGHTS = {
-    "5": { "5": 100 },
-    "4": { "4": 65, "5": 35 },
-    "3": { "3": 60, "4": 25, "5": 15 },
-  };
+  const GRADES = ["5", "4", "3"];
+  // 全体の目標。リンク・新知識・苦手は下のモード別重みで調整する。
+  const GRADE_WEIGHTS = { "3": 60, "4": 25, "5": 15 };
   // テーマによって3級語が少ないため、つながりでは候補がある3級を優先する。
   // 基本の級別目標60/25/15は維持し、リンク候補の不足分を新知識・苦手も含めて全体で補う。
-  const LINK_GRADE_WEIGHTS = {
-    "5": { "5": 100 },
-    "4": { "4": 65, "5": 35 },
-    "3": { "3": 75, "4": 18, "5": 7 },
-  };
+  const LINK_GRADE_WEIGHTS = { "3": 75, "4": 18, "5": 7 };
   // 新しい知識は3級50%・4級35%・5級15%を基準にし、3級への偏りを抑える。
-  const NEW_GRADE_WEIGHTS = {
-    "5": { "5": 100 },
-    "4": { "4": 65, "5": 35 },
-    "3": { "3": 50, "4": 35, "5": 15 },
-  };
+  const NEW_GRADE_WEIGHTS = { "3": 50, "4": 35, "5": 15 };
   // 苦手復習は3級56%・4級29%・5級15%を基準にする。
-  const WEAK_GRADE_WEIGHTS = {
-    "5": { "5": 100 },
-    "4": { "4": 65, "5": 35 },
-    "3": { "3": 56, "4": 29, "5": 15 },
-  };
+  const WEAK_GRADE_WEIGHTS = { "3": 56, "4": 29, "5": 15 };
   let words = [];
   const show = w => (w.proper ? w.word[0].toUpperCase() + w.word.slice(1) : w.word);
   const short = ja => ja.replace(/：.*/, "").trim();
@@ -46,12 +30,12 @@
       words = (typeof WORDS !== "undefined" && Array.isArray(WORDS) ? WORDS : []).filter(w => w && /^[a-z]+$/.test(w.word) && w.ja);
       return words.length >= 20;
     },
-    questions({ grade = "5", rnd = Math.random } = {}) {
-      const pool = words.filter(w => (LEVELS[grade] || LEVELS["5"]).includes(w.grade));
-      const gradeWeights = GRADE_WEIGHTS[grade] || GRADE_WEIGHTS["5"];
-      const linkGradeWeights = LINK_GRADE_WEIGHTS[grade] || gradeWeights;
-      const newGradeWeights = NEW_GRADE_WEIGHTS[grade] || gradeWeights;
-      const weakGradeWeights = WEAK_GRADE_WEIGHTS[grade] || gradeWeights;
+    questions({ rnd = Math.random } = {}) {
+      const pool = words.filter(w => GRADES.includes(w.grade));
+      const gradeWeights = GRADE_WEIGHTS;
+      const linkGradeWeights = LINK_GRADE_WEIGHTS;
+      const newGradeWeights = NEW_GRADE_WEIGHTS;
+      const weakGradeWeights = WEAK_GRADE_WEIGHTS;
       const out = [];
       // 単語どうしを総当たりでくらべるので、意味・品詞・テーマの分解は単語ごとに1回だけにする
       const info = new Map(pool.map(w => [w, { meanings: meaningParts(w.ja), pos: w.pos.split("・"), tags: tagsOf(w.word) }]));

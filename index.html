@@ -116,7 +116,6 @@ dialog::backdrop{background:#101a2c88}
 
 <div class="settings">
   <div class="grp" role="group" aria-label="教科"><span>教科</span><span id="subjectOpts"></span></div>
-  <div class="grp" role="group" aria-label="英単語の級" id="gradeGrp"><span>英単語</span><span id="gradeOpts"></span></div>
 </div>
 
 <section class="card" aria-live="polite">
@@ -173,7 +172,7 @@ dialog::backdrop{background:#101a2c88}
       <li>世界地理や英単語をまちがえると、GeoDrill や StudyDesk で練習できるリンクが出ます。「次へ」でそのまま続けてもかまいません。</li>
     </ul>
     <h3>設定</h3>
-    <ul><li>「教科」で地理（世界・日本）・歴史・理科・公民・英語・国語を選べます。英単語は、英検5級だけ・4級まで・3級までから選べます。</li></ul>
+    <ul><li>「教科」で地理（世界・日本）・歴史・理科・公民・英語・国語を選べます。英単語は、英検5級・4級・3級の単語から、3級を中心に出します。</li></ul>
   </div>
 </dialog>
 <dialog id="settingsDlg" aria-labelledby="settingsTitle">
@@ -203,7 +202,7 @@ dialog::backdrop{background:#101a2c88}
     </div>
     <div class="backup-confirm" id="backupConfirm" hidden>
       <p id="backupCompare"></p>
-      <p><strong>今の記録と設定（教科・級など）は、ファイルのものに置きかわります。</strong></p>
+      <p><strong>今の記録と設定（教科など）は、ファイルのものに置きかわります。</strong></p>
       <div class="backup-btns">
         <button type="button" class="pill apply" id="backupApply">置きかえる</button>
         <button type="button" class="pill" id="backupCancel">やめる</button>
@@ -230,7 +229,6 @@ dialog::backdrop{background:#101a2c88}
   "use strict";
   const $ = id => document.getElementById(id);
   const MODE_LABEL = { new: "新しい知識", link: "つながり", related: "関連する知識", review: "まちがいの復習", weak: "ほかのアプリの復習" };
-  const GRADES = new Map([["5", "5級"], ["4", "4級まで"], ["3", "3級まで"]]);
   let state = LinkChain.load(), ready = [], pool = [], current = null, last = null, locked = false, timer = 0, weak = new Set();
   const hintText = "💡 まちがいの答えを2つ消しました。この問題は正解しても連続正解に数えません（0 にもなりません）。";
 
@@ -241,9 +239,6 @@ dialog::backdrop{background:#101a2c88}
   }
   const subjectOf = id => LinkChain.subjects.find(s => s.id === id);
   const activeSubjects = () => ready.filter(s => !state.subjects || state.subjects.includes(s.id));
-  // 英単語の級：LinkChain で選んだ級 → なければ StudyDesk で選んだ級（読むだけ）→ 3級まで
-  const grade = () => state.grade || ((LinkChain.readOther("thinkTraceSharedGrade") || {}).grade) || "3";
-  const validGrade = g => (GRADES.has(g) ? g : "3");
 
   // 読めなかった教科・知らない教科は、選んだ教科から外す
   function fixSubjects() {
@@ -251,7 +246,7 @@ dialog::backdrop{background:#101a2c88}
     if (state.subjects && !state.subjects.length) state.subjects = null;
   }
   function buildPool() {
-    const questions = activeSubjects().flatMap(s => s.questions({ grade: validGrade(grade()) }));
+    const questions = activeSubjects().flatMap(s => s.questions());
     const activePairIds = new Set(WORD_LINK_PAIRS.filter(pair => questions.some(q => q.id === pair.id)).map(pair => pair.id));
     pool = questions.filter(q => !q.wordLinkPairId || activePairIds.has(q.wordLinkPairId));
     weak = new Set(activeSubjects().flatMap(s => [...s.weak()]));
@@ -269,8 +264,6 @@ dialog::backdrop{background:#101a2c88}
   }
   function renderSettings() {
     $("subjectOpts").innerHTML = ready.map(s => `<button class="opt" data-subject="${s.id}" aria-pressed="${!state.subjects || state.subjects.includes(s.id)}">${s.name}</button>`).join(" ");
-    $("gradeOpts").innerHTML = [...GRADES].map(([g, n]) => `<button class="opt" data-grade="${g}" aria-pressed="${g === validGrade(grade())}">${n}</button>`).join(" ");
-    $("gradeGrp").hidden = !activeSubjects().some(s => s.id === "english");
     $("weakOn").setAttribute("aria-pressed", String(state.weakEnabled));
     $("weakOff").setAttribute("aria-pressed", String(!state.weakEnabled));
   }
@@ -380,12 +373,12 @@ dialog::backdrop{background:#101a2c88}
   }
   // ほかのタブで記録が変わったとき：最新の記録を読み直し、古い記録をもとにした取り消し・比較をやめる
   function syncFromOtherTab() {
-    const chosen = () => JSON.stringify([state.subjects, state.grade]);
+    const chosen = () => JSON.stringify(state.subjects);
     const before = chosen();
     state = LinkChain.load();
     if (current) { // 教科のデータを読み終えて、問題を出したあと。解いている問題はそのまま続ける
       fixSubjects();
-      if (chosen() !== before) buildPool(); // 時間がかかるので、教科か級が変わったときだけ作り直す
+      if (chosen() !== before) buildPool(); // 時間がかかるので、教科が変わったときだけ作り直す
       renderSettings(); renderStats();
       if (!locked) $("number").textContent = `${state.attempts + 1}問目`;
       renderSummary();
@@ -443,9 +436,6 @@ dialog::backdrop{background:#101a2c88}
       buildPool(); renderSettings(); last = null; show();
     } else if (t.dataset.weak) {
       state.weakEnabled = t.dataset.weak === "on"; LinkChain.save(state); renderSettings();
-    } else if (t.dataset.grade) {
-      state.grade = t.dataset.grade; LinkChain.save(state);
-      buildPool(); renderSettings(); show();
     }
   });
   $("next").addEventListener("click", show);
@@ -470,7 +460,7 @@ dialog::backdrop{background:#101a2c88}
   $("resetBtn").addEventListener("click", () => {
     const b = $("resetBtn");
     if (!b.dataset.armed) { b.dataset.armed = "1"; b.textContent = "もう一度押すと、連続正解・最高記録・つないだ数を消します"; return; }
-    const keep = { subjects: state.subjects, grade: state.grade, weakEnabled: state.weakEnabled };
+    const keep = { subjects: state.subjects, weakEnabled: state.weakEnabled };
     state = { ...LinkChain.fresh(), ...keep }; LinkChain.save(state);
     renderSettings(); clearBackupUndo();
     $("recordDlg").close(); last = null; toast("記録をリセットしました"); show();

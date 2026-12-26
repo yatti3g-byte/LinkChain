@@ -55,10 +55,6 @@ for (const file of ["README.md", "CLAUDE.md", "AGENTS.md"]) {
   }
   if (scripts.length) console.log(`index.html：インライン script ${scripts.length}個の構文を確認`);
   if (!html.includes('<script src="word-links.js"></script>')) err("index.html に word-links.js の読み込みがありません");
-  if (!/const grade = \(\) => state\.grade \|\| \(\(LinkChain\.readOther\("thinkTraceSharedGrade"\) \|\| \{\}\)\.grade\) \|\| "3"/.test(html)
-      || !/const validGrade = g => \(GRADES\.has\(g\) \? g : "3"\)/.test(html)) {
-    err("StudyDesk に級がないとき、英語の初期値が「3級まで」になっていません");
-  }
   const renderSettings = html.match(/function renderSettings\(\)\s*\{([\s\S]*?)\n  \}/);
   if (!renderSettings
       || !renderSettings[1].includes('$("weakOn").setAttribute("aria-pressed", String(state.weakEnabled))')
@@ -816,8 +812,6 @@ for (const tag of Object.keys(expectedNewEnglishTerms)) {
     return 2;
   };
   const scopes = [
-    { label: "5級", grade: "5", grades: ["5"] },
-    { label: "4級まで", grade: "4", grades: ["5", "4"] },
     { label: "3級まで", grade: "3", grades: ["5", "4", "3"] },
   ];
   for (const scope of scopes) {
@@ -897,7 +891,7 @@ for (const tag of Object.keys(expectedNewEnglishTerms)) {
       }
     }
   }
-  console.log("英語：5級・4級まで・3級までの各範囲で、同じ級のテーマ候補・品詞優先・意味の重なり・4択不足を検査");
+  console.log("英語：5級・4級・3級の全単語で、同じ級のテーマ候補・品詞優先・意味の重なり・4択不足を検査");
 }
 // 地理の問題 id ごとのテーマ表が、実際の GeoDrill の問題と合っているか。
 const geoIds = new Set();
@@ -1088,7 +1082,7 @@ const englishMeaningsOverlap = (a, b) => {
   return englishMeaningParts(b).some(part => parts.has(part));
 };
 const englishDisplay = w => w.proper ? w.word[0].toUpperCase() + w.word.slice(1) : w.word;
-for (const grade of ["5", "4", "3"]) {
+for (const grade of ["3"]) { // 英単語の級は選ばず、いつも5級・4級・3級の全単語を使う
   const pool = loaded.flatMap(s => s.questions({ grade }));
   const englishQuestions = pool.filter(q => q.subject === "english");
   const gradeWeights = { "5": { "5": 100 }, "4": { "4": 65, "5": 35 }, "3": { "3": 60, "4": 25, "5": 15 } }[grade];
@@ -1445,7 +1439,7 @@ for (const grade of ["5", "4", "3"]) {
 // 英語だけを選んだ場合も、テーマの有無や教科の均等選択で止まらずに出題できる。
 {
   const subject = loaded.find(s => s.id === "english");
-  const pool = subject ? subject.questions({ grade: "4" }) : [];
+  const pool = subject ? subject.questions() : [];
   const state = LC.fresh();
   let last = null, seed = 43;
   const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
@@ -1500,10 +1494,10 @@ for (const grade of ["5", "4", "3"]) {
   }
 }
 
-// 4級で、StudyDesk の要復習が0語・30語・100語のときの出題を変更前後で比較する。
+// 英語の全単語で、StudyDesk の要復習が0語・30語・100語のときの出題を変更前後で比較する。
 {
   if (runExtendedSimulations) {
-  const pool = loaded.flatMap(s => s.questions({ grade: "4" }));
+  const pool = loaded.flatMap(s => s.questions());
   const englishWords = [...new Set(pool.filter(q => q.subject === "english").map(q => q.word))];
   const weakSets = [0, 30, 100].map(count => new Set(englishWords.slice(0, count).flatMap(word => [
     `en:ja2en:${word}`, `en:en2ja:${word}`,
@@ -1626,7 +1620,7 @@ for (const grade of ["5", "4", "3"]) {
       const result = run(seed, weakSets[1], args => LC.pickNext({ ...args, weakEnabled: true }), legacyFiveSubjectPool);
       return [...result.questionCounts].filter(([id]) => id.startsWith("kokugo:")).map(([, count]) => count);
     }));
-    console.log("国語追加前後（4級・要復習30語、各300問×20回）");
+    console.log("国語追加前後（英語全級・要復習30語、各300問×20回）");
     console.log(`  同じテーマの link/related 最長：${beforeKokugo.maxTagStreak}問 → ${afterKokugo.maxTagStreak}問`);
     console.log(`  最大テーマの問題数：${beforeKokugo.maxThemeCount}問 → ${afterKokugo.maxThemeCount}問`);
     console.log(`  国語の1問あたり最大出題回数：対象外 → ${maxKokugoPerQuestion}回`);
@@ -1641,7 +1635,7 @@ for (const grade of ["5", "4", "3"]) {
     const weakSet = weakSets[index];
     const before = summarize(seeds.map(seed => run(seed, weakSet, legacyPickNext)));
     const after = summarize(seeds.map(seed => run(seed, weakSet, args => LC.pickNext({ ...args, weakEnabled: true }))));
-    console.log(`4級・要復習 ${count}語（各300問×20回）`);
+    console.log(`英語全級・要復習 ${count}語（各300問×20回）`);
     console.log(`  テーマのない英単語：変更前 ${fmt(before.untaggedEnglish)} → 変更後 ${fmt(after.untaggedEnglish)}`);
     console.log(`  出てきた問題の種類（20回の合計）：変更前 ${before.uniqueQuestionTypes} → 変更後 ${after.uniqueQuestionTypes}`);
     console.log(`  テーマのない問題の種類（20回の合計）：変更前 ${before.uniqueUntaggedQuestionTypes} → 変更後 ${after.uniqueUntaggedQuestionTypes}`);
@@ -2095,7 +2089,7 @@ for (const grade of ["5", "4", "3"]) {
 if (runExtendedSimulations) {
 // 地理だけ・英語だけ・国語だけ・6教科のどの場合も、テーマのない問題が「新しい知識」として選ばれる。
 {
-  const allPool = loaded.flatMap(s => s.questions({ grade: "4" }));
+  const allPool = loaded.flatMap(s => s.questions());
   const selections = [
     ["地理だけ", allPool.filter(q => q.subject === "geography")],
     ["社会3分野だけ", allPool.filter(q => socialSubjects.some(subject => subject.id === q.subject))],
