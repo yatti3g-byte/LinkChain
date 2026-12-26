@@ -5,10 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#101a2c">
 <title>地理・歴史・理科・公民・英語・国語をつなげて覚える知識チェーン｜LinkChain</title>
-<meta name="description" content="中学の世界地理・日本地理・日本史・理科・公民・国語と英単語を「つながり」でつなげて覚える無料の学習アプリ。黒潮→海、国民主権→日本、需要と供給→くらし、普通選挙法→社会のしくみのように、教科をまたいで知識がつながります。GeoDrill・StudyDeskの苦手も復習。登録不要・スマホ対応。">
+<meta name="description" content="中学の世界地理・日本地理・日本史・理科・公民・国語と英単語を「つながり」でつなげて覚える無料の学習アプリ。水蒸気→雲→雨→梅雨前線のように、1問ずつ理由のあるつながりで、教科をまたいで知識がつながります。登録不要・スマホ対応。">
 <link rel="canonical" href="https://yatti3g-byte.github.io/LinkChain/">
 <meta property="og:title" content="地理・歴史・理科・公民・英語・国語をつなげて覚える知識チェーン｜LinkChain">
-<meta property="og:description" content="中学の世界地理・日本地理・日本史・理科・公民・国語と英単語を「つながり」でつなげて覚える無料の学習アプリ。国民主権→日本、需要と供給→くらし、普通選挙法→社会のしくみなど、教科をまたいで学べます。登録不要・スマホ対応。">
+<meta property="og:description" content="中学の世界地理・日本地理・日本史・理科・公民・国語と英単語を「つながり」でつなげて覚える無料の学習アプリ。水蒸気→雲→雨→梅雨前線のように、教科をまたいで学べます。登録不要・スマホ対応。">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://yatti3g-byte.github.io/LinkChain/">
 <meta property="og:locale" content="ja_JP">
@@ -127,20 +127,21 @@ dialog::backdrop{background:#101a2c88}
   <button type="button" class="next" id="next" hidden>解説を読んだ → 次へ</button>
   <a class="practice" id="practice" hidden></a>
 </section>
-<div class="controls"><button class="pill" id="hintBtn">💡 ヒント</button><button class="pill" id="settingsBtn">設定</button></div>
+<div class="controls"><button class="pill" id="hintBtn">💡 ヒント</button></div>
 <p class="notice" id="notice"></p>
 
 <section class="about">
   <h2>LinkChainについて</h2>
-  <p>LinkChain（リンクチェーン）は、中学の世界地理・日本地理・日本史・理科・公民・国語と英単語を、1問ずつ「つながり」でつなげて覚える無料の学習アプリです。地理の「偏西風」から理科の問題、英単語 wind へ、国語の季語「夕立」から季節のテーマへ、教科をまたいで知識がつながっていきます。</p>
-  <p>歴史・理科・公民・国語の問題はLinkChain内の独立したオリジナル問題データを使います。地理は、世界地理に同じ作者の中学世界地理アプリ「GeoDrill」の問題、日本地理にLinkChain内の独立した問題データを使います。GeoDrillの苦手記録は世界地理だけに使います。英単語は英検®5級・4級・3級向けのアプリ集「StudyDesk」の単語リストを使っています。GeoDrill でまちがえた問題や、StudyDesk の単語カードで「要復習」になっている単語も、ときどき復習として出てきます。</p>
+  <p>LinkChain（リンクチェーン）は、中学の世界地理・日本地理・日本史・理科・公民・国語と英単語を、1問ずつ「つながり」でつなげて覚える無料の学習アプリです。理科の「水蒸気」から「雲」、英単語 rain、地理の「梅雨前線」へというように、前の問題と関係のある問題が続き、教科をまたいで知識がつながっていきます。</p>
+  <p>歴史・理科・公民・国語の問題はLinkChain内の独立したオリジナル問題データを使います。地理は、世界地理に同じ作者の中学世界地理アプリ「GeoDrill」の問題、日本地理にLinkChain内の独立した問題データを使います。英単語は英検®5級・4級・3級向けのアプリ集「StudyDesk」の単語リストを使っています。</p>
   <h3>こんな人におすすめ</h3>
-  <p>地理・歴史・理科・公民の用語と英単語を、ばらばらではなく関係づけて覚えたい人や、テスト前に短い時間で何問も解きたい人、GeoDrill や StudyDesk で苦手になった所をまとめて復習したい人に向いています。</p>
+  <p>地理・歴史・理科・公民の用語と英単語を、ばらばらではなく関係づけて覚えたい人や、テスト前に短い時間で何問も解きたい人に向いています。</p>
   <h3>よくある質問</h3>
   <div class="faq">
     <details><summary>無料ですか？ 登録は必要ですか？</summary><p>無料で、会員登録もいりません。ページを開けばすぐに始められます。</p></details>
-    <details><summary>学習の記録はどこに保存されますか？</summary><p>使っているブラウザの中だけに保存され、外には送られません。GeoDrill と StudyDesk の記録は、復習の問題を選ぶために読むだけで、書きかえません。「記録」の画面からファイルに書き出しておくと、ブラウザのデータが消えても戻せます。</p></details>
-    <details><summary>「つながり」とは何ですか？</summary><p>「海」「くらし」「社会」「日本」のように、地理・歴史・理科・公民・英語・国語に関係するテーマです。前の問題と同じテーマの問題が、別の教科から出るとつながりになります。</p></details>
+    <details><summary>学習の記録はどこに保存されますか？</summary><p>使っているブラウザの中だけに保存され、外には送られません。GeoDrill と StudyDesk の記録は書きかえません。「記録」の画面からファイルに書き出しておくと、ブラウザのデータが消えても戻せます。</p></details>
+    <details><summary>「つながり」とは何ですか？</summary><p>前の問題と次の問題の関係です。たとえば「水蒸気」の次には、「水蒸気が冷えて水にもどる変化」を答える問題が出ます。どんな関係かは、問題文の上の 🔗 に出ます。</p></details>
+    <details><summary>同じ問題は何回も出ますか？</summary><p>同じ問題が出るのは1日1回までです。その日の問題を全部とくと「今日の問題を、全部ときました！」と出ます。続きは次の日にできます。</p></details>
     <details><summary>英検の公式アプリですか？</summary><p>いいえ。個人が作った学習アプリで、公益財団法人 日本英語検定協会とは関係ありません。</p></details>
   </div>
 </section>
@@ -162,29 +163,17 @@ dialog::backdrop{background:#101a2c88}
     <ul>
       <li>4つの答えから1つを選びます。正解すると、すぐに次の問題へ進みます。</li>
       <li>まちがえたときは、解説を読んでから「次へ」を押します。</li>
-      <li>前の問題と同じテーマ（風・海・山など）の問題が別の教科から出ると、「つながり」と表示されます。正解すると「つないだ数」が1つ増えます。</li>
+      <li>前の問題と関係のある問題が次に出ます。どんな関係かは、問題文の上の 🔗 に出ます。「つながり」の問題に正解すると「つないだ数」が1つ増えます。</li>
+      <li>つながる先の問題がその日に全部出ていたら、「新しいスタート」になり、別の所から始まります。</li>
       <li>「💡 ヒント」を押すと、まちがいの答えが2つ消えます。ヒントを使った問題は、正解しても連続正解に数えません（0 にもなりません）。</li>
     </ul>
-    <h3>復習</h3>
+    <h3>くり返しと練習</h3>
     <ul>
-      <li>まちがえた問題は、50問くらいあとにもう一度出ます。そこでもまちがえたら、150問くらいあとにもう1回出ます。</li>
-      <li>設定が「入」のときは、GeoDrill でまちがえた問題や、StudyDesk の単語カードで「要復習」の単語も、ときどき出てきます。</li>
+      <li>同じ問題が出るのは1日1回までです。</li>
       <li>世界地理や英単語をまちがえると、GeoDrill や StudyDesk で練習できるリンクが出ます。「次へ」でそのまま続けてもかまいません。</li>
     </ul>
     <h3>設定</h3>
-    <ul><li>「教科」で地理（世界・日本）・歴史・理科・公民・英語・国語を選べます。英単語は、英検5級・4級・3級の単語から、3級を中心に出します。</li></ul>
-  </div>
-</dialog>
-<dialog id="settingsDlg" aria-labelledby="settingsTitle">
-  <div class="dlg-head"><h2 id="settingsTitle">設定</h2><button class="x" data-close aria-label="閉じる">✕</button></div>
-  <div class="dlg-body">
-    <h3>ほかのアプリの苦手を出す</h3>
-    <p>GeoDrill や StudyDesk で苦手になった問題も、ときどき出して復習します。</p>
-    <div class="pills" role="group" aria-label="ほかのアプリの苦手を出す">
-      <button class="opt" id="weakOn" data-weak="on" aria-pressed="true">入</button>
-      <button class="opt" id="weakOff" data-weak="off" aria-pressed="false">切</button>
-    </div>
-    <p class="notice">はじめは「入」になっています。</p>
+    <ul><li>「教科」で地理（世界・日本）・歴史・理科・公民・英語・国語を選べます。えらんでいない教科の問題は、とばして先へ進みます。英単語は、英検5級・4級・3級の単語から、3級を中心に出します。</li></ul>
   </div>
 </dialog>
 <dialog id="recordDlg" aria-labelledby="recordTitle">
@@ -218,6 +207,8 @@ dialog::backdrop{background:#101a2c88}
 <script src="backup.js"></script>
 <script src="links.js"></script>
 <script src="word-links.js"></script>
+<script src="chains.js"></script>
+<script src="chain-walk.js"></script>
 <script src="subjects/geography.js"></script>
 <script src="subjects/history.js"></script>
 <script src="subjects/science.js"></script>
@@ -228,8 +219,10 @@ dialog::backdrop{background:#101a2c88}
 (() => {
   "use strict";
   const $ = id => document.getElementById(id);
-  const MODE_LABEL = { new: "新しい知識", link: "つながり", related: "関連する知識", review: "まちがいの復習", weak: "ほかのアプリの復習" };
-  let state = LinkChain.load(), ready = [], pool = [], current = null, last = null, locked = false, timer = 0, weak = new Set();
+  const MODE_LABEL = { link: "つながり", skip: "つづき", start: "新しいスタート" };
+  let state = LinkChain.load(), ready = [], pool = [], current = null, locked = false, timer = 0;
+  const lines = ChainWalk.graph(LINK_CHAINS);
+  let onLines = new Map(); // 読めた教科の、線の上の問題（id → 問題）
   const hintText = "💡 まちがいの答えを2つ消しました。この問題は正解しても連続正解に数えません（0 にもなりません）。";
 
   function toast(msg) {
@@ -245,16 +238,20 @@ dialog::backdrop{background:#101a2c88}
     if (state.subjects) state.subjects = state.subjects.filter(id => ready.some(s => s.id === id));
     if (state.subjects && !state.subjects.length) state.subjects = null;
   }
+  // 出すのは、線の上にある問題だけ
   function buildPool() {
-    const questions = activeSubjects().flatMap(s => s.questions());
-    const activePairIds = new Set(WORD_LINK_PAIRS.filter(pair => questions.some(q => q.id === pair.id)).map(pair => pair.id));
-    pool = questions.filter(q => !q.wordLinkPairId || activePairIds.has(q.wordLinkPairId));
-    weak = new Set(activeSubjects().flatMap(s => [...s.weak()]));
+    onLines = new Map(ready.flatMap(s => s.questions()).filter(q => lines.has(q.id)).map(q => [q.id, q]));
+    const active = new Set(activeSubjects().map(s => s.id));
+    pool = [...onLines.values()].filter(q => active.has(q.subject));
   }
+  const groupOf = q => subjectOf(q.subject).group || q.subject;
+  // 前の問題は保存してある記録から決める。開き直しても、線の続きから進める
+  const lastId = () => state.recentIds[state.recentIds.length - 1] || null;
 
   function renderStats() {
     $("combo").textContent = state.combo; $("best").textContent = state.best; $("links").textContent = state.links;
-    const terms = state.recent.slice(-3);
+    // 新しい所から始める問題を出している間は、前の線とつながって見えないように START にする
+    const terms = current && current.mode === "start" && !locked ? [] : state.trail;
     $("nodes").replaceChildren(...(terms.length ? terms : ["START"]).flatMap((t, i) => {
       const n = document.createElement("div"); n.className = "node"; n.textContent = t;
       if (!i) return [n];
@@ -264,21 +261,21 @@ dialog::backdrop{background:#101a2c88}
   }
   function renderSettings() {
     $("subjectOpts").innerHTML = ready.map(s => `<button class="opt" data-subject="${s.id}" aria-pressed="${!state.subjects || state.subjects.includes(s.id)}">${s.name}</button>`).join(" ");
-    $("weakOn").setAttribute("aria-pressed", String(state.weakEnabled));
-    $("weakOff").setAttribute("aria-pressed", String(!state.weakEnabled));
   }
 
   function show() {
     clearTimeout(timer); locked = false;
-    if (!pool.length) { $("question").textContent = "問題を読み込めませんでした。時間をおいて開き直してください。"; $("choices").replaceChildren(); return; }
-    const { q, mode, via } = LinkChain.pickNext({ pool, last, state, weak, rnd: Math.random });
-    current = { ...q, order: LinkChain.shuffle(q.choices.map((c, i) => i), Math.random), mode, via, hinted: false };
+    if (!pool.length) { current = null; $("question").textContent = "問題を読み込めませんでした。時間をおいて開き直してください。"; $("choices").replaceChildren(); return; }
+    const before = onLines.get(lastId());
+    const picked = ChainWalk.pick({ next: lines, pool, lastId: lastId(), lastGroup: before && groupOf(before), state, day: ChainWalk.dayOf(), rnd: Math.random, groupOf });
+    if (!picked) { showFinished(); return; }
+    const { q, mode, why } = picked;
+    current = { ...q, order: LinkChain.shuffle(q.choices.map((c, i) => i), Math.random), mode, hinted: false };
     const s = subjectOf(q.subject);
     $("subject").textContent = s.name; $("subject").style.background = s.color;
     $("number").textContent = `${state.attempts + 1}問目`;
     $("mode").textContent = MODE_LABEL[mode] || ""; $("mode").className = "mode " + mode;
-    const bridge = mode === "link" && last && s.bridge ? s.bridge(q, last, via) : "";
-    $("bridge").textContent = bridge; $("bridge").hidden = !bridge;
+    $("bridge").textContent = why ? `🔗 ${why}` : ""; $("bridge").hidden = !why;
     $("question").textContent = q.prompt;
     $("choices").replaceChildren(...current.order.map(i => {
       const b = document.createElement("button");
@@ -291,15 +288,28 @@ dialog::backdrop{background:#101a2c88}
     renderStats();
   }
 
+  // 同じ問題は1日1回までなので、えらんだ教科の問題を全部といたら、その日は終わりにする
+  function showFinished() {
+    current = null;
+    const more = [...onLines.values()].some(q => ChainWalk.seenDay(state, q.id) !== ChainWalk.dayOf());
+    $("subject").textContent = "おわり"; $("subject").style.background = "var(--green)"; $("number").textContent = "";
+    $("mode").textContent = "今日はここまで"; $("mode").className = "mode link";
+    $("bridge").hidden = true; $("message").hidden = true; $("next").hidden = true; $("practice").hidden = true; $("hintBtn").disabled = true;
+    $("question").textContent = more
+      ? "えらんだ教科の今日の問題を、全部ときました！ 教科をふやすと、まだ続けられます。"
+      : "今日の問題を、全部ときました！ 続きはまた明日。";
+    $("choices").replaceChildren();
+    renderStats();
+  }
+
   function answer(i) {
     if (locked || !current) return;
     locked = true;
     const ok = i === current.answer;
     [...$("choices").children].forEach(b => { b.disabled = true; const k = +b.dataset.i; if (k === current.answer) b.classList.add("correct"); else if (k === i) b.classList.add("wrong"); });
-    LinkChain.record(state, current, ok, current.mode === "link", current.hinted, current.mode, current.via);
+    ChainWalk.record(state, current, { ok, mode: current.mode, hinted: current.hinted, day: ChainWalk.dayOf() });
     if (!LinkChain.save(state)) toast("このブラウザでは記録を保存できません");
     clearBackupUndo(); // 答えたあとに元へ戻して、今の答えの記録が消えないようにする
-    last = current;
     const m = $("message");
     m.className = "message " + (ok ? "good" : "bad"); m.hidden = false;
     m.replaceChildren(Object.assign(document.createElement("strong"), { textContent: ok ? (current.hinted ? (current.mode === "link" ? "⭕ 正解！（ヒントあり・知識がつながった）" : "⭕ 正解！（ヒントあり）") : current.mode === "link" ? "⭕ 正解！ 知識がつながった" : "⭕ 正解！") : `答え：${current.choices[current.answer]}` }), document.createTextNode(current.explain));
@@ -315,8 +325,8 @@ dialog::backdrop{background:#101a2c88}
   }
 
   function renderSummary() {
-    const ext = [...weak].filter(id => pool.some(q => q.id === id)).length;
-    $("summary").textContent = `つないだ数 ${state.links}・最高連続正解 ${state.best}・解いた数 ${state.attempts}。GeoDrill・StudyDesk の復習候補 ${ext}問。`;
+    const met = [...onLines.keys()].filter(id => ChainWalk.seenDay(state, id)).length;
+    $("summary").textContent = `つないだ数 ${state.links}・最高連続正解 ${state.best}・解いた数 ${state.attempts}。これまでに出た問題 ${met}/${onLines.size}問。`;
     $("history").replaceChildren(...state.recent.slice().reverse().map(t => Object.assign(document.createElement("li"), { textContent: t })));
   }
   function openRecord() {
@@ -376,11 +386,13 @@ dialog::backdrop{background:#101a2c88}
     const chosen = () => JSON.stringify(state.subjects);
     const before = chosen();
     state = LinkChain.load();
-    if (current) { // 教科のデータを読み終えて、問題を出したあと。解いている問題はそのまま続ける
+    if (onLines.size) { // 教科のデータを読み終えたあと。解いている問題は、そのまま続ける
       fixSubjects();
       if (chosen() !== before) buildPool(); // 時間がかかるので、教科が変わったときだけ作り直す
       renderSettings(); renderStats();
-      if (!locked) $("number").textContent = `${state.attempts + 1}問目`;
+      // 同じ問題は1日1回までなので、ほかのタブで答えた問題を出していたら、次の問題にかえる
+      if (!current || (!locked && ChainWalk.seenDay(state, current.id) === ChainWalk.dayOf())) show();
+      else if (!locked) $("number").textContent = `${state.attempts + 1}問目`;
       renderSummary();
     }
     if (backupBefore) { clearBackupUndo(); say("ほかのタブで記録が変わったので、読み込む前の記録には戻せません。"); }
@@ -392,7 +404,7 @@ dialog::backdrop{background:#101a2c88}
   // 保存されている記録を読み直して、画面と次の問題に反映する
   function reloadState() {
     state = LinkChain.load(); fixSubjects();
-    buildPool(); renderSettings(); last = null; show(); renderSummary();
+    buildPool(); renderSettings(); show(); renderSummary();
   }
   function applyBackup() {
     if (!backupPending) return;
@@ -433,9 +445,7 @@ dialog::backdrop{background:#101a2c88}
       on = on.includes(t.dataset.subject) ? on.filter(x => x !== t.dataset.subject) : [...on, t.dataset.subject];
       if (!on.length) { toast("教科は1つ以上えらんでください"); return; }
       state.subjects = on.length === all.length ? null : on; LinkChain.save(state);
-      buildPool(); renderSettings(); last = null; show();
-    } else if (t.dataset.weak) {
-      state.weakEnabled = t.dataset.weak === "on"; LinkChain.save(state); renderSettings();
+      buildPool(); renderSettings(); show();
     }
   });
   $("next").addEventListener("click", show);
@@ -449,7 +459,6 @@ dialog::backdrop{background:#101a2c88}
     const m = $("message"); m.className = "message"; m.hidden = false; m.textContent = hintText;
   });
   $("helpBtn").addEventListener("click", () => $("helpDlg").showModal());
-  $("settingsBtn").addEventListener("click", () => { renderSettings(); $("settingsDlg").showModal(); });
   $("recordBtn").addEventListener("click", openRecord);
   $("backupExport").addEventListener("click", exportBackup);
   $("backupChoose").addEventListener("click", () => $("backupFile").click());
@@ -460,11 +469,15 @@ dialog::backdrop{background:#101a2c88}
   $("resetBtn").addEventListener("click", () => {
     const b = $("resetBtn");
     if (!b.dataset.armed) { b.dataset.armed = "1"; b.textContent = "もう一度押すと、連続正解・最高記録・つないだ数を消します"; return; }
-    const keep = { subjects: state.subjects, weakEnabled: state.weakEnabled };
+    // 今日出た問題は消さない（リセットしても、同じ問題は1日1回まで）
+    const today = ChainWalk.dayOf(), seenOn = Object.fromEntries(Object.entries(state.seenOn).filter(([, day]) => day === today));
+    const keep = { subjects: state.subjects, weakEnabled: state.weakEnabled, seenOn };
     state = { ...LinkChain.fresh(), ...keep }; LinkChain.save(state);
     renderSettings(); clearBackupUndo();
-    $("recordDlg").close(); last = null; toast("記録をリセットしました"); show();
+    $("recordDlg").close(); toast("記録をリセットしました"); show();
   });
+  // 今日の分が終わったまま日付がかわったら、画面にもどったときに続きを出す
+  document.addEventListener("visibilitychange", () => { if (!document.hidden && !current && pool.length) show(); });
   // ほかのタブで記録が変わったら読み直す
   addEventListener("storage", e => { if (e.key === LinkChain.KEY || e.key === null) syncFromOtherTab(); });
 

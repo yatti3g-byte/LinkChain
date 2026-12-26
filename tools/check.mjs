@@ -55,12 +55,7 @@ for (const file of ["README.md", "CLAUDE.md", "AGENTS.md"]) {
   }
   if (scripts.length) console.log(`index.html：インライン script ${scripts.length}個の構文を確認`);
   if (!html.includes('<script src="word-links.js"></script>')) err("index.html に word-links.js の読み込みがありません");
-  const renderSettings = html.match(/function renderSettings\(\)\s*\{([\s\S]*?)\n  \}/);
-  if (!renderSettings
-      || !renderSettings[1].includes('$("weakOn").setAttribute("aria-pressed", String(state.weakEnabled))')
-      || !renderSettings[1].includes('$("weakOff").setAttribute("aria-pressed", String(!state.weakEnabled))')) {
-    err("renderSettings() が苦手復習の入／切表示を state.weakEnabled に合わせていません");
-  }
+  for (const file of ["chains.js", "chain-walk.js"]) if (!html.includes(`<script src="${file}"></script>`)) err(`index.html に ${file} の読み込みがありません`);
   if (!/const keep = \{[^}]*weakEnabled: state\.weakEnabled[^}]*\}/.test(html)
       || !/state = \{ \.\.\.LinkChain\.fresh\(\), \.\.\.keep \}/.test(html)) {
     err("記録のリセット時に weakEnabled が保持されていません");
@@ -1284,7 +1279,7 @@ for (const grade of ["3"]) { // 英単語の級は選ばず、いつも5級・4�
   delete storage[LC.KEY];
 }
 
-// つながりの線（chains.js）：問題どうしを1本ずつつなぐデータを確かめる。まだ出題には使っていない。
+// つながりの線（chains.js）：問題どうしを1本ずつつなぐデータを確かめる。画面の出題（chain-walk.js）が使う。
 {
   const chainsSrc = fs.readFileSync(path.join(root, "chains.js"), "utf8");
   const chainCtx = {};
@@ -1386,6 +1381,35 @@ for (const grade of ["3"]) { // 英単語の級は選ばず、いつも5級・4�
     for (const id of nodes) { const g = groupOf(byId.get(id)); groupCounts[g] = (groupCounts[g] || 0) + 1; }
     const branchPoints = [...nodes].filter(id => (out.get(id)?.size || 0) > 1).length, loopCount = chains.filter(isLoop).length;
     console.log(`つながりの線（chains.js）：${chains.length}本（大きな輪${loopCount}本）・${nodes.size}問・分かれ道${branchPoints}か所・いちばん小さな輪 ${shortest}問・同じまとまりの連続 最長${longestRun}問`);
+    // 画面と同じ選び方（chain-walk.js）で、1日100問を10日続けたときの出方。新しい検査なので警告だけ。
+    vm.runInContext(fs.readFileSync(path.join(root, "chain-walk.js"), "utf8").replace(/^const ChainWalk/m, "var ChainWalk"), chainCtx);
+    const walk = chainCtx.ChainWalk, next = walk.graph(chains), pool = [...nodes].map(id => byId.get(id)).filter(Boolean);
+    const walked = { total: 0, repeated: 0, linked: 0, stopped: 0, streak: 0, groups: {} };
+    for (let seed = 1; seed <= 20; seed++) {
+      let value = seed * 7919, streak = 0, lastGroup;
+      const rnd = () => (value = (value * 16807) % 2147483647) / 2147483647, state = LC.fresh();
+      for (let d = 1; d <= 10; d++) {
+        const day = `2027-01-${String(d).padStart(2, "0")}`, today = new Set();
+        for (let i = 0; i < 100; i++) {
+          const picked = walk.pick({ next, pool, lastId: state.recentIds[state.recentIds.length - 1] || null, lastGroup, state, day, rnd, groupOf });
+          if (!picked) { walked.stopped++; break; }
+          const group = groupOf(picked.q);
+          streak = group === lastGroup ? streak + 1 : 1; lastGroup = group;
+          walked.streak = Math.max(walked.streak, streak);
+          walked.total++; walked.groups[group] = (walked.groups[group] || 0) + 1;
+          if (today.has(picked.q.id)) walked.repeated++;
+          today.add(picked.q.id);
+          if (picked.mode === "link") walked.linked++;
+          walk.record(state, picked.q, { ok: rnd() < 0.8, mode: picked.mode, day });
+        }
+      }
+    }
+    const linkedShare = walked.linked / walked.total;
+    console.log(`  線にそった出題（1日100問×10日×20回）：直接つながる問題 ${(linkedShare * 100).toFixed(1)}%・同じ日の重複 ${walked.repeated}問・同じまとまりの連続 最長${walked.streak}問・${Object.entries(walked.groups).sort((a, b) => b[1] - a[1]).map(([g, n]) => `${g} ${(n / walked.total * 100).toFixed(0)}%`).join("／")}`);
+    if (walked.repeated) warnings.push(`線にそった出題：同じ問題が同じ日に${walked.repeated}回重なりました`);
+    if (walked.stopped) warnings.push(`線にそった出題：100問の前に問題がなくなった日が${walked.stopped}回ありました`);
+    if (linkedShare < 0.95) warnings.push(`線にそった出題：直接つながる問題が${(linkedShare * 100).toFixed(1)}%です（目安95%以上）`);
+    if (walked.streak > 5) warnings.push(`線にそった出題：同じまとまりが${walked.streak}問続きました（目安5問まで）`);
     console.log(`  まとまりごとの問題数：${Object.entries(groupCounts).sort((a, b) => b[1] - a[1]).map(([g, c]) => `${g} ${c}問（${Math.round(c / nodes.size * 100)}%）`).join("／")}`);
   }
 }
