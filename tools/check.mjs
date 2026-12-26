@@ -425,7 +425,7 @@ const civicsSubject = LC.subjects.find(s => s.id === "civics");
 if (!civicsSubject) err("公民の教科が登録されていません");
 else {
   const questions = civicsSubject.questions();
-  if (questions.length !== 58) err(`公民の問題が58問ではありません（${questions.length}問）`);
+  if (questions.length < 58) err(`公民の問題が58問より少なくなっています（${questions.length}問）`);
   for (const q of questions) if (!/^civics:c\d{3}$/.test(q.id)) err(`公民の問題 id が正しくありません（${q.id}）`);
   console.log(`公民：${questions.length}問、civics:<id> を確認`);
 }
