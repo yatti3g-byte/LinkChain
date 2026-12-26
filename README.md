@@ -9,6 +9,8 @@
 
 変更は PR の目的に関係するファイルだけに限定します。検査値が合わない場合も無関係な単語・問題・タグを足し引きせず、基準もゆるめず、原因と数字を PR に書いて判断を待ちます。新しい検査はまず警告表示とし、エラー化は合意後に行います。レビューは指定順（A、だめならB）を守り、push 前に `node tools/check.mjs ../ThinkTrace ../GeoDrill` を実行します。実行できない場合は PR に明記し、未実施の画面確認を確認済みとは書きません。修正は1〜数コミットにまとめます。
 
+レビューは PR ごとに自動で最大2回動き、直すのは持ち主が PR に `@claude 直して` と書いたときだけです。大きめの作業は、先に Brief の Issue を作ります。くわしくは `CLAUDE.md` の「AI どうしの分担」を見てください。
+
 ## しくみ
 
 世界地理は GeoDrill、日本地理は LinkChain 内の独立した問題データを使います。英語は同じアドレス（`yatti3g-byte.github.io`）にある別のアプリのデータを読み込み、歴史・理科・公民・国語は `data/history.js`・`data/science.js`・`data/civics.js`・`data/kokugo.js` の独立した問題データを読み込みます。漢字問題は `data/kanji.js` に分け、画面では国語としてまとめて出します。漢字は中学で学ぶ常用漢字を中心に、公立高校入試の標準レベルを想定した読み・書き・部首・熟語の組み立てを収録し、id は `kj101` から始まります。`subjects/history.js`・`subjects/science.js`・`subjects/civics.js`・`subjects/kokugo.js` は、データを LinkChain の出題形式に変換します。

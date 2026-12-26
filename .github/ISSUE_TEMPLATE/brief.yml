@@ -1,0 +1,27 @@
+name: Brief（作業の原本）
+description: どの AI も最後までこれを見て作業・レビューする。公開されるので、まだ秘密のことは書かない。
+title: "Brief: "
+body:
+  - type: textarea
+    id: goal
+    attributes:
+      label: 目的
+      description: だれの、どんな困りごとを、どう変えたいか
+    validations: { required: true }
+  - type: textarea
+    id: done
+    attributes:
+      label: 完成の条件
+      description: これが全部できていたらマージする、という条件（確かめられる形で）
+      placeholder: "- [ ] "
+    validations: { required: true }
+  - type: textarea
+    id: dont
+    attributes:
+      label: してはいけないこと・変えない所
+    validations: { required: true }
+  - type: textarea
+    id: decided
+    attributes:
+      label: もう決めたこと（理由も）
+      description: ほかの AI との相談で決まったことは、結論と理由だけをここに書く
