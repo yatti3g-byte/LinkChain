@@ -18,7 +18,7 @@
 | 教科 | 問題のもと | 復習に使う記録（読むだけ） |
 |---|---|---|
 | 地理 | GeoDrill の `/GeoDrill/data/*.js`（世界地理）と LinkChain の `data/japan-geography.js`（日本地理。`{id, type:"choice", question, choices[4], answer, point, unit?}`。id は `jgeo:<id>`） | `geoDrillState_v1.wrongIds`（`geo:` の世界地理だけ） |
-| 英語 | StudyDesk の `/ThinkTrace/shared/words.js`（`WORDS`） | `wordCardsV1.words[単語].review` |
+| 英語 | StudyDesk の `/ThinkTrace/shared/words.js`（`WORDS`）。5級・4級・3級のすべての単語を使う（級は選ばない） | `wordCardsV1.words[単語].review` |
 | 歴史 | LinkChain の `data/history.js`（`historyQuestions`。`{id, type:"choice", question, choices, answer, point, unit?, label?（画面表示用の省略名。タグは answer の完全一致で判定）}`） | なし（LinkChain 内の問題） |
 | 理科 | LinkChain の `data/science.js`（`scienceQuestions`。`{id, type:"choice", question, choices, answer, point, unit?}`） | なし（LinkChain 内の問題） |
 | 公民 | LinkChain の `data/civics.js`（`civicsQuestions`。`{id, type:"choice", question, choices[4], answer, point, unit?, label?}`。LinkChain 専用タグは含めない） | なし（LinkChain 内の問題） |
@@ -65,7 +65,7 @@
 
 ### つながりの線（作成中）
 
-`chains.js` に、問題どうしを1本ずつつなぐ線を作っています。今は2つの大きな輪があり、ところどころで分かれ道があります。分かれ道で2つの輪を行き来できます。輪や線にテーマ名は付けず、画面にも出しません。英単語は3級の単語を中心にします。1本1本の線には、「水蒸気のもとは『水』」のような理由が付いています。線がそろったら、出題をこの線にそって進む形に切りかえる予定です（それまでは今の出題のままです）。小さな輪にならないこと（100問未満で元にもどらない）、1問のつながりが3本までであることなどを `tools/check.mjs` で確かめています。
+`chains.js` に、問題どうしを1本ずつつなぐ線を作っています。今は3つの大きな輪があり、ところどころで分かれ道があります。分かれ道で3つの輪を行き来できます。輪や線にテーマ名は付けず、画面にも出しません。英単語は3級の単語を中心にします。1本1本の線には、「水蒸気のもとは『水』」のような理由が付いています。線がそろったら、出題をこの線にそって進む形に切りかえる予定です（それまでは今の出題のままです）。小さな輪にならないこと（100問未満で元にもどらない）、1問のつながりが3本までであることなどを `tools/check.mjs` で確かめています。
 
 英単語の級は選びません（級を選ぶ機能はなくしました）。いつも5級・4級・3級のすべての単語から、3級60%・4級25%・5級15%を目標に出します。3級中心の方針のため、3級割合は60〜72%を範囲とし、4級は20〜30%、5級は10〜20%を範囲とします。この範囲は、ことばのつながりの専用問題を除いた通常の英語問題で判定します（検査では全体の割合もあわせて表示します）。つながり75/18/7、新しい知識50/35/15、苦手復習56/29/15のモード別重みは変更しません。つながり候補に3級がない場合も4級・5級の単語でつなぎます。
 
