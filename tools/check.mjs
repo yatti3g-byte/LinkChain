@@ -722,7 +722,7 @@ for (const grade of ["3"]) { // 英単語の級は選ばず、いつも5級・4�
 }
 
 // つながりの線（chains.js）：問題どうしを1本ずつつなぐデータを確かめる。画面の出題（chain-walk.js）が使う。
-{
+chainCheck: {
   const chainsSrc = fs.readFileSync(path.join(root, "chains.js"), "utf8");
   const chainCtx = {};
   vm.createContext(chainCtx);
@@ -732,6 +732,8 @@ for (const grade of ["3"]) { // 英単語の級は選ばず、いつも5級・4�
   const byId = new Map(all.map(q => [q.id, q]));
   const groupOf = q => loaded.find(s => s.id === q.subject)?.group || q.subject;
   const answerOf = q => q.subject === "english" ? q.choices[q.answer] : q.choices[q.answer];
+  // 問題がないとき、どこを見ればよいか
+  const sourceOf = id => String(id).startsWith("geo:") ? "GeoDrill の data/" : String(id).startsWith("en:") ? "StudyDesk の shared/words.js" : "LinkChain の data/";
   const out = new Map(), inn = new Map(), whyOf = new Map();
   const addEdge = (a, b, why, where) => {
     if (a === b) { err(`chains.js ${where}：同じ問題どうしの線があります（${a}）`); return; }
@@ -743,6 +745,7 @@ for (const grade of ["3"]) { // 英単語の級は選ばず、いつも5級・4�
   if (!Array.isArray(chains) || !chains.length) err("chains.js：LINK_CHAINS がありません");
   else {
     const ids = new Set();
+    let missing = false;
     chains.forEach((chain, ci) => {
       const where = `${chain.id || ci}`;
       if (!chain.id || ids.has(chain.id)) err(`chains.js：線の id がないか重なっています（${where}）`);
@@ -750,7 +753,7 @@ for (const grade of ["3"]) { // 英単語の級は選ばず、いつも5級・4�
       if (!Array.isArray(chain.steps) || chain.steps.length < 2) { err(`chains.js ${where}：steps が2問未満です`); return; }
       chain.steps.forEach((step, si) => {
         const q = byId.get(step.q);
-        if (!q) { err(`chains.js ${where} の${si + 1}問目：問題がありません（${step.q}）`); return; }
+        if (!q) { missing = true; err(`chains.js ${where} の${si + 1}問目：問題がありません（${step.q}）。${sourceOf(step.q)} で、消した・名前や id を変えた・使えない形にした、のどれかです`); return; }
         if (si === 0) { if (step.why) err(`chains.js ${where}：最初の問題には why を書きません（${step.q}）`); return; }
         const why = String(step.why || "");
         if (!why.trim()) err(`chains.js ${where} の${si + 1}問目：つながりの理由（why）がありません（${step.q}）`);
@@ -760,6 +763,8 @@ for (const grade of ["3"]) { // 英単語の級は選ばず、いつも5級・4�
         addEdge(chain.steps[si - 1].q, step.q, why, where);
       });
     });
+    // 問題がない所では線が切れているので、ここから先の検査（輪の形・出題の試算）はできない。上のエラーだけを出す。
+    if (missing) { console.log("つながりの線（chains.js）：線にある問題が見つからないので、輪の形と出題の試算は調べていません"); break chainCheck; }
     const nodes = new Set([...out.keys(), ...inn.keys()]);
     // 最初の問題と最後の問題が同じ線は大きな輪。ほかの線は分かれ道で、ほかの線の上の問題から分かれて、ほかの線の上の問題に合流する。
     const isLoop = chain => chain.steps.length > 2 && chain.steps[0].q === chain.steps[chain.steps.length - 1].q;
