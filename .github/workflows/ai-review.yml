@@ -136,11 +136,11 @@ jobs:
             gh pr comment "$PR" --repo "$REPO" --body-file /tmp/review.md
             exit 1
           fi
-          # 自動で直してよいのは：1回目・要修正・質問なし・全部の指摘がかるい・守るファイルでない・Auto-merge を押していない、の全部がそろうとき
+          # 自動で直してよいのは：1回目・要修正・質問なし・全部の指摘がかるい・守るファイル（ルール・検査・問題や単語のデータ・保存）でない・Auto-merge を押していない、の全部がそろうとき
           auto=false
           if [ "$ROUND" = 1 ] && jq -e '
               .verdict == "要修正" and (.owner_questions | length) == 0 and (.findings | length) > 0
-              and all(.findings[]; .auto_fixable == true and (.file | test("^(\\./)?(\\.github/|tools/|scripts/|[^/]+\\.md$)|(^|/)data/|(^|/)(questions|words|themes|puzzles|chains)\\.js$") | not))
+              and all(.findings[]; .auto_fixable == true and (.file | test("^(\\./)?(\\.github/|tools/|scripts/|[^/]+\\.md$)|(^|/)data/|(questions|words|themes|puzzles|chains|links|cards|terms[^/]*)\\.js$|(^|/)(engine|backup|store|storage[^/]*|study)\\.js$") | not))
             ' > /dev/null <<< "$OUT" && [ "$(gh api "repos/$REPO/pulls/$PR" --jq '.auto_merge == null')" = true ]; then
             auto=true
           fi
@@ -215,7 +215,7 @@ jobs:
             --max-turns 30
             --permission-mode default
             --allowedTools "Read,Grep,Glob,Edit,Bash(git add:*),Bash(git commit:*),Bash(git push),Bash(git status),Bash(git diff:*)"
-            --disallowedTools "Write,NotebookEdit,WebFetch,WebSearch,Edit(.github/**),Edit(tools/**),Edit(scripts/**),Edit(**/data/**),Edit(**/questions.js),Edit(**/words.js),Edit(**/themes.js),Edit(**/puzzles.js),Edit(**/chains.js),Edit(*.md)"
+            --disallowedTools "Write,NotebookEdit,WebFetch,WebSearch,Edit(.github/**),Edit(tools/**),Edit(scripts/**),Edit(**/data/**),Edit(**/*questions.js),Edit(**/*words.js),Edit(**/*themes.js),Edit(**/*puzzles.js),Edit(**/*chains.js),Edit(**/*links.js),Edit(**/*cards.js),Edit(**/engine.js),Edit(**/backup.js),Edit(**/store.js),Edit(**/storage*.js),Edit(**/study.js),Edit(*.md)"
             --json-schema '{"type":"object","additionalProperties":false,"required":["items"],"properties":{"items":{"type":"array","items":{"type":"object","additionalProperties":false,"required":["finding","result","reason"],"properties":{"finding":{"type":"string"},"result":{"type":"string","enum":["採用","見送り"]},"reason":{"type":"string"}}}}}}'
 
       - name: 直した結果を PR に書く
