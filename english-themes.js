@@ -1,0 +1,26 @@
+// 英単語のなかま分け：英語の問題の誤答を、なかまの単語から先に選ぶために使う（subjects/english.js）
+// StudyDesk の単語リスト（shared/words.js）にある語だけを書く。画面には出さず、問題のつながり（chains.js）にも使わない。
+const ENGLISH_THEMES = {
+  wind: ["wind", "weather", "windy"],
+  rain: ["rain", "weather", "water", "umbrella", "cloudy", "rainy"],
+  snow: ["snow", "cold", "winter", "ice", "weather", "snowy"],
+  heat: ["hot", "warm", "summer", "sun", "weather", "heat", "sunny"],
+  season: ["season", "summer", "winter", "spring", "autumn", "month", "heat", "january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"],
+  sea: ["sea", "ocean", "beach", "fish", "island", "ship", "boat", "water", "swim", "pollution"],
+  river: ["river", "water", "fish", "boat", "bridge", "pollution"],
+  mountain: ["mountain"],
+  island: ["island", "sea", "ocean", "beach", "boat", "ship"],
+  forest: ["forest", "tree", "bird", "animal", "bear", "flower", "nature"],
+  farm: ["rice", "bread", "meat", "vegetable", "milk", "apple", "banana", "cake", "cheese", "chicken", "egg", "fish", "grape", "lemon", "orange", "peach", "pizza", "salad", "soup", "gardener"],
+  people: ["people", "language", "english", "family", "friend", "student", "teacher", "boy", "girl", "man", "woman", "child", "brother", "sister", "father", "mother", "uncle", "cousin", "nurse", "doctor", "citizen", "community", "youth", "volunteer", "audience", "artist", "author", "designer", "inventor", "librarian", "owner", "reader", "listener", "reporter", "user", "friendship", "neighbor", "passenger", "patient", "scientist", "judge", "behavior", "opinion", "thought", "speech", "attention", "patience", "ability", "achievement", "agreement", "disagree", "childhood", "neighborhood", "importance", "invitation", "medical", "popularity", "challenge", "creative", "announce", "invention", "invent", "imagination", "interest", "opportunity", "peaceful", "peace", "freedom"],
+  japan: ["japan", "history", "culture", "traditional", "tradition", "cultural"],
+  life: ["money", "price", "shop", "job", "work", "industry", "product", "customer", "service", "choice", "value", "experience", "habit", "health", "future", "goal", "necessary", "important", "decision", "improvement", "quality", "research", "solution", "strategy", "valuable", "active", "healthy", "successful", "practical", "purpose", "pressure", "effort", "support", "success"],
+  society: ["society", "peace", "freedom", "citizen", "community", "volunteer", "youth", "education", "development", "progress", "contest", "competition", "tournament", "performance", "stage", "information", "pollution", "international", "movement", "action", "act"],
+  earthquakeVolcano: ["earthquake", "danger", "dangerous", "safety", "safely", "safe", "sudden", "protect", "protection", "serious"],
+  industry: ["industry", "product", "develop", "technology", "machine", "engine"],
+  environment: ["environment", "pollution", "recycle", "reduce", "reuse", "waste"],
+  energy: ["energy", "power", "engine", "resource", "sun", "wind"],
+  pastPresent: ["ancient", "modern", "village", "invent", "invention", "progress"],
+  information: ["information", "message", "report", "article", "internet", "explain"],
+  time: ["time", "minute", "date", "calendar", "earth"],
+};

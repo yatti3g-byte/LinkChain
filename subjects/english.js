@@ -1,30 +1,20 @@
 // 英語：StudyDesk（https://yatti3g-byte.github.io/ThinkTrace/）の共通の単語リストを使う
 // 読むもの（約束。StudyDesk 側で変えるときは、ここも直す）：
 //   /ThinkTrace/shared/words.js の WORDS（[{ word, grade: "5"|"4"|"3", pos, ja, proper? }]）
-//   localStorage の wordCardsV1（StudyDesk の単語カード。{ words: { 単語: { review: true/false } } }）… 読むだけ
+//   english-themes.js の ENGLISH_THEMES（誤答を選ぶときの、なかまの単語）
 // 問題：意味 → 英単語、英単語 → 意味 の2通り（4択）。級は選ばず、いつも5級・4級・3級のすべての単語を使う。
-// 各問題にモード別の級重みを付ける。リンクは候補の少ない級も使い、新知識・苦手で3級寄りに補正する。
 (() => {
   "use strict";
   const SRC = "/ThinkTrace/shared/words.js";
   const GRADES = ["5", "4", "3"];
-  // 全体の目標。リンク・新知識・苦手は下のモード別重みで調整する。
-  const GRADE_WEIGHTS = { "3": 60, "4": 25, "5": 15 };
-  // テーマによって3級語が少ないため、つながりでは候補がある3級を優先する。
-  // 基本の級別目標60/25/15は維持し、リンク候補の不足分を新知識・苦手も含めて全体で補う。
-  const LINK_GRADE_WEIGHTS = { "3": 75, "4": 18, "5": 7 };
-  // 新しい知識は3級50%・4級35%・5級15%を基準にし、3級への偏りを抑える。
-  const NEW_GRADE_WEIGHTS = { "3": 50, "4": 35, "5": 15 };
-  // 苦手復習は3級56%・4級29%・5級15%を基準にする。
-  const WEAK_GRADE_WEIGHTS = { "3": 56, "4": 29, "5": 15 };
   let words = [];
   const show = w => (w.proper ? w.word[0].toUpperCase() + w.word.slice(1) : w.word);
   const short = ja => ja.replace(/：.*/, "").trim();
   const meaningParts = ja => short(ja).split(/[、,，・;；/／]/).map(part => part.trim()).filter(Boolean);
-  const tagsOf = word => Object.keys(LINK_TAGS).filter(t => (LINK_TAGS[t].terms.english || []).includes(word));
+  const tagsOf = word => Object.keys(ENGLISH_THEMES).filter(t => ENGLISH_THEMES[t].includes(word));
 
   LinkChain.addSubject({
-    id: "english", name: "英語", color: "#7a5af8", groupWeight: 1.0,
+    id: "english", name: "英語", color: "#7a5af8",
     async load() {
       if (typeof WORDS === "undefined" && !(await LinkChain.loadScript(SRC))) return false;
       words = (typeof WORDS !== "undefined" && Array.isArray(WORDS) ? WORDS : []).filter(w => w && /^[a-z]+$/.test(w.word) && w.ja);
@@ -32,10 +22,6 @@
     },
     questions({ rnd = Math.random } = {}) {
       const pool = words.filter(w => GRADES.includes(w.grade));
-      const gradeWeights = GRADE_WEIGHTS;
-      const linkGradeWeights = LINK_GRADE_WEIGHTS;
-      const newGradeWeights = NEW_GRADE_WEIGHTS;
-      const weakGradeWeights = WEAK_GRADE_WEIGHTS;
       const out = [];
       // 単語どうしを総当たりでくらべるので、意味・品詞・テーマの分解は単語ごとに1回だけにする
       const info = new Map(pool.map(w => [w, { meanings: meaningParts(w.ja), pos: w.pos.split("・"), tags: tagsOf(w.word) }]));
@@ -68,72 +54,24 @@
           if (wrong.length === 3) break;
         }
         if (wrong.length < 3) continue;
-        const tags = targetTags;
         out.push({
-          id: `en:ja2en:${w.word}`, subject: "english", label: show(w), tags, word: w.word, grade: w.grade, gradeWeight: gradeWeights[w.grade] || 0, linkGradeWeight: linkGradeWeights[w.grade] || 0, newGradeWeight: newGradeWeights[w.grade] || 0, weakGradeWeight: weakGradeWeights[w.grade] || 0,
+          id: `en:ja2en:${w.word}`, subject: "english", label: show(w), word: w.word, grade: w.grade,
           prompt: `「${w.ja}」を表す英単語は？`,
           choices: [show(w), ...wrong.map(show)], answer: 0, lang: "en",
           explain: `${show(w)}：${short(w.ja)}（英検${w.grade}級）`,
         });
         out.push({
-          id: `en:en2ja:${w.word}`, subject: "english", label: show(w), tags, word: w.word, grade: w.grade, gradeWeight: gradeWeights[w.grade] || 0, linkGradeWeight: linkGradeWeights[w.grade] || 0, newGradeWeight: newGradeWeights[w.grade] || 0, weakGradeWeight: weakGradeWeights[w.grade] || 0,
+          id: `en:en2ja:${w.word}`, subject: "english", label: show(w), word: w.word, grade: w.grade,
           prompt: `英単語「${show(w)}」の意味は？`, promptLang: "en",
           choices: [short(w.ja), ...wrong.map(x => short(x.ja))], answer: 0,
           explain: `${show(w)}：${short(w.ja)}（英検${w.grade}級）`,
         });
       }
-      // 問題文の言葉から英単語へつなぐ専用問題。元の問題 id との一致だけで直後の link 候補にする。
-      for (const pair of WORD_LINK_PAIRS) {
-        const w = pool.find(item => item.word === pair.word);
-        if (!w) continue;
-        const meanings = new Set(meaningParts(w.ja));
-        const samePosForPair = item => item.pos.split("・").some(pos => w.pos.split("・").includes(pos));
-        const candidates = pool.filter(item => item !== w && item.grade === w.grade && samePosForPair(item)
-          && !meaningParts(item.ja).some(part => meanings.has(part)));
-        const wrong = [];
-        const usedWords = new Set([w.word]);
-        const usedMeanings = new Set(meanings);
-        for (const candidate of LinkChain.shuffle(candidates, rnd)) {
-          const parts = meaningParts(candidate.ja);
-          if (usedWords.has(candidate.word) || parts.some(part => usedMeanings.has(part))) continue;
-          wrong.push(candidate);
-          usedWords.add(candidate.word);
-          for (const part of parts) usedMeanings.add(part);
-          if (wrong.length === 3) break;
-        }
-        if (wrong.length < 3) continue;
-        out.push({
-          id: `en:phrase:${pair.id}:${w.word}`, subject: "english", label: show(w),
-          tags: [], word: w.word, grade: w.grade,
-          gradeWeight: gradeWeights[w.grade] || 0,
-          linkGradeWeight: linkGradeWeights[w.grade] || 0,
-          newGradeWeight: newGradeWeights[w.grade] || 0,
-          weakGradeWeight: weakGradeWeights[w.grade] || 0,
-          wordLinkPairId: pair.id, linkOnly: true,
-          prompt: `さっきの問題に出た「${pair.term}」は英語で？`,
-          choices: [show(w), ...wrong.map(show)], answer: 0, lang: "en",
-          explain: `「${pair.term}」は ${show(w)}（${short(w.ja)}）です。`,
-        });
-      }
       return out;
-    },
-    // StudyDesk の単語カードで「要復習」の単語
-    weak() {
-      const v = LinkChain.readOther("wordCardsV1");
-      const set = new Set();
-      if (v && v.words && typeof v.words === "object") for (const [word, c] of Object.entries(v.words)) if (c && c.review) { set.add(`en:ja2en:${word}`); set.add(`en:en2ja:${word}`); }
-      return set;
     },
     // まちがえたときに、StudyDesk の単語アプリへ案内する（出る単語は選べないので、同じ単語が出るとは書かない）
     practice() {
       return { url: "/ThinkTrace/sphere/", text: "StudyDesk の WordSphere で英単語を練習する" };
-    },
-    bridge(q, from, via) {
-      if (typeof via === "string" && via.startsWith("wordLink:")) {
-        return "🔗 さっきの問題の言葉から英語へ";
-      }
-      const t = via && LINK_TAGS[via];
-      return t ? `🔗 テーマ「${t.label}」：「${from.label}」から英語へ` : "";
     },
   });
 })();
