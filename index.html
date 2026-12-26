@@ -37,7 +37,7 @@ header{display:flex;align-items:center;justify-content:space-between;gap:10px;fl
 .trail{background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin-bottom:10px}
 .trail-top{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:11px;font-weight:800;color:var(--muted)}
 .mode{border-radius:99px;padding:2px 9px;background:var(--blue2);color:var(--blue)}
-.mode.link{background:var(--greenbg);color:var(--green)}.mode.review,.mode.weak{background:var(--amberbg);color:var(--amber)}
+.mode.link{background:var(--greenbg);color:var(--green)}
 .nodes{display:flex;align-items:center;gap:6px;margin-top:8px;min-height:34px;overflow:hidden}
 .node{flex:1 1 0;min-width:0;border:1px solid var(--line);border-radius:10px;padding:6px 4px;text-align:center;font-size:12px;font-weight:750;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:#fafbfd}
 .node:last-child{border-color:var(--green);background:var(--greenbg);color:var(--green)}
@@ -205,8 +205,7 @@ dialog::backdrop{background:#101a2c88}
 
 <script src="engine.js"></script>
 <script src="backup.js"></script>
-<script src="links.js"></script>
-<script src="word-links.js"></script>
+<script src="english-themes.js"></script>
 <script src="chains.js"></script>
 <script src="chain-walk.js"></script>
 <script src="subjects/geography.js"></script>
@@ -471,7 +470,7 @@ dialog::backdrop{background:#101a2c88}
     if (!b.dataset.armed) { b.dataset.armed = "1"; b.textContent = "もう一度押すと、連続正解・最高記録・つないだ数を消します"; return; }
     // 今日出た問題は消さない（リセットしても、同じ問題は1日1回まで）
     const today = ChainWalk.dayOf(), seenOn = Object.fromEntries(Object.entries(state.seenOn).filter(([, day]) => day === today));
-    const keep = { subjects: state.subjects, weakEnabled: state.weakEnabled, seenOn };
+    const keep = { subjects: state.subjects, seenOn };
     state = { ...LinkChain.fresh(), ...keep }; LinkChain.save(state);
     renderSettings(); clearBackupUndo();
     $("recordDlg").close(); toast("記録をリセットしました"); show();
