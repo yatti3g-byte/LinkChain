@@ -15,7 +15,7 @@
   const arrayOf = name => { try { return Function(`return typeof ${name} !== "undefined" ? ${name} : null`)(); } catch (e) { return null; } };
 
   LinkChain.addSubject({
-    id: "geography", name: "地理", color: "#0e9f6e", group: "social",
+    id: "geography", name: "地理", color: "#0e9f6e", group: "social", groupName: "社会",
     async load() {
       const got = [];
       for (const [file, name] of FILES) {

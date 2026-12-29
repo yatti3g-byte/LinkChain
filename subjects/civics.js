@@ -5,7 +5,7 @@
   const SRC = "data/civics.js";
   let items = [];
   LinkChain.addSubject({
-    id:"civics", name:"公民", color:"#c2415d", group:"social",
+    id:"civics", name:"公民", color:"#c2415d", group:"social", groupName:"社会",
     async load() {
       if (typeof civicsQuestions === "undefined" && !(await LinkChain.loadScript(SRC))) return false;
       if (typeof civicsQuestions === "undefined" || !Array.isArray(civicsQuestions)) return false;

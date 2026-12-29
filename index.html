@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#101a2c">
-<title>地理・歴史・理科・公民・英語・国語をつなげて覚える知識チェーン｜LinkChain</title>
-<meta name="description" content="中学の世界地理・日本地理・日本史・理科・公民・国語と英単語を「つながり」でつなげて覚える無料の学習アプリ。水蒸気→雲→雨→梅雨前線のように、1問ずつ理由のあるつながりで、教科をまたいで知識がつながります。登録不要・スマホ対応。">
+<title>社会・理科・国語・英語をつなげて覚える、中学の一問一答｜LinkChain</title>
+<meta name="description" content="中学の社会（地理・歴史・公民）・理科・国語と英単語を「つながり」でつなげて覚える無料の学習アプリ。水蒸気→雲→雨→梅雨前線のように、1問ずつ理由のあるつながりで、教科をまたいで知識がつながります。登録不要・スマホ対応。">
 <link rel="canonical" href="https://yatti3g-byte.github.io/LinkChain/">
-<meta property="og:title" content="地理・歴史・理科・公民・英語・国語をつなげて覚える知識チェーン｜LinkChain">
-<meta property="og:description" content="中学の世界地理・日本地理・日本史・理科・公民・国語と英単語を「つながり」でつなげて覚える無料の学習アプリ。水蒸気→雲→雨→梅雨前線のように、教科をまたいで学べます。登録不要・スマホ対応。">
+<meta property="og:title" content="社会・理科・国語・英語をつなげて覚える、中学の一問一答｜LinkChain">
+<meta property="og:description" content="中学の社会（地理・歴史・公民）・理科・国語と英単語を「つながり」でつなげて覚える無料の学習アプリ。水蒸気→雲→雨→梅雨前線のように、教科をまたいで学べます。登録不要・スマホ対応。">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://yatti3g-byte.github.io/LinkChain/">
 <meta property="og:locale" content="ja_JP">
@@ -28,10 +28,10 @@ button{font:inherit;cursor:pointer;color:inherit}
 button:focus-visible,summary:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
 button:disabled{opacity:.5;cursor:default}
 .app{max-width:680px;margin:auto;padding:16px 14px 48px}
-header{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
-.brand{display:flex;align-items:center;gap:10px}.brand svg{flex:none}
+header{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.brand{display:flex;align-items:center;gap:10px;min-width:0}.brand svg{flex:none}
 .brand b{display:block;font-size:20px;letter-spacing:-.02em;line-height:1.1}.brand small{font-size:11px;color:var(--muted);font-weight:700}
-.pills{display:flex;gap:6px;flex-wrap:wrap}
+.pills{display:flex;gap:6px;flex:none}@media(max-width:380px){header{gap:6px}.pills .pill{padding:6px 9px}}
 .pill{border:1px solid var(--line);background:#fff;border-radius:99px;padding:6px 12px;font-size:12px;font-weight:750;color:#45536b;min-height:36px}
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0 10px}
 .stat{background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px 6px;text-align:center}
@@ -48,8 +48,11 @@ header{display:flex;align-items:center;justify-content:space-between;gap:10px;fl
 .node:last-child{border-color:var(--green);background:var(--greenbg);color:var(--green)}
 .arrow{color:var(--muted);flex:none;font-size:12px}
 .settings{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;font-size:12px;color:var(--muted);font-weight:700;margin-top:14px}
-.settings .grp{display:flex;gap:4px;align-items:center;flex-wrap:wrap}
-#subjectOpts{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}#subjectOpts .opt{white-space:nowrap;padding:4px 6px}@media(max-width:480px){#subjectOpts{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.settings .grp{display:flex;gap:6px 10px;align-items:center;flex-wrap:wrap}
+/* 地理・歴史・公民は「社会」として1つに囲む */
+#subjectOpts{display:flex;flex-wrap:wrap;align-items:center;gap:8px}#subjectOpts .opt{white-space:nowrap;min-width:52px;min-height:44px;padding:4px 10px;font-size:13px}
+.sgroup{display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:99px;background:#fff;padding:4px 5px 4px 14px;color:var(--ink);font-size:13px}
+@media(max-width:480px){.settings .grp,#subjectOpts{width:100%}.sgroup{flex:1 1 100%}#subjectOpts .opt{flex:1}}
 .opt{border:1px solid var(--line);background:#fff;border-radius:99px;padding:4px 11px;font-size:12px;font-weight:750;color:#4a566c;min-height:32px}
 .opt[aria-pressed="true"]{background:var(--navy);border-color:var(--navy);color:#fff}
 .card{background:#fff;border:1px solid var(--line);border-radius:20px;padding:18px;box-shadow:0 8px 24px #101a2c0d}
@@ -100,7 +103,7 @@ dialog::backdrop{background:#101a2c88}
 <header>
   <div class="brand">
     <svg width="40" height="40" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#101a2c"/><circle cx="22" cy="32" r="11" fill="none" stroke="#67e5ce" stroke-width="6"/><circle cx="42" cy="32" r="11" fill="none" stroke="#aa9bff" stroke-width="6"/></svg>
-    <div><b>LinkChain</b><small>6教科の知識チェーン</small></div>
+    <div><b>LinkChain</b><small>社会・理科・国語・英語をつなぐ</small></div>
   </div>
   <div class="pills">
     <button class="pill" id="recordBtn">記録</button>
@@ -130,22 +133,22 @@ dialog::backdrop{background:#101a2c88}
 </section>
 <div class="controls"><button class="pill" id="hintBtn">💡 ヒント</button></div>
 <div class="settings">
-  <div class="grp" role="group" aria-label="教科"><span>教科</span><span id="subjectOpts"></span></div>
+  <div class="grp" role="group" aria-label="出す教科"><span>出す教科</span><span id="subjectOpts"></span></div>
 </div>
 <p class="notice" id="notice"></p>
 
 <section class="about">
   <h2>LinkChainについて</h2>
-  <p>LinkChain（リンクチェーン）は、中学の世界地理・日本地理・日本史・理科・公民・国語と英単語を、1問ずつ「つながり」でつなげて覚える無料の学習アプリです。理科の「水蒸気」から「雲」、英単語 rain、地理の「梅雨前線」へというように、前の問題と関係のある問題が続き、教科をまたいで知識がつながっていきます。</p>
-  <p>歴史・理科・公民・国語の問題はLinkChain内の独立したオリジナル問題データを使います。地理は、世界地理に同じ作者の中学世界地理アプリ「GeoDrill」の問題、日本地理にLinkChain内の独立した問題データを使います。英単語は英検®5級・4級・3級向けのアプリ集「StudyDesk」の単語リストを使っています。</p>
+  <p>LinkChain（リンクチェーン）は、中学の社会（地理・歴史・公民）・理科・国語と英単語を、1問ずつ「つながり」でつなげて覚える無料の学習アプリです。理科の「水蒸気」から「雲」、英単語 rain、地理の「梅雨前線」へというように、前の問題と関係のある問題が続き、教科をまたいで知識がつながっていきます。</p>
+  <p>問題は、LinkChainのために作ったものと、同じ作者のアプリのものを使っています。世界地理は「GeoDrill」の問題、英単語は英検®5級・4級・3級向けのアプリ集「StudyDesk」の単語です。</p>
   <h3>こんな人におすすめ</h3>
-  <p>地理・歴史・理科・公民の用語と英単語を、ばらばらではなく関係づけて覚えたい人や、テスト前に短い時間で何問も解きたい人に向いています。</p>
+  <p>社会・理科・国語の用語と英単語を、ばらばらではなく関係づけて覚えたい人や、テスト前に短い時間で何問も解きたい人に向いています。</p>
   <h3>よくある質問</h3>
   <div class="faq">
     <details><summary>無料ですか？ 登録は必要ですか？</summary><p>無料で、会員登録もいりません。ページを開けばすぐに始められます。</p></details>
     <details><summary>学習の記録はどこに保存されますか？</summary><p>使っているブラウザの中だけに保存され、外には送られません。GeoDrill と StudyDesk の記録は書きかえません。「記録」の画面からファイルに書き出しておくと、ブラウザのデータが消えても戻せます。</p></details>
     <details><summary>「つながり」とは何ですか？</summary><p>前の問題と次の問題の関係です。たとえば「水蒸気」の次には、「水蒸気が冷えて水にもどる変化」を答える問題が出ます。どんな関係かは、問題文の上の 🔗 に出ます。</p></details>
-    <details><summary>同じ問題は何回も出ますか？</summary><p>同じ問題が出るのは1日1回までです。その日の問題を全部とくと「今日の問題を、全部ときました！」と出ます。続きは次の日にできます。</p></details>
+    <details><summary>同じ問題は何回も出ますか？</summary><p>同じ問題が出るのは1日1回までです。その日の問題を全部解くと「今日の問題を、全部解きました！」と出ます。続きは次の日にできます。</p></details>
     <details><summary>英検の公式アプリですか？</summary><p>いいえ。個人が作った学習アプリで、公益財団法人 日本英語検定協会とは関係ありません。</p></details>
   </div>
 </section>
@@ -177,14 +180,14 @@ dialog::backdrop{background:#101a2c88}
       <li>世界地理や英単語をまちがえると、GeoDrill や StudyDesk で練習できるリンクが出ます。「次へ」でそのまま続けてもかまいません。</li>
     </ul>
     <h3>設定</h3>
-    <ul><li>「教科」で地理（世界・日本）・歴史・理科・公民・英語・国語を選べます。えらんでいない教科の問題は、とばして先へ進みます。英単語は、英検5級・4級・3級の単語から、3級を中心に出します。</li></ul>
+    <ul><li>「出す教科」で、社会（地理・歴史・公民）・理科・国語・英語から選べます。地理は、世界と日本の両方が出ます。選んでいない教科の問題は、とばして先へ進みます。英単語は、英検5級・4級・3級の単語から、3級を中心に出します。</li></ul>
   </div>
 </dialog>
 <dialog id="recordDlg" aria-labelledby="recordTitle">
   <div class="dlg-head"><h2 id="recordTitle">記録</h2><button class="x" data-close aria-label="閉じる">✕</button></div>
   <div class="dlg-body">
     <p id="summary"></p>
-    <h3>最近つないだ知識</h3>
+    <h3>最近解いた問題</h3>
     <ul id="history"></ul>
     <h3>記録のバックアップ</h3>
     <p>記録をファイルに残せます。スマホやパソコンをかえるときや、ブラウザのデータを消す前に書き出しておきましょう。GeoDrill と StudyDesk の記録は入りません。</p>
@@ -214,10 +217,10 @@ dialog::backdrop{background:#101a2c88}
 <script src="chain-walk.js"></script>
 <script src="subjects/geography.js"></script>
 <script src="subjects/history.js"></script>
-<script src="subjects/science.js"></script>
 <script src="subjects/civics.js"></script>
-<script src="subjects/english.js"></script>
+<script src="subjects/science.js"></script>
 <script src="subjects/kokugo.js"></script>
+<script src="subjects/english.js"></script>
 <script>
 (() => {
   "use strict";
@@ -263,7 +266,13 @@ dialog::backdrop{background:#101a2c88}
     }));
   }
   function renderSettings() {
-    $("subjectOpts").innerHTML = ready.map(s => `<button class="opt" data-subject="${s.id}" aria-pressed="${!state.subjects || state.subjects.includes(s.id)}">${s.name}</button>`).join(" ");
+    const button = s => `<button class="opt" data-subject="${s.id}" aria-pressed="${!state.subjects || state.subjects.includes(s.id)}">${s.name}</button>`;
+    // 同じまとまりの教科（地理・歴史・公民）は、まとまりの名前（社会）で囲んでならべる
+    const groups = new Map();
+    for (const s of ready) { const key = s.group || s.id; groups.set(key, [...(groups.get(key) || []), s]); }
+    $("subjectOpts").innerHTML = [...groups.values()].map(list => list[0].groupName
+      ? `<span class="sgroup" role="group" aria-label="${list[0].groupName}">${list[0].groupName}${list.map(button).join("")}</span>`
+      : list.map(button).join("")).join("");
   }
 
   function show() {
@@ -275,7 +284,7 @@ dialog::backdrop{background:#101a2c88}
     const { q, mode, why } = picked;
     current = { ...q, order: LinkChain.shuffle(q.choices.map((c, i) => i), Math.random), mode, hinted: false };
     const s = subjectOf(q.subject);
-    $("subject").textContent = s.name; $("subject").style.background = s.color;
+    $("subject").textContent = s.groupName ? `${s.groupName}・${s.name}` : s.name; $("subject").style.background = s.color;
     $("number").textContent = `${state.attempts + 1}問目`;
     $("mode").textContent = MODE_LABEL[mode] || ""; $("mode").className = "mode " + mode;
     $("bridge").textContent = why ? `🔗 ${why}` : ""; $("bridge").hidden = !why;
@@ -291,7 +300,7 @@ dialog::backdrop{background:#101a2c88}
     renderStats();
   }
 
-  // 同じ問題は1日1回までなので、えらんだ教科の問題を全部といたら、その日は終わりにする
+  // 同じ問題は1日1回までなので、選んだ教科の問題を全部解いたら、その日は終わりにする
   function showFinished() {
     current = null;
     const more = [...onLines.values()].some(q => ChainWalk.seenDay(state, q.id) !== ChainWalk.dayOf());
@@ -299,8 +308,8 @@ dialog::backdrop{background:#101a2c88}
     $("mode").textContent = "今日はここまで"; $("mode").className = "mode link";
     $("bridge").hidden = true; $("message").hidden = true; $("next").hidden = true; $("practice").hidden = true; $("hintBtn").disabled = true;
     $("question").textContent = more
-      ? "えらんだ教科の今日の問題を、全部ときました！ 教科をふやすと、まだ続けられます。"
-      : "今日の問題を、全部ときました！ 続きはまた明日。";
+      ? "選んだ教科の今日の問題を、全部解きました！ 教科を増やすと、まだ続けられます。"
+      : "今日の問題を、全部解きました！ 続きはまた明日。";
     $("choices").replaceChildren();
     renderStats();
   }
@@ -382,7 +391,7 @@ dialog::backdrop{background:#101a2c88}
     let r;
     try {
       r = file.size > LinkChainBackup.MAX_SIZE ? { ok: false, error: "ファイルが大きすぎて読み込めません。" } : LinkChainBackup.parse(await file.text());
-    } catch (err) { r = { ok: false, error: "ファイルを読めませんでした。もう一度えらんでください。" }; }
+    } catch (err) { r = { ok: false, error: "ファイルを読めませんでした。もう一度選んでください。" }; }
     if (!r.ok) { say(r.error); return; }
     backupPending = { state: r.state, exportedAt: r.exportedAt, shownRaw: null };
     renderBackupCompare();
@@ -413,7 +422,7 @@ dialog::backdrop{background:#101a2c88}
     if (backupBefore) { clearBackupUndo(); say("ほかのタブで記録が変わったので、読み込む前の記録には戻せません。"); }
     if (backupPending) {
       renderBackupCompare(); $("backupCancel").focus();
-      say("ほかのタブで記録が変わったので、今の記録の数を新しくしました。数を確かめてから、もう一度えらんでください。");
+      say("ほかのタブで記録が変わったので、今の記録の数を新しくしました。数を確かめてから、もう一度選んでください。");
     }
   }
   // 保存されている記録を読み直して、画面と次の問題に反映する
@@ -458,7 +467,7 @@ dialog::backdrop{background:#101a2c88}
       const all = ready.map(s => s.id);
       let on = state.subjects ? state.subjects.slice() : all.slice();
       on = on.includes(t.dataset.subject) ? on.filter(x => x !== t.dataset.subject) : [...on, t.dataset.subject];
-      if (!on.length) { toast("教科は1つ以上えらんでください"); return; }
+      if (!on.length) { toast("教科は1つ以上選んでください"); return; }
       state.subjects = on.length === all.length ? null : on; LinkChain.save(state);
       buildPool(); renderSettings(); show();
     }
@@ -483,7 +492,7 @@ dialog::backdrop{background:#101a2c88}
   $("backupUndo").addEventListener("click", undoBackup);
   $("resetBtn").addEventListener("click", () => {
     const b = $("resetBtn");
-    if (!b.dataset.armed) { b.dataset.armed = "1"; b.textContent = "もう一度押すと、連続正解・最高記録・つないだ数を消します"; return; }
+    if (!b.dataset.armed) { b.dataset.armed = "1"; b.textContent = "もう一度押すと、連続正解・つないだ数・解いた数など、これまでの記録を消します"; return; }
     // 今日出た問題は消さない（リセットしても、同じ問題は1日1回まで）
     const today = ChainWalk.dayOf(), seenOn = Object.fromEntries(Object.entries(state.seenOn).filter(([, day]) => day === today));
     const keep = { subjects: state.subjects, seenOn };
