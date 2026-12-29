@@ -18,7 +18,7 @@
 | 教科 | 問題のもと |
 |---|---|
 | 地理 | GeoDrill の `/GeoDrill/data/*.js`（世界地理）と LinkChain の `data/japan-geography.js`（日本地理。`{id, type:"choice", question, choices[4], answer, point, unit?}`。id は `jgeo:<id>`） |
-| 英語 | StudyDesk の `/ThinkTrace/shared/words.js`（`WORDS`）。5級・4級・3級のすべての単語を使う（級は選ばない） |
+| 英語 | StudyDesk の `/ThinkTrace/shared/words.js`（`WORDS`）。出題するのは、`chains.js` の線にある3級の単語だけ（級は選ばない） |
 | 歴史 | LinkChain の `data/history.js`（`historyQuestions`。`{id, type:"choice", question, choices, answer, point, unit?, label?（画面表示用の省略名）}`） |
 | 理科 | LinkChain の `data/science.js`（`scienceQuestions`。`{id, type:"choice", question, choices, answer, point, unit?}`） |
 | 公民 | LinkChain の `data/civics.js`（`civicsQuestions`。`{id, type:"choice", question, choices[4], answer, point, unit?, label?}`。LinkChain 専用タグは含めない） |
