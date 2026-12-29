@@ -2,7 +2,7 @@
 // 読むもの（約束。StudyDesk 側で変えるときは、ここも直す）：
 //   /ThinkTrace/shared/words.js の WORDS（[{ word, grade: "5"|"4"|"3", pos, ja, proper? }]）
 //   english-themes.js の ENGLISH_THEMES（誤答を選ぶときの、なかまの単語）
-// 問題：意味 → 英単語、英単語 → 意味 の2通り（4択）。級は選ばず、いつも5級・4級・3級のすべての単語を使う。
+// 問題：意味 → 英単語、英単語 → 意味 の2通り（4択）。級は選ばない。ここでは5級・4級・3級のすべての単語から問題を作れるようにし、実際に出すのは chains.js の線にある3級の単語だけ。
 (() => {
   "use strict";
   const SRC = "/ThinkTrace/shared/words.js";
