@@ -54,10 +54,10 @@ const ChainWalk = (() => {
         ring.forEach(id => passed.add(id));
       }
     }
-    // 飛ぶときは、同じまとまりが続かないように、前の問題とちがうまとまりを先にさがす。その中では starts の問題を先に出す
-    const ids = [...open.keys()], other = ids.filter(id => groupOf(open.get(id)) !== lastGroup);
-    const from = other.length ? other : ids, first = new Set(starts), begin = from.filter(id => first.has(id));
-    return { q: open.get(oldest(begin.length ? begin : from)), mode: "start", why: "" };
+    // 飛ぶときは、starts の問題が残っていれば、その中から選ぶ。どちらの場合も、前の問題とちがうまとまりを先にさがす
+    const first = new Set(starts), ids = [...open.keys()], begin = ids.filter(id => first.has(id));
+    const from = begin.length ? begin : ids, other = from.filter(id => groupOf(open.get(id)) !== lastGroup);
+    return { q: open.get(oldest(other.length ? other : from)), mode: "start", why: "" };
   }
 
   // 答えたあとの記録。「つないだ数」は、直接つながる問題に正解したときだけ増やす。
