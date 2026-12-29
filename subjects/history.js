@@ -5,7 +5,7 @@
   const SRC = "data/history.js";
   let items = [];
   LinkChain.addSubject({
-    id:"history", name:"歴史", color:"#b7791f", group:"social",
+    id:"history", name:"歴史", color:"#b7791f", group:"social", groupName:"社会",
     async load() {
       if (typeof historyQuestions === "undefined" && !(await LinkChain.loadScript(SRC))) return false;
       if (typeof historyQuestions === "undefined" || !Array.isArray(historyQuestions)) return false;

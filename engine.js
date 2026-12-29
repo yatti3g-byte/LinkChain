@@ -4,7 +4,7 @@
 // - 記録は linkChainV1 だけに保存する。StudyDesk・GeoDrill の記録は書きかえない。
 //
 // 教科の形：
-//   { id, name, color, group?（同じまとまりの教科。社会は地理・歴史・公民で "social"）,
+//   { id, name, color, group?・groupName?（同じまとまりの教科。社会は地理・歴史・公民で "social"。groupName は画面に出す名前）,
 //     load(): Promise<boolean>   データを読み込む。読めなければ false（その教科は休む）
 //     questions(opts): 問題の配列  [{ id, prompt, choices: [4つ], answer: 正解の番号, explain, label }]
 //     practice(q): { url, text } か null   まちがえたときに、くわしく練習できるほかのアプリへの案内（なくてもよい） }
