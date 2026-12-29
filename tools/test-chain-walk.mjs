@@ -54,6 +54,24 @@ test("飛ぶときは、ちがうまとまりを先に選ぶ", () => {
   const pool = [q("a", "s"), q("c", "s"), q("d", "t")];
   for (const rnd of RNDS) assert.equal(pick({ pool, lastGroup: "s", rnd }).q.id, "d");
 });
+test("新しく始めるときは、始まりの問題（starts）を先に選ぶ", () => {
+  const walk = opt => W.pick({ next, pool: fullPool, lastId: null, state: { seenOn: {} }, day: TODAY, groupOf: item => item.subject, starts: ["c", "x"], ...opt });
+  for (const rnd of RNDS) {
+    assert.ok(["c", "x"].includes(walk({ rnd }).q.id));
+    assert.equal(walk({ rnd, state: { seenOn: { c: YESTERDAY } } }).q.id, "x"); // しばらく出ていない方
+    assert.equal(walk({ rnd, state: { seenOn: { c: TODAY } } }).q.id, "x");
+    assert.ok(["a", "b", "d"].includes(walk({ rnd, state: { seenOn: { c: TODAY, x: TODAY } } }).q.id)); // starts がなくなったら、ほかの問題
+    assert.equal(walk({ rnd, pool: [q("a"), q("b")], }).mode, "start"); // 選んだ教科に starts がなくても始められる
+    assert.equal(walk({ rnd, lastId: "a" }).q.id, "b"); // 線の先があるときは、starts より線を先にする
+  }
+});
+test("飛ぶときは、ちがうまとまりに始まりの問題がなくても、残っている始まりの問題を先に選ぶ", () => {
+  const jump = (pool, starts, rnd) => W.pick({ next, pool, lastId: null, lastGroup: "s", state: { seenOn: {} }, day: TODAY, rnd, groupOf: item => item.subject, starts }).q.id;
+  for (const rnd of RNDS) {
+    assert.equal(jump([q("a", "s"), q("c", "s"), q("d", "t")], ["c"], rnd), "c"); // t に始まりの問題がない
+    assert.equal(jump([q("a", "s"), q("c", "s"), q("d", "t"), q("x", "t")], ["c", "x"], rnd), "x"); // 両方にあれば、ちがうまとまり
+  }
+});
 test("前の問題が線の上になくても始められる", () => assert.equal(pick({ lastId: "geo:unknown" }).mode, "start"));
 test("記録：つないだ数・連続正解・出た日・続けてつないだ問題", () => {
   const s = { attempts: 0, links: 0, combo: 0, best: 0, recent: [], recentIds: [], trail: [], seenOn: {} };

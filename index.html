@@ -228,6 +228,7 @@ dialog::backdrop{background:#101a2c88}
   const MODE_LABEL = { link: "つながり", skip: "つづき", start: "新しいスタート" };
   let state = LinkChain.load(), ready = [], pool = [], current = null, locked = false, timer = 0;
   const lines = ChainWalk.graph(LINK_CHAINS);
+  const starts = typeof START_QUESTIONS === "undefined" ? [] : START_QUESTIONS; // 前の chains.js がブラウザに残っていても動くようにする
   let onLines = new Map(); // 読めた教科の、線の上の問題（id → 問題）
   const hintText = "💡 まちがいの答えを2つ消しました。この問題は正解しても連続正解に数えません（0 にもなりません）。";
 
@@ -279,7 +280,7 @@ dialog::backdrop{background:#101a2c88}
     clearTimeout(timer); locked = false;
     if (!pool.length) { current = null; $("question").textContent = "問題を読み込めませんでした。時間をおいて開き直してください。"; $("choices").replaceChildren(); return; }
     const before = onLines.get(lastId());
-    const picked = ChainWalk.pick({ next: lines, pool, lastId: lastId(), lastGroup: before && groupOf(before), state, day: ChainWalk.dayOf(), rnd: Math.random, groupOf });
+    const picked = ChainWalk.pick({ next: lines, pool, lastId: lastId(), lastGroup: before && groupOf(before), state, day: ChainWalk.dayOf(), rnd: Math.random, groupOf, starts });
     if (!picked) { showFinished(); return; }
     const { q, mode, why } = picked;
     current = { ...q, order: LinkChain.shuffle(q.choices.map((c, i) => i), Math.random), mode, hinted: false };

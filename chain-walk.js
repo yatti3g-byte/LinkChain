@@ -3,6 +3,7 @@
 // - 前の問題から線が出ている問題へ進む。分かれ道では、その日にまだ出ていない方へ進む。
 // - 同じ問題は1日1回まで。線の先がすべてその日に出ていたら、まだ出ていない問題へランダムに飛ぶ。
 // - はずした教科の問題（と、データを読めなかった問題）は、とばして線の先へ進む。
+// - 新しい所から始めるときは、starts の問題（chains.js の START_QUESTIONS）を先に出す。なければ、ほかの問題から選ぶ。
 // - 線の上にない問題は出さない。その日に出せる問題がなくなったら null を返す。
 // 教科のことは知らない（まとまりは groupOf で受け取る）。保存もしない（記録は state に書くだけ）。
 const ChainWalk = (() => {
@@ -24,8 +25,9 @@ const ChainWalk = (() => {
   const seenDay = (state, id) => (state.seenOn && state.seenOn[id]) || "";
 
   // pool：今日えらべる教科の、線の上の問題。lastId：前の問題（なければ null）
+  // starts：新しい所から始めるときに、先に出す問題の id
   // 返す mode：link＝前の問題と直接つながる／skip＝はずした教科をとばした先／start＝新しい所から
-  function pick({ next, pool, lastId, lastGroup, state, day, rnd, groupOf }) {
+  function pick({ next, pool, lastId, lastGroup, state, day, rnd, groupOf, starts = [] }) {
     const open = new Map(pool.filter(q => next.has(q.id) && seenDay(state, q.id) !== day).map(q => [q.id, q]));
     if (!open.size) return null;
     const inPool = new Set(pool.map(q => q.id));
@@ -52,9 +54,10 @@ const ChainWalk = (() => {
         ring.forEach(id => passed.add(id));
       }
     }
-    // 飛ぶときは、同じまとまりが続かないように、前の問題とちがうまとまりを先にさがす
-    const ids = [...open.keys()], other = ids.filter(id => groupOf(open.get(id)) !== lastGroup);
-    return { q: open.get(oldest(other.length ? other : ids)), mode: "start", why: "" };
+    // 飛ぶときは、starts の問題が残っていれば、その中から選ぶ。どちらの場合も、前の問題とちがうまとまりを先にさがす
+    const first = new Set(starts), ids = [...open.keys()], begin = ids.filter(id => first.has(id));
+    const from = begin.length ? begin : ids, other = from.filter(id => groupOf(open.get(id)) !== lastGroup);
+    return { q: open.get(oldest(other.length ? other : from)), mode: "start", why: "" };
   }
 
   // 答えたあとの記録。「つないだ数」は、直接つながる問題に正解したときだけ増やす。
