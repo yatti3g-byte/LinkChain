@@ -726,8 +726,8 @@ chainCheck: {
   const chainsSrc = fs.readFileSync(path.join(root, "chains.js"), "utf8");
   const chainCtx = {};
   vm.createContext(chainCtx);
-  vm.runInContext(chainsSrc.replace(/^const LINK_CHAINS/m, "var LINK_CHAINS"), chainCtx);
-  const chains = chainCtx.LINK_CHAINS;
+  vm.runInContext(chainsSrc.replace(/^const (LINK_CHAINS|START_QUESTIONS)/gm, "var $1"), chainCtx);
+  const chains = chainCtx.LINK_CHAINS, starts = chainCtx.START_QUESTIONS;
   const all = loaded.flatMap(s => s.questions());
   const byId = new Map(all.map(q => [q.id, q]));
   const groupOf = q => loaded.find(s => s.id === q.subject)?.group || q.subject;
@@ -798,6 +798,17 @@ chainCheck: {
       if (englishWords.has(q.word)) err(`chains.js：英単語 ${q.word} が2回使われています（${englishWords.get(q.word)}・${id}）`);
       englishWords.set(q.word, id);
     }
+    // 線には、4級・5級のやさしい単語を使わない。級は StudyDesk で変わることがあるので、警告にする。
+    const easyWords = [...nodes].map(id => byId.get(id)).filter(q => q?.subject === "english" && q.grade !== "3");
+    if (easyWords.length) warnings.push(`chains.js：線に3級でない英単語が${easyWords.length}語あります（${easyWords.map(q => `${q.word} ${q.grade}級`).join("・")}）`);
+    // 始まりの問題（START_QUESTIONS）：線の上にあり、重ならず、社会と理科の両方から選べる。
+    if (!Array.isArray(starts) || !starts.length) err("chains.js：START_QUESTIONS がありません");
+    else {
+      if (new Set(starts).size !== starts.length) err("chains.js：START_QUESTIONS に同じ問題が2回あります");
+      for (const id of starts) if (!nodes.has(id)) err(`chains.js：START_QUESTIONS の ${id} が、線の上にありません`);
+      const startGroups = new Set(starts.filter(id => byId.has(id)).map(id => groupOf(byId.get(id))));
+      if (startGroups.size < 2) err("chains.js：START_QUESTIONS は、2つ以上のまとまりから選んでください");
+    }
     // 小さな輪を作らない：どの問題からたどっても、元にもどるまで100問以上。
     let shortest = Infinity, shortestFrom = "";
     for (const start of nodes) {
@@ -838,7 +849,7 @@ chainCheck: {
       for (let d = 1; d <= 10; d++) {
         const day = `2027-01-${String(d).padStart(2, "0")}`, today = new Set();
         for (let i = 0; i < 100; i++) {
-          const picked = walk.pick({ next, pool, lastId: state.recentIds[state.recentIds.length - 1] || null, lastGroup, state, day, rnd, groupOf });
+          const picked = walk.pick({ next, pool, lastId: state.recentIds[state.recentIds.length - 1] || null, lastGroup, state, day, rnd, groupOf, starts });
           if (!picked) { walked.stopped++; break; }
           const group = groupOf(picked.q);
           streak = group === lastGroup ? streak + 1 : 1; lastGroup = group;
