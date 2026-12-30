@@ -37,6 +37,7 @@
 | `data/japan-geography.js`・`data/history.js`・`data/science.js`・`data/civics.js`・`data/kokugo.js`・`data/kanji.js` | 独立して使える日本地理・歴史・理科・公民・国語・漢字の問題データ（LinkChain のタグは含めない） |
 | `tools/check.mjs` | チェック |
 | `tools/test-chain-walk.mjs` | 線にそった出題のテスト（`node tools/test-chain-walk.mjs`） |
+| `tools/check-updated.mjs` | 画面を変えたら更新日を直しているか（PR で動く） |
 | `tools/test-backup.mjs` | バックアップのテスト（`node tools/test-backup.mjs`） |
 | `og.jpg`・`tools/og-image.html` | SNS用の画像（1200×630）と、その元になるページ |
 | `icons/` | ブラウザのタブとスマホのホーム画面のアイコン。元の絵は `icon.svg`、`icon-192.png`・`apple-180.png` はそこから作った画像 |
