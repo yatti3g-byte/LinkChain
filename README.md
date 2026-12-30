@@ -30,6 +30,7 @@
 | `engine.js` | 教科の登録・記録の読み書き（`linkChainV1`） |
 | `chains.js` | 問題どうしを1本ずつつなぐ線のデータ |
 | `chain-walk.js` | 画面の出題。`chains.js` の線にそって次の問題を選び、記録する |
+| `dialog.js` | ダイアログの閉じ方（✕・戻る・Esc・外側） |
 | `backup.js` | 記録のバックアップ（ファイルの中身を作る・読み込む前に形を確かめる） |
 | `english-themes.js` | 英単語のなかま分け（英語の誤答を選ぶために使う） |
 | `subjects/geography.js`・`subjects/english.js`・`subjects/history.js`・`subjects/science.js`・`subjects/civics.js`・`subjects/kokugo.js` | 教科ごとの読み込みと LinkChain 用の問題の作り方 |
