@@ -10,6 +10,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
       - uses: actions/checkout@v4
         with: { repository: yatti3g-byte/ThinkTrace, path: _deps/ThinkTrace }
       - uses: actions/checkout@v4
@@ -21,6 +22,9 @@ jobs:
           ln -s "$GITHUB_WORKSPACE/_deps/ThinkTrace" ../ThinkTrace
           ln -s "$GITHUB_WORKSPACE/_deps/GeoDrill" ../GeoDrill
           node tools/check.mjs ../ThinkTrace ../GeoDrill
+      - name: 画面を変えたら更新日を直しているか
+        if: github.event_name == 'pull_request'
+        run: node tools/check-updated.mjs "${{ github.event.pull_request.base.sha }}"
       - name: CDN を読み込んでいないか
         run: |
           if grep -nE '<script[^>]+src="https?://|<link[^>]+href="https?://[^"]+\.css' index.html; then echo "外部のファイルを読み込まないでください"; exit 1; fi
